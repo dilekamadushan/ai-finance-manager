@@ -1,0 +1,9 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      # The gateway takes over :8080 once the APIs exist; for now web is served directly.
+      - "8080:80"
+    restart: unless-stopped

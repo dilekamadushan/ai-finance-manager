@@ -4,7 +4,7 @@ Guide for developers (and Claude Code) working in this repo.
 
 ## What this is
 
-A double-entry accounting platform with an AI copilot, built for the Spiich engineering assignment (brief: `README.md`).
+**Tally**, a double-entry accounting platform with an AI copilot, built for the Spiich engineering assignment (brief: `README.md`).
 All agreed decisions are in `docs/PLAN.md`. Read it before changing architecture, the data model or the UI.
 
 - Plan deck: https://claude.ai/artifact/Lq5YwxkAKomCtvjoxiVFd2
@@ -31,6 +31,10 @@ Internal service calls go directly over the Docker network.
 
 ```
 npm install            # install all workspaces
+npm run docker:up      # whole system in Docker (build + start); open http://localhost:8080
+npm run docker:down    # stop it
+npm run docker:logs    # follow container logs
+npm run dev            # web app only, with hot reload, on :5173 using the mock API
 npm run build          # build every workspace that has a build script
 npm run test           # test every workspace that has tests
 npm run typecheck      # tsc --noEmit in every workspace
@@ -40,7 +44,30 @@ npm run format         # Prettier write; format:check to verify
 
 Run one workspace: `npm run <script> -w @spiich/<name>` (e.g. `-w @spiich/accounting-api`).
 Add a dependency to one workspace: `npm install <pkg> -w @spiich/<name>`.
-Docker Compose setup comes in Day 1.
+Docker: `apps/web/Dockerfile` builds the app and serves it with Caddy (port 80 in the container). Build context is the
+repo root because npm workspaces need the root lockfile. Until the APIs exist, the built app still uses the mock API.
+
+## Frontend (`apps/web`)
+
+Server state in React Query; global UI state in Zustand (only what several screens share); filters in the URL.
+
+```
+src/
+  app/          providers, router, React Query client, MSW start
+  pages/        thin route files, no logic
+  api/<domain>/ HTTP service functions, cache keys, React Query hooks, types (mirrors the backend)
+  features/<f>/ components/, hooks/, store/, types.ts, constants.ts, index.ts
+  components/   ui/ (shadcn), layout/, common/
+  hooks/        generic hooks
+  lib/          money/, dates/
+  mocks/        MSW handlers and fixtures, mirrors api/
+```
+
+- Components never call `fetch`; they use hooks from `api/`.
+- Import another feature only through its `index.ts`.
+- Data hooks live in `api/<domain>/`, feature logic hooks in `features/<f>/hooks/`, generic hooks in `src/hooks/`.
+- `useEffect` only to sync with something outside React. Never for fetching, derived values or user actions.
+- Money in the browser: amounts arrive as strings; never do arithmetic on JS numbers.
 
 ## Accounting rules (never break these)
 
