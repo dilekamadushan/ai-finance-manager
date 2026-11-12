@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f6f5f0;
+  --surface: #fffefa;
+  --surface-muted: #f3f1ea;
+  --border: #e2dfd5;
+  --border-strong: #d2cec1;
+  --text: #15233b;
+  --text-muted: #5a6472;
+  --text-subtle: #8a929c;
+  --primary: #15233b;
+  --primary-fg: #f6f5f0;
+  --accent: #b4501a;
+  --accent-fg: #fffefa;
+  --accent-soft: #fbede3;
+  --accent-text: #9a4114;
+  --info-soft: #e8eef6;
+  --info-text: #1f4278;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --link: #2f5d9e;
+  --focus: #2f5d9e;
+  --sidebar: #15233b;
+  --sidebar-fg: #c9d3e0;
+  --sidebar-active: #2a3f66;
+  --sidebar-active-fg: #fffefa;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0e1726;
+  --surface: #152238;
+  --surface-muted: #1b2b45;
+  --border: #26385a;
+  --border-strong: #33486e;
+  --text: #e6ecf4;
+  --text-muted: #a3b0c2;
+  --text-subtle: #7c8aa0;
+  --primary: #e6ecf4;
+  --primary-fg: #0e1726;
+  --accent: #f0a35e;
+  --accent-fg: #1a1206;
+  --accent-soft: #3a2716;
+  --accent-text: #f4b57a;
+  --info-soft: #1a2e4d;
+  --info-text: #9dc0f2;
+  --danger: #f28b82;
+  --danger-soft: #3b1d1d;
+  --link: #8fb6f0;
+  --focus: #8fb6f0;
+  --sidebar: #0a111d;
+  --sidebar-fg: #a3b0c2;
+  --sidebar-active: #1f3152;
+  --sidebar-active-fg: #ffffff;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-subtle: var(--text-subtle);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-info-soft: var(--info-soft);
+  --color-info-text: var(--info-text);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-link: var(--link);
+  --color-focus: var(--focus);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-fg: var(--sidebar-fg);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-fg: var(--sidebar-active-fg);
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+  body {
+    @apply bg-bg text-text font-sans antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

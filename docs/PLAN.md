@@ -1,5 +1,7 @@
 # Project plan and decisions
 
+Product name: **Tally** (the books always tally).
+
 Everything agreed so far, so we don't re-discuss it. Source brief: `README.md`.
 
 - Plan deck: https://claude.ai/artifact/Lq5YwxkAKomCtvjoxiVFd2
@@ -147,7 +149,60 @@ Display rules: user never needs to think in debits/credits. Lists show one amoun
 6. Reversal details (swapped sides, link to original).
 7. "Pay rent 2000" flow incl. possible double-rent alert.
 
-## 6. Timeline
+## 6. Frontend (`apps/web`)
+
+### Agreed
+- **Server state:** React Query (`@tanstack/react-query`). No `useEffect` data fetching.
+- **Client state:** Zustand, only for the few global UI things (entry draft across AI/manual, chat stream in progress, toasts). Filters live in the URL; form inputs in the form library.
+- **API wiring comes later.** Screens run on mock data that follows the planned API shapes; switching to the real API only touches `api/` and `mocks/`.
+
+### Stack (confirmed)
+React + Vite + TypeScript, React Router, Tailwind CSS v4, shadcn/ui (Radix), MSW for mocks, React Hook Form + Zod, `big.js` for money math, TanStack Table, Recharts, date-fns, `fetch` + stream reader for SSE, Lucide icons, Vitest + React Testing Library. Light/dark/system theme via CSS variables in `src/styles/index.css` (Tailwind v4 config), switch in the profile menu.
+
+Mock demo states: add `?scenario=empty`, `error`, `slow` or `ai-down` to any URL.
+
+### Structure
+
+```
+apps/web/src/
+  app/          startup: providers, router, React Query client, MSW start
+  pages/        one thin file per route; composes features, no logic
+  api/          one folder per backend domain, mirrors the API
+    http/         fetch client, error format, SSE reader
+    accounts/  entries/  transactions/  reports/  recurring/  alerts/  agent/
+                  service functions (HTTP only), cache keys, React Query hooks, types, index.ts
+  features/     UI per feature: components/, hooks/, store/ (Zustand), types.ts, constants.ts, index.ts
+    dashboard/  entries/  transactions/  reports/  accounts/  recurring/  chat/
+  components/
+    ui/           shadcn primitives
+    layout/       AppShell, Sidebar, TopBar, ProfileMenu
+    common/       Money, StatusBadge, EmptyState, ErrorState, Skeleton
+  hooks/        generic reusable hooks (useDebounce, useUrlFilters)
+  lib/          money/ (big.js helpers), dates/ (date-fns helpers)
+  mocks/        MSW handlers + fixtures per domain (mirrors api/), same numbers as the design
+  styles/       Tailwind entry, design tokens
+```
+
+### Layer rules
+
+| Layer | Does | Must not |
+|---|---|---|
+| `pages/` | Compose features for a route | Contain logic or call the API |
+| `features/*` | Components, UI state, feature hooks | Call `fetch`; use hooks from `api/` instead |
+| `api/<domain>` | HTTP calls, cache keys, React Query hooks, response types | Render UI |
+| `lib/`, `hooks/` | Generic helpers | Import from features or `api/` |
+| `mocks/` | Answer the same endpoints with demo data | Be imported by app code (only started from `app/`) |
+
+Other features are imported only through their `index.ts`.
+
+### Where hooks live
+- Built-in hooks (`useState`, `useEffect`, `useMemo`) are used inside components and custom hooks; no folder.
+- Data hooks (`useAccounts`, `usePostEntry`) → `api/<domain>/`.
+- Feature UI logic (`useEntryBalance`, `useChatStream`) → `features/<feature>/hooks/`.
+- Generic hooks (`useDebounce`, `useUrlFilters`) → `src/hooks/`.
+- `useEffect` only to sync with something outside React (stream connection, timers, focus, document title). Not for fetching, not for derived values (calculate during render), not for reacting to user actions (use the event handler).
+
+## 7. Timeline
 
 | Step | Work | Done when |
 |---|---|---|
@@ -160,14 +215,14 @@ Display rules: user never needs to think in debits/credits. Lists show one amoun
 
 Rule: correctness first, AI second, polish last.
 
-## 7. Tests that matter
+## 8. Tests that matter
 - Unbalanced entry rejected; line with both debit and credit rejected.
 - Posted entry can't be edited, only reversed.
 - After any set of entries: trial balance difference 0.00 and assets = liabilities + equity.
 - Balances correct per account type (rent payment → Checking −2,000, Rent +2,000).
 - Agent tests with mocked MCP tools.
 
-## 8. Working agreements
+## 9. Working agreements
 - The user decides how the code should work; don't run ahead.
 - When the user says "confirm", stop and show the current state for approval.
 - Deck still needs the UI design step added before Day 1 (after UI approval).
