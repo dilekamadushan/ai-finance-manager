@@ -23,8 +23,8 @@ browser / Claude / ChatGPT
         │
    gateway (Caddy :8080)
    ├─ /        → web (React)
-   ├─ /api/*   → ledger-api ──► Postgres (ledger schema)
-   ├─ /agent/* → agent-service ──MCP──► ledger-mcp ──► ledger-api
+   ├─ /api/*   → accounting-api ──► Postgres (ledger schema)
+   ├─ /agent/* → agent-service ──MCP──► ledger-mcp ──► accounting-api
    └─ /mcp     → ledger-mcp
                  agent-service ──► Claude API
                  agent-service ──► Postgres (agent schema)
@@ -34,8 +34,8 @@ browser / Claude / ChatGPT
 |---|---|---|
 | **gateway** | Single entry point; routing only (Caddy config, no custom code) | Only published port. Must not buffer streams (SSE chat, MCP). Place for auth/rate limits later |
 | **web** | React UI | Talks only to the gateway |
-| **ledger-api** | Owns every accounting rule; the only service that touches the `ledger` schema | Works fully without AI. Also runs the anomaly rules and recurring generation |
-| **ledger-mcp** | MCP tool server over ledger-api (Streamable HTTP) | Read-only and draft-only tools; **no tool can post**. Calls ledger-api over HTTP, never the DB. Same server is used by our agent, Claude Desktop/Code, ChatGPT |
+| **accounting-api** | Owns every accounting rule; the only service that touches the `ledger` schema | Works fully without AI. Also runs the anomaly rules and recurring generation |
+| **ledger-mcp** | MCP tool server over accounting-api (Streamable HTTP) | Read-only and draft-only tools; **no tool can post**. Calls accounting-api over HTTP, never the DB. Same server is used by our agent, Claude Desktop/Code, ChatGPT |
 | **agent-service** | LangGraph agent + Claude; serves HTTP to the web app | MCP client of ledger-mcp. No ledger DB access. Only service with the Claude API key |
 | **postgres** | One instance, two schemas: `ledger` and `agent` | Each schema owned by one service |
 
@@ -55,7 +55,7 @@ browser / Claude / ChatGPT
 ### Agent service
 - **Framework:** LangGraph (`@langchain/langgraph`), `@langchain/anthropic` (model from env, default `claude-opus-5`), `@langchain/mcp-adapters` to load ledger-mcp tools.
 - **History:** `PostgresSaver` checkpointer (append-only checkpoints, thread id = conversation id) **plus** a small `agent.conversations` table (title, kind `chat|entry`, draft links) for the sidebar and audit.
-- **Entry graph:** parse request → suggest accounts → create draft entry → `interrupt()` for user confirmation → post via ledger-api. Ambiguous input → ask a clarifying question and wait.
+- **Entry graph:** parse request → suggest accounts → create draft entry → `interrupt()` for user confirmation → post via accounting-api. Ambiguous input → ask a clarifying question and wait.
 - **Chat graph:** tool loop over read-only MCP tools; replies stream over SSE; every answer shows which report/query it used.
 - Drafts store `source_conversation_id` (audit trail).
 - If Claude or MCP fails: clear error, manual form keeps working.
@@ -152,7 +152,7 @@ Display rules: user never needs to think in debits/credits. Lists show one amoun
 | Step | Work | Done when |
 |---|---|---|
 | UI design | Finish canvas, get approval | User confirms |
-| Day 1 | Workspaces (web, ledger-api, ledger-mcp, agent-service, shared), Compose + Caddy, migrations, triggers, seed chart of accounts, health checks | `docker compose up` boots clean |
+| Day 1 | Workspaces (web, accounting-api, ledger-mcp, agent-service, shared), Compose + Caddy, migrations, triggers, seed chart of accounts, health checks | `docker compose up` boots clean |
 | Day 2 | Accounts CRUD, entries draft/post/reverse, multi-currency, recurring, reports, tests | Tests prove trial balance nets to zero |
 | Day 3 | Frontend from the design | Every screen works on the real API |
 | Day 4 | ledger-mcp tools, LangGraph entry + chat graphs, suggestions learning, anomaly rules | README prompts work in the app and in Claude Desktop |
