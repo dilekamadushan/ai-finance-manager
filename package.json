@@ -9,6 +9,7 @@
     "docker:up": "docker compose up --build -d",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f",
+    "db:migrate": "npm run db:migrate -w @spiich/accounting-api",
     "dev": "npm run dev -w @spiich/web",
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",

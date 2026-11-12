@@ -1,4 +1,22 @@
 services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: accounting
+    ports:
+      # 5433 on the host so it doesn't clash with another local Postgres on 5432.
+      - "5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d accounting"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
   web:
     build:
       context: .
@@ -7,3 +25,6 @@ services:
       # The gateway takes over :8080 once the APIs exist; for now web is served directly.
       - "8080:80"
     restart: unless-stopped
+
+volumes:
+  postgres-data:

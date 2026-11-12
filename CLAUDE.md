@@ -35,6 +35,7 @@ npm run docker:up      # whole system in Docker (build + start); open http://loc
 npm run docker:down    # stop it
 npm run docker:logs    # follow container logs
 npm run dev            # web app only, with hot reload, on :5173 using the mock API
+npm run db:migrate     # apply accounting-api migrations to Postgres (localhost:5433)
 npm run build          # build every workspace that has a build script
 npm run test           # test every workspace that has tests
 npm run typecheck      # tsc --noEmit in every workspace
@@ -149,7 +150,11 @@ code or commits.
 
 ## Migrations
 
-One migration per schema change, committed with the code. If two branches each add a migration with the same number,
+Schema lives in `apps/accounting-api/src/db/schema/*.ts` (Drizzle). Change it, run
+`npm run db:generate -w @spiich/accounting-api`, and commit the SQL plus `meta/`. Triggers and seed data are custom
+migrations (`db:generate -- --custom --name <name>`). Only two triggers exist: a posted entry balances (deferred to
+commit) and posted entries are read-only. Post an entry by inserting it as a draft, adding its lines, then setting
+`status = 'posted'` in the same transaction. One migration per schema change, committed with the code. If two branches each add a migration with the same number,
 whichever merges second regenerates its migration on top of `main`.
 
 ## Before calling a change done
