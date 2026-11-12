@@ -15,8 +15,8 @@ All agreed decisions are in `docs/PLAN.md`. Read it before changing architecture
 ```
 apps/
   web/            React UI (talks only to the gateway)
-  ledger-api/     REST API; owns every accounting rule and the `ledger` schema
-  ledger-mcp/     MCP tool server over ledger-api (read + draft tools only)
+  accounting-api/ REST API; owns every accounting rule and the `ledger` schema
+  ledger-mcp/     MCP tool server over accounting-api (read + draft tools only)
   agent-service/  LangGraph + Claude agent; owns the `agent` schema
 packages/
   shared/         Shared types and Zod schemas
@@ -24,7 +24,7 @@ docs/
   PLAN.md         Agreed plan and decisions
 ```
 
-A Caddy gateway (`:8080`) routes `/` → web, `/api` → ledger-api, `/agent` → agent-service, `/mcp` → ledger-mcp.
+A Caddy gateway (`:8080`) routes `/` → web, `/api` → accounting-api, `/agent` → agent-service, `/mcp` → ledger-mcp.
 Internal service calls go directly over the Docker network.
 
 ## Commands
@@ -37,7 +37,7 @@ npm run typecheck
 npm run lint
 ```
 
-Run one workspace: `npm run <script> -w @spiich/<name>` (e.g. `-w @spiich/ledger-api`).
+Run one workspace: `npm run <script> -w @spiich/<name>` (e.g. `-w @spiich/accounting-api`).
 Add a dependency to one workspace: `npm install <pkg> -w @spiich/<name>`.
 Docker Compose setup comes in Day 1.
 
@@ -53,7 +53,7 @@ Docker Compose setup comes in Day 1.
 
 ## Service boundaries
 
-- Only `ledger-api` touches the `ledger` schema. Only `agent-service` touches the `agent` schema.
+- Only `accounting-api` touches the `ledger` schema. Only `agent-service` touches the `agent` schema.
 - `ledger-mcp` never touches the database and has no tool that posts entries.
 - The AI only creates drafts. A user confirms before anything is posted.
 - Only `agent-service` holds the Claude API key.
