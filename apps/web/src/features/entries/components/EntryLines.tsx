@@ -1,24 +1,14 @@
 import { useMemo } from "react";
-import { useFieldArray, useWatch, type Control, type FieldErrors, type UseFormRegister } from "react-hook-form";
-import type { Account } from "@spiich/shared";
+import { useFieldArray, useWatch } from "react-hook-form";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/Button.tsx";
 import { fieldClassName } from "@/components/ui/fieldClassName.ts";
-import { cn } from "@/lib/cn.ts";
+import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import { MIN_LINES } from "../constants.ts";
-import { emptyLine } from "../emptyLine.ts";
-import type { EntryFormValues } from "../types.ts";
+import { createEmptyLine } from "../createEmptyLine.ts";
+import type { EntryLinesProps } from "../types.ts";
 import { AccountSelect } from "./AccountSelect.tsx";
 import { LineEffect } from "./LineEffect.tsx";
-
-type EntryLinesProps = {
-  form: {
-    control: Control<EntryFormValues>;
-    register: UseFormRegister<EntryFormValues>;
-    errors: FieldErrors<EntryFormValues>;
-  };
-  accounts: Account[];
-};
 
 export const EntryLines = ({ form, accounts }: EntryLinesProps) => {
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "lines" });
@@ -35,6 +25,7 @@ export const EntryLines = ({ form, accounts }: EntryLinesProps) => {
       </div>
       {fields.map((field, index) => {
         const lineErrors = form.errors.lines?.[index];
+
         return (
           <div key={field.id} className="flex flex-col gap-1 rounded-lg border border-border p-3 md:border-0 md:p-0">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-[minmax(0,1fr)_9rem_9rem_2.75rem]">
@@ -50,7 +41,7 @@ export const EntryLines = ({ form, accounts }: EntryLinesProps) => {
                 aria-invalid={Boolean(lineErrors?.debit)}
                 inputMode="decimal"
                 placeholder="0.00"
-                className={cn(fieldClassName, "text-right tabular-nums")}
+                className={mergeClassNames(fieldClassName, "text-right tabular-nums")}
                 {...form.register(`lines.${index}.debit`)}
               />
               <input
@@ -58,7 +49,7 @@ export const EntryLines = ({ form, accounts }: EntryLinesProps) => {
                 aria-invalid={Boolean(lineErrors?.credit)}
                 inputMode="decimal"
                 placeholder="0.00"
-                className={cn(fieldClassName, "text-right tabular-nums")}
+                className={mergeClassNames(fieldClassName, "text-right tabular-nums")}
                 {...form.register(`lines.${index}.credit`)}
               />
               <Button
@@ -92,7 +83,7 @@ export const EntryLines = ({ form, accounts }: EntryLinesProps) => {
         variant="ghost"
         size="sm"
         className="self-start text-link"
-        onClick={() => append(emptyLine())}
+        onClick={() => append(createEmptyLine())}
       >
         + Add line
       </Button>

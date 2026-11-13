@@ -34,10 +34,12 @@ npm install            # install all workspaces
 npm run docker:up      # whole system in Docker: gateway, web, accounting-api, Postgres; open http://localhost:8080
 npm run docker:down    # stop it
 npm run docker:logs    # follow container logs
-npm run dev            # web app only, with hot reload, on :5173 using the mock API
+npm run dev            # web app with hot reload on :5173; /api and /agent go to the gateway (run docker:up first)
 npm run db:migrate     # drizzle-kit migrate: apply pending migrations to localhost:5433/accounting
 npm run build          # build every workspace that has a build script
 npm run test           # test every workspace that has tests
+npm run test:e2e       # Playwright against the running Docker stack (npm run docker:up first)
+npm run test:all       # everything, in CI order: unit + integration, then start the stack, then e2e
 npm run typecheck      # tsc --noEmit in every workspace
 npm run lint           # ESLint; lint:fix to auto-fix
 npm run format         # Prettier write; format:check to verify
@@ -46,7 +48,7 @@ npm run format         # Prettier write; format:check to verify
 Run one workspace: `npm run <script> -w @spiich/<name>` (e.g. `-w @spiich/accounting-api`).
 Add a dependency to one workspace: `npm install <pkg> -w @spiich/<name>`.
 Docker: `apps/web/Dockerfile` builds the app and serves it with Caddy (port 80 in the container). Build context is the
-repo root because npm workspaces need the root lockfile. The web app still uses the mock API until it is wired to accounting-api.
+repo root because npm workspaces need the root lockfile.
 
 ## Frontend (`apps/web`)
 
@@ -54,21 +56,29 @@ Server state in React Query; global UI state in Zustand (only what several scree
 
 ```
 src/
-  app/          providers, router, React Query client, MSW start
+  app/          providers, router, React Query client (retry policy)
   pages/        thin route files, no logic
-  api/<domain>/ HTTP service functions, cache keys, React Query hooks, types (mirrors the backend)
+  api/<domain>/ mirrors the backend: requests/ (fetch only), <domain>Queries.ts (queryOptions), hooks/ (mutations)
   features/<f>/ components/, hooks/, store/, types.ts, constants.ts, index.ts
   components/   ui/ (shadcn), layout/, common/
   hooks/        generic hooks
+  store/        the few global Zustand stores (theme); feature stores stay in features/<f>/store/
   lib/          money/, dates/
-  mocks/        MSW handlers and fixtures, mirrors api/
 ```
 
-- Components never call `fetch`; they use hooks from `api/`.
+- Components never call `fetch`. Reads: `useQuery(entryQueries.list(params))`, with key and fetcher defined together in
+  `api/<domain>/<domain>Queries.ts` (TanStack `queryOptions`). Writes: mutation hooks in `api/<domain>/hooks/`.
+- A mutation lists the queries it makes stale in `meta: { invalidates: entryQueries.all() }`; `app/queryClient.ts`
+  invalidates them for every mutation, so hooks never call `useQueryClient` for that.
 - Import another feature only through its `index.ts`.
-- Data hooks live in `api/<domain>/`, feature logic hooks in `features/<f>/hooks/`, generic hooks in `src/hooks/`.
+- Mutation hooks live in `api/<domain>/hooks/`, feature logic hooks in `features/<f>/hooks/`, generic hooks in `src/hooks/`.
 - `useEffect` only to sync with something outside React. Never for fetching, derived values or user actions.
 - Money in the browser: amounts arrive as strings; never do arithmetic on JS numbers.
+- **Errors:** every request goes through `api/http/requestJson`, so every failure is an `ApiError` (status 0 when the
+  server can't be reached). Show `getErrorMessage(error)` (it includes the correlation id); put API field errors on the
+  matching form fields. Queries retry once on network or 5xx errors, never on 4xx; mutations never retry on their own.
+- Writes send an `Idempotency-Key` created once per user action (`crypto.randomUUID()` at the click).
+- No mock API: the app always talks to the real services. Unit tests stub `fetch` where they need to.
 
 ## accounting-api (`apps/accounting-api`)
 
@@ -197,12 +207,17 @@ code or commits.
 
 ## Testing
 
-| Tier        | Command                         | Runs                                    | Needs                                |
-| ----------- | ------------------------------- | --------------------------------------- | ------------------------------------ |
-| unit        | `npm run test:unit`             | `tests/**/*.test.ts`                    | nothing                              |
-| integration | `npm test` (unit + integration) | `tests/integration/**/*.integration.ts` | Postgres: the `accounting_test` DB   |
-| eval        | AI cases (README prompts)       | real model                              | slow and costs money; prints a score |
+| Tier        | Command                         | Runs                                     | Needs                                  |
+| ----------- | ------------------------------- | ---------------------------------------- | -------------------------------------- |
+| unit        | `npm run test:unit`             | `tests/**/*.test.ts`                     | nothing                                |
+| integration | `npm test` (unit + integration) | `tests/integration/**/*.integration.ts`  | Postgres: the `accounting_test` DB     |
+| e2e         | `npm run test:e2e` (Playwright) | `apps/web/e2e/*.spec.ts` against `:8080` | the Docker stack (`npm run docker:up`) |
+| eval        | AI cases (README prompts)       | real model                               | slow and costs money; prints a score   |
 
+- **UI (web):** screens are tested like a user uses them (React Testing Library), with `fetch` stubbed by
+  `tests/helpers/mockFetch.ts` and providers from `tests/helpers/renderWithProviders.tsx`; no backend needed.
+- **E2E:** Playwright drives the real stack. Tests create entries with unique descriptions and never depend on counts or
+  on what is on page 1, because the demo books grow.
 - `tests/` mirrors `src/`; integration tests go under `tests/integration/<feature>/` with their own `helpers/`.
 - **Unit:** pure rules (balancing, normal balances, report totals, formatting). Mock dependencies; agent tests use a
   fake Claude client.
@@ -227,7 +242,8 @@ whichever merges second regenerates its migration on top of `main`.
 ## Before calling a change done
 
 `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`. CI (`.github/workflows/test.yml`) runs the same
-four on every pull request: typecheck, lint and format first, then the tests against a fresh `accounting_test`. Node version: `.nvmrc`.
+four on every pull request: typecheck, lint and format first, then the tests against a fresh `accounting_test`, then
+the e2e tests against the whole Docker stack. Node version: `.nvmrc`.
 
 ## Working agreements
 

@@ -1,7 +1,7 @@
-import type { ComponentProps } from "react";
-import type { Account, AccountType } from "@spiich/shared";
+import type { AccountType } from "@spiich/shared";
 import { fieldClassName } from "@/components/ui/fieldClassName.ts";
-import { cn } from "@/lib/cn.ts";
+import { mergeClassNames } from "@/lib/mergeClassNames.ts";
+import type { AccountSelectProps } from "../types.ts";
 
 const GROUPS: { type: AccountType; label: string }[] = [
   { type: "asset", label: "Assets" },
@@ -11,10 +11,8 @@ const GROUPS: { type: AccountType; label: string }[] = [
   { type: "expense", label: "Expenses" },
 ];
 
-type AccountSelectProps = ComponentProps<"select"> & { accounts: Account[] };
-
 export const AccountSelect = ({ accounts, className, ...props }: AccountSelectProps) => (
-  <select className={cn(fieldClassName, className)} {...props}>
+  <select className={mergeClassNames(fieldClassName, className)} {...props}>
     <option value="">Choose account…</option>
     {GROUPS.map((group) => (
       <optgroup key={group.type} label={group.label}>

@@ -1,10 +1,10 @@
 import { Button } from "@/components/ui/Button.tsx";
-
-type PaginationProps = { page: number; pageSize: number; total: number; onPageChange: (page: number) => void };
+import type { PaginationProps } from "../types.ts";
 
 export const Pagination = ({ page, pageSize, total, onPageChange }: PaginationProps) => {
   const first = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const last = Math.min(page * pageSize, total);
+
   return (
     <nav
       aria-label="Pagination"

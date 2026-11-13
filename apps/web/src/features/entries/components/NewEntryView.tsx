@@ -1,22 +1,25 @@
 import { useSearchParams } from "react-router";
-import type { Account } from "@spiich/shared";
-import { useAccounts } from "@/api/accounts/useAccounts.ts";
+import { useQuery } from "@tanstack/react-query";
+import { accountQueries } from "@/api/accounts/accountQueries.ts";
+import { getErrorMessage } from "@/api/http/getErrorMessage.ts";
 import { ErrorState } from "@/components/common/ErrorState.tsx";
 import { PageHeader } from "@/components/common/PageHeader.tsx";
-import { Skeleton } from "@/components/ui/Skeleton.tsx";
-import { emptyEntryValues } from "../emptyEntryValues.ts";
+import { DelayedContent } from "@/components/common/DelayedContent.tsx";
+import { SkeletonLayout } from "@/components/common/SkeletonLayout.tsx";
+import { FORM_SKELETON_ROWS } from "../constants.ts";
+import { createEmptyEntryValues } from "../createEmptyEntryValues.ts";
 import { useEntryDraftStore } from "../store/useEntryDraftStore.ts";
 import type { EntryMode } from "../types.ts";
 import { AiEntryPanel } from "./AiEntryPanel.tsx";
 import { EntryForm } from "./EntryForm.tsx";
 import { EntryModeSwitch } from "./EntryModeSwitch.tsx";
 
-const EMPTY_ACCOUNTS: Account[] = [];
-
 export const NewEntryView = () => {
   const [searchParams] = useSearchParams();
   const mode: EntryMode = searchParams.get("mode") === "manual" ? "manual" : "ai";
-  const accounts = useAccounts();
+
+  const { data: accounts, isPending, isError, error, refetch } = useQuery(accountQueries.list());
+
   const draft = useEntryDraftStore((state) => state.draft);
   const reasoning = useEntryDraftStore((state) => state.reasoning);
   const version = useEntryDraftStore((state) => state.version);
@@ -43,19 +46,27 @@ export const NewEntryView = () => {
               {reasoning}
             </p>
           ) : null}
-          {accounts.isPending ? <Skeleton className="h-96 rounded-2xl" /> : null}
-          {accounts.isError ? (
+          {isPending ? (
+            <DelayedContent>
+              <SkeletonLayout
+                label="Loading the entry form"
+                rows={FORM_SKELETON_ROWS}
+                className="rounded-2xl border border-border bg-surface p-6"
+              />
+            </DelayedContent>
+          ) : null}
+          {isError ? (
             <ErrorState
               title="Couldn't load accounts"
-              description="The form needs your chart of accounts."
-              onRetry={() => void accounts.refetch()}
+              description={`The form needs your chart of accounts. ${getErrorMessage(error)}`}
+              onRetry={() => void refetch()}
             />
           ) : null}
-          {accounts.data ? (
+          {accounts ? (
             <EntryForm
               key={version}
-              initialValues={draft ?? emptyEntryValues()}
-              accounts={accounts.data ?? EMPTY_ACCOUNTS}
+              initialValues={draft ?? createEmptyEntryValues()}
+              accounts={accounts}
               suggestedByAi={draft !== null}
             />
           ) : null}

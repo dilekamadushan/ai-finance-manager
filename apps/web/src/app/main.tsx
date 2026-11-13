@@ -6,16 +6,12 @@ import { Toaster } from "sonner";
 import "@/styles/index.css";
 import { queryClient } from "./queryClient.ts";
 import { router } from "./router.tsx";
-import { startMocking } from "./startMocking.ts";
 
-const renderApp = () =>
-  createRoot(document.getElementById("root")!).render(
-    <StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-        <Toaster position="bottom-right" richColors closeButton />
-      </QueryClientProvider>
-    </StrictMode>
-  );
-
-void startMocking().then(renderApp);
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+      <Toaster position="bottom-right" richColors closeButton />
+    </QueryClientProvider>
+  </StrictMode>
+);

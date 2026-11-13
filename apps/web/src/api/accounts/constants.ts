@@ -1,0 +1,1 @@
+export const ACCOUNTS_STALE_TIME_MS = 60_000;

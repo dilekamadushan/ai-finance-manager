@@ -1,7 +1,6 @@
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/Button.tsx";
-
-type ErrorStateProps = { title: string; description: string; onRetry?: () => void };
+import type { ErrorStateProps } from "./types.ts";
 
 export const ErrorState = ({ title, description, onRetry }: ErrorStateProps) => (
   <div role="alert" className="flex flex-col items-center gap-3 px-6 py-16 text-center">

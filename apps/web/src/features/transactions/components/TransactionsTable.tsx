@@ -1,17 +1,9 @@
-import type { Account } from "@spiich/shared";
-import type { TransactionListItem } from "@/api/transactions/types.ts";
 import { Money } from "@/components/common/Money.tsx";
 import { StatusBadge } from "@/components/common/StatusBadge.tsx";
-import { cn } from "@/lib/cn.ts";
+import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import { formatEntryDate } from "../formatEntryDate.ts";
 import { summarizeLines } from "../summarizeLines.ts";
-
-type TransactionsTableProps = {
-  items: TransactionListItem[];
-  accountsById: Map<string, Account>;
-  selectedId: string | null;
-  onSelect: (id: string) => void;
-};
+import type { TransactionsTableProps } from "../types.ts";
 
 export const TransactionsTable = ({ items, accountsById, selectedId, onSelect }: TransactionsTableProps) => (
   <div className="overflow-x-auto">
@@ -30,7 +22,7 @@ export const TransactionsTable = ({ items, accountsById, selectedId, onSelect }:
           <tr
             key={item.id}
             onClick={() => onSelect(item.id)}
-            className={cn(
+            className={mergeClassNames(
               "cursor-pointer border-b border-border last:border-b-0 hover:bg-surface-muted",
               item.id === selectedId && "bg-info-soft/60"
             )}
@@ -49,10 +41,10 @@ export const TransactionsTable = ({ items, accountsById, selectedId, onSelect }:
               </button>
             </td>
             <td className="px-4 py-3 text-right">
-              <Money amount={item.amount} currency={item.currency} />
+              <Money amount={item.total} currency={item.currency} />
             </td>
             <td className="px-4 py-3">
-              <StatusBadge status={item.anomalyNote ? "flagged" : item.status} />
+              <StatusBadge status={item.status} />
             </td>
           </tr>
         ))}

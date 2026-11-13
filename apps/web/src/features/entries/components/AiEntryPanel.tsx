@@ -1,12 +1,13 @@
 import { useCallback, useState } from "react";
 import { Link } from "react-router";
 import { ArrowRight, Sparkles } from "lucide-react";
-import { useRequestEntryDraft } from "@/api/agent/useRequestEntryDraft.ts";
-import { ApiError } from "@/api/http/ApiError.ts";
+import { useRequestEntryDraft } from "@/api/agent/hooks/useRequestEntryDraft.ts";
+import { getErrorMessage } from "@/api/http/getErrorMessage.ts";
+import { isUnavailableError } from "@/api/http/isUnavailableError.ts";
 import { Button } from "@/components/ui/Button.tsx";
 import { fieldClassName } from "@/components/ui/fieldClassName.ts";
-import { cn } from "@/lib/cn.ts";
-import { draftToFormValues } from "../draftToFormValues.ts";
+import { mergeClassNames } from "@/lib/mergeClassNames.ts";
+import { convertDraftToFormValues } from "../convertDraftToFormValues.ts";
 import { useEntryDraftStore } from "../store/useEntryDraftStore.ts";
 
 export const AiEntryPanel = () => {
@@ -15,7 +16,7 @@ export const AiEntryPanel = () => {
   const addMessage = useEntryDraftStore((state) => state.addMessage);
   const applyDraft = useEntryDraftStore((state) => state.applyDraft);
   const requestDraft = useRequestEntryDraft();
-  const aiDown = requestDraft.error instanceof ApiError && requestDraft.error.status === 503;
+  const aiDown = isUnavailableError(requestDraft.error);
   const lastMessage = messages.at(-1);
   const awaitingAnswer = lastMessage?.role === "assistant" && lastMessage.text.endsWith("?");
   const context = awaitingAnswer ? (messages.filter((message) => message.role === "user").at(-1)?.text ?? "") : "";
@@ -23,12 +24,15 @@ export const AiEntryPanel = () => {
   const send = useCallback(
     (input: string) => {
       if (!input.trim()) return;
+
       addMessage({ role: "user", text: input, options: [] });
+
       requestDraft.mutate(`${context} ${input}`.trim(), {
         onSuccess: (reply) => {
           setText("");
           addMessage({ role: "assistant", text: reply.text, options: reply.type === "question" ? reply.options : [] });
-          if (reply.type === "draft") applyDraft(draftToFormValues(reply.draft), reply.reasoning);
+
+          if (reply.type === "draft") applyDraft(convertDraftToFormValues(reply.draft), reply.reasoning);
         },
       });
     },
@@ -43,12 +47,14 @@ export const AiEntryPanel = () => {
       </div>
       <div aria-live="polite" className="flex min-h-72 flex-col gap-3 p-5">
         {messages.length === 0 ? (
-          <p className="text-sm text-text-muted">Describe a transaction, e.g. “Paid $2,400 rent for March”.</p>
+          <p className="text-sm text-text-muted">
+            Describe a transaction, e.g. “Paid 12,000 kr office rent for December”.
+          </p>
         ) : null}
         {messages.map((message, index) => (
           <div
             key={index}
-            className={cn(
+            className={mergeClassNames(
               "flex max-w-[90%] flex-col gap-2 rounded-2xl px-3.5 py-3 text-sm",
               message.role === "user"
                 ? "self-end rounded-br-sm bg-primary text-primary-fg"
@@ -86,7 +92,7 @@ export const AiEntryPanel = () => {
         ) : null}
         {requestDraft.isError && !aiDown ? (
           <p role="alert" className="text-sm text-danger">
-            Something went wrong. Try again.
+            {getErrorMessage(requestDraft.error)}
           </p>
         ) : null}
       </div>

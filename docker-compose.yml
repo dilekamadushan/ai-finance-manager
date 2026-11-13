@@ -16,6 +16,9 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+      args:
+        # Slows the transactions list so the loading skeleton shows in demos; CI sets DEMO_LIST_DELAY_MS=0.
+        VITE_DEMO_LIST_DELAY_MS: ${DEMO_LIST_DELAY_MS:-1000}
     restart: unless-stopped
 
   accounting-api:
