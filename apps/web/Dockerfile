@@ -15,6 +15,9 @@ RUN npm ci
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY apps/web apps/web
+# Demo delay for the transactions list, set by docker-compose (1000 locally, 0 in CI).
+ARG VITE_DEMO_LIST_DELAY_MS=0
+ENV VITE_DEMO_LIST_DELAY_MS=$VITE_DEMO_LIST_DELAY_MS
 RUN npm run build -w @spiich/web
 
 FROM caddy:2-alpine

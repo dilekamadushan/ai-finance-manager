@@ -32,29 +32,32 @@ browser / Claude / ChatGPT
                  agent-service ──► Postgres (agent schema)
 ```
 
-| Service | Job | Rules |
-|---|---|---|
-| **gateway** | Single entry point; routing only (Caddy config, no custom code) | Only published port. Must not buffer streams (SSE chat, MCP). Place for auth/rate limits later |
-| **web** | React UI | Talks only to the gateway |
-| **accounting-api** | Owns every accounting rule; the only service that touches the `ledger` schema | Works fully without AI. Also runs the anomaly rules and recurring generation |
-| **ledger-mcp** | MCP tool server over accounting-api (Streamable HTTP) | Read-only and draft-only tools; **no tool can post**. Calls accounting-api over HTTP, never the DB. Same server is used by our agent, Claude Desktop/Code, ChatGPT |
-| **agent-service** | LangGraph agent + Claude; serves HTTP to the web app | MCP client of ledger-mcp. No ledger DB access. Only service with the Claude API key |
-| **postgres** | One instance, two schemas: `ledger` and `agent` | Each schema owned by one service |
+| Service            | Job                                                                           | Rules                                                                                                                                                              |
+| ------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **gateway**        | Single entry point; routing only (Caddy config, no custom code)               | Only published port. Must not buffer streams (SSE chat, MCP). Place for auth/rate limits later                                                                     |
+| **web**            | React UI                                                                      | Talks only to the gateway                                                                                                                                          |
+| **accounting-api** | Owns every accounting rule; the only service that touches the `ledger` schema | Works fully without AI. Also runs the anomaly rules and recurring generation                                                                                       |
+| **ledger-mcp**     | MCP tool server over accounting-api (Streamable HTTP)                         | Read-only and draft-only tools; **no tool can post**. Calls accounting-api over HTTP, never the DB. Same server is used by our agent, Claude Desktop/Code, ChatGPT |
+| **agent-service**  | LangGraph agent + Claude; serves HTTP to the web app                          | MCP client of ledger-mcp. No ledger DB access. Only service with the Claude API key                                                                                |
+| **postgres**       | One instance, two schemas: `ledger` and `agent`                               | Each schema owned by one service                                                                                                                                   |
 
 - Internal calls go directly over the Docker network, not through the gateway.
 - Shared types and Zod schemas in `packages/shared`.
 - One `docker compose up` starts everything, runs migrations, seeds the default chart of accounts.
 
 ### Why the MCP server exposes tools (not our agent)
+
 - One model reasons per request (no model-calling-model), clients see raw tool results, easy to test.
 - Our domain value (learned account suggestions) is a tool (`suggest_accounts`), so every client gets it.
 
 ### MCP tools
+
 - Read only: `list_accounts`, `get_trial_balance`, `get_income_statement`, `get_balance_sheet`, `search_transactions`, `get_account_history`
 - Draft only: `suggest_accounts`, `create_draft_entry`
 - Exposing `/mcp` publicly would need OAuth or an API key first (not needed for the assignment).
 
 ### Agent service
+
 - **Framework:** LangGraph (`@langchain/langgraph`), `@langchain/anthropic` (model from env, default `claude-opus-5`), `@langchain/mcp-adapters` to load ledger-mcp tools.
 - **History:** `PostgresSaver` checkpointer (append-only checkpoints, thread id = conversation id) **plus** a small `agent.conversations` table (title, kind `chat|entry`, draft links) for the sidebar and audit.
 - **Entry graph:** parse request → suggest accounts → create draft entry → `interrupt()` for user confirmation → post via accounting-api. Ambiguous input → ask a clarifying question and wait.
@@ -64,32 +67,34 @@ browser / Claude / ChatGPT
 
 Endpoints:
 
-| Endpoint | Purpose |
-|---|---|
-| `POST /agent/conversations` | Start a chat or entry thread |
-| `GET /agent/conversations` | List past conversations |
-| `GET /agent/conversations/:id` | Reload a conversation |
-| `POST /agent/conversations/:id/messages` | Send a message, stream reply |
-| `POST /agent/conversations/:id/confirm` | Resume the interrupt (confirm draft) |
-| `GET /agent/health` | Health check |
+| Endpoint                                 | Purpose                              |
+| ---------------------------------------- | ------------------------------------ |
+| `POST /agent/conversations`              | Start a chat or entry thread         |
+| `GET /agent/conversations`               | List past conversations              |
+| `GET /agent/conversations/:id`           | Reload a conversation                |
+| `POST /agent/conversations/:id/messages` | Send a message, stream reply         |
+| `POST /agent/conversations/:id/confirm`  | Resume the interrupt (confirm draft) |
+| `GET /agent/health`                      | Health check                         |
 
 ### Stack
+
 TypeScript everywhere · Fastify · Zod · PostgreSQL · LangGraph + Claude · MCP TS SDK · React + Vite · Vitest · Caddy · Docker Compose.
 
 ## 3. Data model (`ledger` schema)
 
-| Table | Holds |
-|---|---|
-| `accounts` | code (unique), name, type, parent, currency, archived |
-| `journal_entries` | date, description, status (draft/posted), reverses_id, source_conversation_id |
-| `journal_lines` | entry, account, debit or credit, currency, exchange rate |
-| `recurring_templates` | lines, frequency (weekly/monthly/yearly), next run date |
-| `category_feedback` | description → accounts the user picked (learning) |
-| `anomalies` | entry, rule, score, dismissed |
+| Table                 | Holds                                                                         |
+| --------------------- | ----------------------------------------------------------------------------- |
+| `accounts`            | code (unique), name, type, parent, currency, archived                         |
+| `journal_entries`     | date, description, status (draft/posted), reverses_id, source_conversation_id |
+| `journal_lines`       | entry, account, debit or credit, currency, exchange rate                      |
+| `recurring_templates` | lines, frequency (weekly/monthly/yearly), next run date                       |
+| `category_feedback`   | description → accounts the user picked (learning)                             |
+| `anomalies`           | entry, rule, score, dismissed                                                 |
 
 `agent` schema: `conversations` + LangGraph checkpoint tables.
 
 Rules enforced in Postgres:
+
 - Money as `NUMERIC(19,4)`, never floats.
 - CHECK: a line is debit XOR credit, positive.
 - Deferred trigger: total debits = total credits per entry.
@@ -102,9 +107,9 @@ Rules enforced in Postgres:
 - "Account" means a category (Rent is an account), not a bank account.
 - Debit/credit = left/right, not plus/minus. Effect depends on account type:
 
-| Account type | Debit | Credit | Balance = |
-|---|---|---|---|
-| Asset, Expense | increases | decreases | debits − credits |
+| Account type               | Debit     | Credit    | Balance =        |
+| -------------------------- | --------- | --------- | ---------------- |
+| Asset, Expense             | increases | decreases | debits − credits |
 | Liability, Equity, Revenue | decreases | increases | credits − debits |
 
 - Bank statements use the opposite wording (bank's own books); in our books the bank is an asset.
@@ -112,10 +117,10 @@ Rules enforced in Postgres:
 
 Worked example, "pay rent 2000" (paid from Checking):
 
-| Account | Debit | Credit |
-|---|---|---|
-| 6000 Rent (expense) | 2,000 | |
-| 1010 Checking (asset) | | 2,000 |
+| Account               | Debit | Credit |
+| --------------------- | ----- | ------ |
+| 6000 Rent (expense)   | 2,000 |        |
+| 1010 Checking (asset) |       | 2,000  |
 
 - DB: 1 row in `journal_entries`, 2 rows in `journal_lines`, nothing in `accounts`.
 - Transactions list: **1 row**. Two account balances change: Checking −2,000, Rent +2,000.
@@ -127,20 +132,21 @@ Look: navy sidebar, warm off-white background, orange only for AI and alerts, Sp
 
 Screens on the canvas:
 
-| Screen | Contents |
-|---|---|
-| Dashboard | "Add with AI" box, key figures, 6-month cash chart, alerts, recent activity |
-| New entry (AI) | Conversation with clarifying question; editable draft with Balanced check, "Why these accounts", Confirm & post; out-of-balance state; "correction learned" state; AI/manual switch |
-| New entry (manual) | Foreign currency with exchange rate field, EUR and USD columns; empty-form behaviour |
-| Transactions | Search, filters, status, pagination, detail panel with anomaly note and Reverse entry |
-| Reports | Balance sheet, Income statement (date range + comparison), Trial balance, Account ledger (running balance); tabs link between them |
-| Ask AI | Past conversations, answers showing the tool used, links to entries |
-| Accounts | Grouped tree, Edit/Archive per row, add-account form |
-| Recurring | Drafts ready to post, templates list, new-template form with next runs |
+| Screen             | Contents                                                                                                                                                                            |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard          | "Add with AI" box, key figures, 6-month cash chart, alerts, recent activity                                                                                                         |
+| New entry (AI)     | Conversation with clarifying question; editable draft with Balanced check, "Why these accounts", Confirm & post; out-of-balance state; "correction learned" state; AI/manual switch |
+| New entry (manual) | Foreign currency with exchange rate field, EUR and USD columns; empty-form behaviour                                                                                                |
+| Transactions       | Search, filters, status, pagination, detail panel with anomaly note and Reverse entry                                                                                               |
+| Reports            | Balance sheet, Income statement (date range + comparison), Trial balance, Account ledger (running balance); tabs link between them                                                  |
+| Ask AI             | Past conversations, answers showing the tool used, links to entries                                                                                                                 |
+| Accounts           | Grouped tree, Edit/Archive per row, add-account form                                                                                                                                |
+| Recurring          | Drafts ready to post, templates list, new-template form with next runs                                                                                                              |
 
 Display rules: user never needs to think in debits/credits. Lists show one amount plus "Dr X · Cr Y"; entry form shows Debit/Credit columns and Balanced/Out of balance; reports show plain positive amounts.
 
 ### UI still to do (waiting for confirmation)
+
 1. Error, loading and empty states screen (incl. AI unavailable fallback).
 2. Entries with 3+ lines in lists ("Split · 3 accounts").
 3. Ledger labels by account type (not "money in" for every account).
@@ -152,25 +158,25 @@ Display rules: user never needs to think in debits/credits. Lists show one amoun
 ## 6. Frontend (`apps/web`)
 
 ### Agreed
+
 - **Server state:** React Query (`@tanstack/react-query`). No `useEffect` data fetching.
 - **Client state:** Zustand, only for the few global UI things (entry draft across AI/manual, chat stream in progress, toasts). Filters live in the URL; form inputs in the form library.
-- **API wiring comes later.** Screens run on mock data that follows the planned API shapes; switching to the real API only touches `api/` and `mocks/`.
+- **Real API only.** Screens call accounting-api through the gateway (the Vite dev server proxies `/api` and `/agent` to it). The MSW mock API was removed once the API was wired. Demo data comes from the `0005_seed_demo_books` migration. Until agent-service exists the gateway answers `/agent` with 503 and the AI panel shows "AI is unavailable".
 
 ### Stack (confirmed)
-React + Vite + TypeScript, React Router, Tailwind CSS v4, shadcn/ui (Radix), MSW for mocks, React Hook Form + Zod, `big.js` for money math, TanStack Table, Recharts, date-fns, `fetch` + stream reader for SSE, Lucide icons, Vitest + React Testing Library. Light/dark/system theme via CSS variables in `src/styles/index.css` (Tailwind v4 config), switch in the profile menu.
 
-Mock demo states: add `?scenario=empty`, `error`, `slow` or `ai-down` to any URL.
+React + Vite + TypeScript, React Router, Tailwind CSS v4, shadcn/ui (Radix), React Hook Form + Zod, `big.js` for money math, TanStack Table, Recharts, date-fns, `fetch` + stream reader for SSE, Lucide icons, Vitest + React Testing Library. Light/dark/system theme via CSS variables in `src/styles/index.css` (Tailwind v4 config), switch in the profile menu.
 
 ### Structure
 
 ```
 apps/web/src/
-  app/          startup: providers, router, React Query client, MSW start
+  app/          startup: providers, router, React Query client
   pages/        one thin file per route; composes features, no logic
   api/          one folder per backend domain, mirrors the API
     http/         fetch client, error format, SSE reader
-    accounts/  entries/  transactions/  reports/  recurring/  alerts/  agent/
-                  service functions (HTTP only), cache keys, React Query hooks, types, index.ts
+    accounts/  entries/  reports/  recurring/  alerts/  agent/
+                  requests/ (HTTP only), <domain>Queries.ts (queryOptions: keys + fetchers), hooks/ (mutations), types, index.ts
   features/     UI per feature: components/, hooks/, store/ (Zustand), types.ts, constants.ts, index.ts
     dashboard/  entries/  transactions/  reports/  accounts/  recurring/  chat/
   components/
@@ -179,43 +185,43 @@ apps/web/src/
     common/       Money, StatusBadge, EmptyState, ErrorState, Skeleton
   hooks/        generic reusable hooks (useDebounce, useUrlFilters)
   lib/          money/ (big.js helpers), dates/ (date-fns helpers)
-  mocks/        MSW handlers + fixtures per domain (mirrors api/), same numbers as the design
   styles/       Tailwind entry, design tokens
 ```
 
 ### Layer rules
 
-| Layer | Does | Must not |
-|---|---|---|
-| `pages/` | Compose features for a route | Contain logic or call the API |
-| `features/*` | Components, UI state, feature hooks | Call `fetch`; use hooks from `api/` instead |
-| `api/<domain>` | HTTP calls, cache keys, React Query hooks, response types | Render UI |
-| `lib/`, `hooks/` | Generic helpers | Import from features or `api/` |
-| `mocks/` | Answer the same endpoints with demo data | Be imported by app code (only started from `app/`) |
+| Layer            | Does                                                      | Must not                                    |
+| ---------------- | --------------------------------------------------------- | ------------------------------------------- |
+| `pages/`         | Compose features for a route                              | Contain logic or call the API               |
+| `features/*`     | Components, UI state, feature hooks                       | Call `fetch`; use hooks from `api/` instead |
+| `api/<domain>`   | HTTP calls, query options, mutation hooks, response types | Render UI                                   |
+| `lib/`, `hooks/` | Generic helpers                                           | Import from features or `api/`              |
 
 Other features are imported only through their `index.ts`.
 
 ### Where hooks live
+
 - Built-in hooks (`useState`, `useEffect`, `useMemo`) are used inside components and custom hooks; no folder.
-- Data hooks (`useAccounts`, `usePostEntry`) → `api/<domain>/`.
+- Reads use `useQuery(accountQueries.list())` with options from `api/<domain>/<domain>Queries.ts`; mutation hooks (`usePostEntry`) → `api/<domain>/hooks/`.
 - Feature UI logic (`useEntryBalance`, `useChatStream`) → `features/<feature>/hooks/`.
 - Generic hooks (`useDebounce`, `useUrlFilters`) → `src/hooks/`.
 - `useEffect` only to sync with something outside React (stream connection, timers, focus, document title). Not for fetching, not for derived values (calculate during render), not for reacting to user actions (use the event handler).
 
 ## 7. Timeline
 
-| Step | Work | Done when |
-|---|---|---|
-| UI design | Finish canvas, get approval | User confirms |
-| Day 1 | Workspaces (web, accounting-api, ledger-mcp, agent-service, shared), Compose + Caddy, migrations, triggers, seed chart of accounts, health checks | `docker compose up` boots clean |
-| Day 2 | Accounts CRUD, entries draft/post/reverse, multi-currency, recurring, reports, tests | Tests prove trial balance nets to zero |
-| Day 3 | Frontend from the design | Every screen works on the real API |
-| Day 4 | ledger-mcp tools, LangGraph entry + chat graphs, suggestions learning, anomaly rules | README prompts work in the app and in Claude Desktop |
-| Day 5 | Tests, error handling, states, demo seed data, README | Fresh clone → one command → working demo |
+| Step      | Work                                                                                                                                              | Done when                                            |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| UI design | Finish canvas, get approval                                                                                                                       | User confirms                                        |
+| Day 1     | Workspaces (web, accounting-api, ledger-mcp, agent-service, shared), Compose + Caddy, migrations, triggers, seed chart of accounts, health checks | `docker compose up` boots clean                      |
+| Day 2     | Accounts CRUD, entries draft/post/reverse, multi-currency, recurring, reports, tests                                                              | Tests prove trial balance nets to zero               |
+| Day 3     | Frontend from the design                                                                                                                          | Every screen works on the real API                   |
+| Day 4     | ledger-mcp tools, LangGraph entry + chat graphs, suggestions learning, anomaly rules                                                              | README prompts work in the app and in Claude Desktop |
+| Day 5     | Tests, error handling, states, demo seed data, README                                                                                             | Fresh clone → one command → working demo             |
 
 Rule: correctness first, AI second, polish last.
 
 ## 8. Tests that matter
+
 - Unbalanced entry rejected; line with both debit and credit rejected.
 - Posted entry can't be edited, only reversed.
 - After any set of entries: trial balance difference 0.00 and assets = liabilities + equity.
@@ -223,6 +229,7 @@ Rule: correctness first, AI second, polish last.
 - Agent tests with mocked MCP tools.
 
 ## 9. Working agreements
+
 - The user decides how the code should work; don't run ahead.
 - When the user says "confirm", stop and show the current state for approval.
 - Deck still needs the UI design step added before Day 1 (after UI approval).

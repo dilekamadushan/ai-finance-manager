@@ -1,6 +1,4 @@
-import type { ReactNode } from "react";
-
-type EmptyStateProps = { title: string; description: string; actions?: ReactNode };
+import type { EmptyStateProps } from "./types.ts";
 
 export const EmptyState = ({ title, description, actions }: EmptyStateProps) => (
   <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">

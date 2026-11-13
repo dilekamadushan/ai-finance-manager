@@ -1,10 +1,8 @@
-import type { CurrencyCode, JournalLine } from "@spiich/shared";
+import type { CreateEntryRequest, EntryStatusFilter } from "@spiich/shared";
 
-export type NewEntryRequest = {
-  date: string;
-  description: string;
-  currency: CurrencyCode;
-  exchangeRate: string;
-  lines: JournalLine[];
-  post: boolean;
-};
+export type EntryListParams = { search: string; status: EntryStatusFilter; page: number; pageSize: number };
+
+/** One user action: a new key per click, reused if that same request is retried. */
+export type SaveEntryOptions = { request: CreateEntryRequest; post: boolean; idempotencyKey: string };
+
+export type EntryActionOptions = { entryId: string; idempotencyKey: string };

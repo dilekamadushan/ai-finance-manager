@@ -2,11 +2,12 @@ import { DropdownMenu } from "radix-ui";
 import { Check, ChevronDown } from "lucide-react";
 import { THEME_OPTIONS } from "@/lib/theme/constants.ts";
 import type { ThemePreference } from "@/lib/theme/types.ts";
-import { useThemeStore } from "@/lib/theme/useThemeStore.ts";
+import { useThemeStore } from "@/store/useThemeStore.ts";
 
 export const ProfileMenu = () => {
   const preference = useThemeStore((state) => state.preference);
   const setPreference = useThemeStore((state) => state.setPreference);
+
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-full border border-border bg-surface py-1 pr-3 pl-1 text-sm font-medium">

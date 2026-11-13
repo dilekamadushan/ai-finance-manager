@@ -20,6 +20,7 @@ describe("entryFormSchema", () => {
 
   it("rejects a line with both a debit and a credit", () => {
     const entry = { ...validEntry, lines: [{ ...validEntry.lines[0]!, credit: "5.00" }, validEntry.lines[1]!] };
+
     expect(entryFormSchema.safeParse(entry).success).toBe(false);
   });
 

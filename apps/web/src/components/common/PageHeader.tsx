@@ -1,6 +1,4 @@
-import type { ReactNode } from "react";
-
-type PageHeaderProps = { title: string; description?: string; actions?: ReactNode };
+import type { PageHeaderProps } from "./types.ts";
 
 export const PageHeader = ({ title, description, actions }: PageHeaderProps) => (
   <header className="flex flex-wrap items-center justify-between gap-4">

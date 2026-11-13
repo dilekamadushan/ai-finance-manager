@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { cn } from "@/lib/cn.ts";
+import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import type { EntryMode } from "../types.ts";
 
 const MODES: { value: EntryMode; label: string; to: string }[] = [
@@ -15,7 +15,7 @@ export const EntryModeSwitch = ({ mode }: { mode: EntryMode }) => (
         to={option.to}
         replace
         aria-current={mode === option.value ? "page" : undefined}
-        className={cn(
+        className={mergeClassNames(
           "flex min-h-11 items-center px-4 text-sm font-medium",
           mode === option.value ? "bg-primary text-primary-fg" : "text-text hover:bg-surface-muted"
         )}

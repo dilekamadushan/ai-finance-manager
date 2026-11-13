@@ -25,6 +25,7 @@ const FUNCTION_VERBS = [
   "delete",
   "draft",
   "ensure",
+  "fill",
   "fetch",
   "find",
   "format",
@@ -33,6 +34,7 @@ const FUNCTION_VERBS = [
   "has",
   "hash",
   "insert",
+  "invalidate",
   "is",
   "limit",
   "list",
@@ -57,6 +59,7 @@ const FUNCTION_VERBS = [
   "reverse",
   "run",
   "save",
+  "search",
   "select",
   "send",
   "set",
@@ -88,9 +91,6 @@ const VERB_NAME_RULES = [
   },
 ];
 
-// The web app adopts these conventions when it is wired to the API; until then it keeps the base rules.
-const STRICT_FILES = ["apps/accounting-api/**/*.ts", "packages/**/*.ts"];
-
 const NESTED_FUNCTION_RULE = {
   selector: ":function VariableDeclarator[init.type=/FunctionExpression$/]",
   message: "Define this function at module scope instead of inside another function.",
@@ -103,7 +103,7 @@ const INLINE_TYPE_RULES = [
 
 export default tseslint.config(
   {
-    ignores: ["**/dist/**", "**/node_modules/**", "**/coverage/**", "**/public/mockServiceWorker.js", "**/*.mjs"],
+    ignores: ["**/dist/**", "**/node_modules/**", "**/coverage/**", "**/*.mjs"],
   },
   ...tseslint.configs.recommended,
   {
@@ -112,14 +112,6 @@ export default tseslint.config(
   },
   eslintConfigPrettier,
   {
-    rules: {
-      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
-      "max-params": ["error", 3],
-      "no-restricted-syntax": ["error", NESTED_FUNCTION_RULE],
-    },
-  },
-  {
-    files: STRICT_FILES,
     plugins: { "@stylistic": stylistic },
     rules: {
       // Blank lines separate the steps of a function: after declarations, around blocks, before return.
@@ -134,6 +126,8 @@ export default tseslint.config(
         { blankLine: "always", prev: "*", next: ["block-like", "multiline-expression"] },
         { blankLine: "always", prev: ["block-like", "multiline-expression"], next: "*" },
       ],
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
+      "max-params": ["error", 3],
       // Braces whenever an if/else body does not fit on the same line.
       curly: ["error", "multi-line"],
       "no-nested-ternary": "error",
@@ -152,12 +146,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ["apps/accounting-api/**/types.ts", "packages/**/types.ts"],
+    files: ["**/types.ts"],
     rules: { "no-restricted-syntax": ["error", NESTED_FUNCTION_RULE, ...VERB_NAME_RULES] },
   },
   {
-    // Named values belong here; demo data, tests and tool config are allowed literal numbers.
-    files: ["**/constants.ts", "**/mocks/**", "**/tests/**", "**/*.config.ts", "**/migrations/**"],
+    // Named values belong here; tests and tool config are allowed literal numbers.
+    files: ["**/constants.ts", "**/tests/**", "**/e2e/**", "**/*.config.ts", "**/migrations/**"],
     rules: { "@typescript-eslint/no-magic-numbers": "off" },
   }
 );

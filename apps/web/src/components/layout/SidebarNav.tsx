@@ -1,5 +1,5 @@
 import { NavLink } from "react-router";
-import { cn } from "@/lib/cn.ts";
+import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import { NAV_ITEMS } from "./constants.ts";
 
 export const SidebarNav = ({ onNavigate }: { onNavigate?: () => void }) => (
@@ -11,7 +11,7 @@ export const SidebarNav = ({ onNavigate }: { onNavigate?: () => void }) => (
         end={to === "/"}
         onClick={onNavigate}
         className={({ isActive }) =>
-          cn(
+          mergeClassNames(
             "flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-medium",
             isActive ? "bg-sidebar-active text-sidebar-active-fg" : "text-sidebar-fg hover:bg-sidebar-active/60"
           )

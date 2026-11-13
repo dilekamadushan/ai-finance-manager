@@ -1,2 +1,2 @@
 export type { AgentEntryReply, EntryDraft } from "./types.ts";
-export { useRequestEntryDraft } from "./useRequestEntryDraft.ts";
+export { useRequestEntryDraft } from "./hooks/useRequestEntryDraft.ts";

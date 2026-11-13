@@ -1,6 +1,6 @@
 import type { AccountType, CurrencyCode } from "./types.ts";
 
-export const BASE_CURRENCY: CurrencyCode = "USD";
+export const BASE_CURRENCY: CurrencyCode = "SEK";
 
 export const CURRENCIES: readonly CurrencyCode[] = ["SEK", "USD", "EUR", "GBP"];
 

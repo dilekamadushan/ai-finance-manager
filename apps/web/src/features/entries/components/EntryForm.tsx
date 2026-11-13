@@ -3,10 +3,10 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import type { Account } from "@spiich/shared";
 import { BASE_CURRENCY, CURRENCIES } from "@spiich/shared";
-import { useCreateEntry } from "@/api/entries/useCreateEntry.ts";
+import { useCreateEntry } from "@/api/entries/hooks/useCreateEntry.ts";
 import { ApiError } from "@/api/http/ApiError.ts";
+import { getErrorMessage } from "@/api/http/getErrorMessage.ts";
 import { Button } from "@/components/ui/Button.tsx";
 import { fieldClassName } from "@/components/ui/fieldClassName.ts";
 import { formatMoney } from "@/lib/money/formatMoney.ts";
@@ -14,18 +14,18 @@ import { multiplyAmount } from "@/lib/money/multiplyAmount.ts";
 import { entryFormSchema } from "../entryFormSchema.ts";
 import { useEntryTotals } from "../hooks/useEntryTotals.ts";
 import { useEntryDraftStore } from "../store/useEntryDraftStore.ts";
-import { toEntryRequest } from "../toEntryRequest.ts";
+import { buildEntryRequest } from "../buildEntryRequest.ts";
+import { findFormField } from "../findFormField.ts";
 import type { EntryFormValues } from "../types.ts";
 import { BalanceStatus } from "./BalanceStatus.tsx";
 import { EntryLines } from "./EntryLines.tsx";
-
-type EntryFormProps = { initialValues: EntryFormValues; accounts: Account[]; suggestedByAi: boolean };
+import type { EntryFormProps } from "../types.ts";
 
 export const EntryForm = ({ initialValues, accounts, suggestedByAi }: EntryFormProps) => {
   const navigate = useNavigate();
   const clearDraft = useEntryDraftStore((state) => state.clear);
   const createEntry = useCreateEntry();
-  const { control, register, handleSubmit, formState } = useForm<EntryFormValues>({
+  const { control, register, handleSubmit, formState, setError } = useForm<EntryFormValues>({
     resolver: zodResolver(entryFormSchema),
     defaultValues: initialValues,
   });
@@ -36,18 +36,31 @@ export const EntryForm = ({ initialValues, accounts, suggestedByAi }: EntryFormP
   const submit = useCallback(
     (post: boolean) =>
       handleSubmit((values) =>
-        createEntry.mutate(toEntryRequest(values, post), {
-          onSuccess: (entry) => {
-            toast.success(`${post ? "Posted" : "Saved draft"} ${entry.number}`, {
-              action: { label: "View", onClick: () => void navigate(`/transactions?selected=${entry.id}`) },
-            });
-            clearDraft();
-          },
-          onError: (error) =>
-            toast.error(error instanceof ApiError ? error.message : "Couldn't save the entry. Try again."),
-        })
+        createEntry.mutate(
+          { request: buildEntryRequest(values), post, idempotencyKey: crypto.randomUUID() },
+          {
+            onSuccess: (entry) => {
+              toast.success(`${post ? "Posted" : "Saved draft"} ${entry.number}`, {
+                action: { label: "View", onClick: () => void navigate(`/transactions?selected=${entry.id}`) },
+              });
+
+              clearDraft();
+            },
+            onError: (error) => {
+              const fieldErrors = error instanceof ApiError ? error.fieldErrors : [];
+
+              fieldErrors.forEach(({ field, message }) => {
+                const formField = findFormField(field);
+
+                if (formField) setError(formField, { message });
+              });
+
+              toast.error(getErrorMessage(error));
+            },
+          }
+        )
       ),
-    [handleSubmit, createEntry, navigate, clearDraft]
+    [handleSubmit, createEntry, navigate, clearDraft, setError]
   );
 
   return (
