@@ -4,17 +4,38 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "LOG_FORMAT=pretty node --watch src/server.ts",
+    "start": "node src/server.ts",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate --config db.config.ts",
-    "db:migrate": "drizzle-kit migrate --config db.config.ts"
+    "db:migrate": "drizzle-kit migrate --config db.config.ts",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit"
   },
   "dependencies": {
+    "@spiich/db": "^0.0.0",
+    "@spiich/errors": "^0.0.0",
+    "@spiich/logger": "^0.0.0",
+    "@spiich/middleware": "^0.0.0",
+    "@spiich/shared": "^0.0.0",
+    "big.js": "^7.0.1",
+    "drizzle-kit": "^0.31.11",
     "drizzle-orm": "^0.45.4",
-    "pg": "^8.23.1"
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.4",
+    "helmet": "^8.3.0",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/big.js": "^7.0.0",
+    "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
-    "drizzle-kit": "^0.31.11"
+    "@types/supertest": "^7.2.1",
+    "pino": "^10.4.0",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.15",
+    "vitest": "^5.1.0"
   }
 }

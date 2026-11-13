@@ -1,0 +1,51 @@
+import { attachCorrelationId, createRequestTimeLimit, createRequestLogger } from "@spiich/middleware";
+import { DEMO_AUTH_TOKEN } from "@spiich/shared";
+import express from "express";
+import helmet from "helmet";
+import { createAuthMiddleware } from "@spiich/middleware";
+import { createErrorHandler } from "@spiich/middleware";
+import { createIdempotencyMiddleware } from "@spiich/middleware";
+import { createRateLimiters } from "@spiich/middleware";
+import { API_PREFIX, HEALTH_PATH, JSON_BODY_LIMIT, REQUEST_TIME_LIMIT_MS, TRUSTED_PROXY_HOPS } from "./constants.ts";
+import { handleNotFound } from "@spiich/middleware";
+import { createAccountsRouter } from "../routes/createAccountsRouter.ts";
+import { createEntriesRouter } from "../routes/createEntriesRouter.ts";
+import { createHealthRouter } from "../routes/createHealthRouter.ts";
+import { createIdempotencyStore } from "./createIdempotencyStore.ts";
+import type { AppDependencies } from "./types.ts";
+
+// Middleware order matters: correlation id first, error handler last.
+export const createApp = ({ config, database, healthPool, logger }: AppDependencies) => {
+  const app = express();
+  const idempotencyStore = createIdempotencyStore(database);
+  const limiters = createRateLimiters({ limits: config.rateLimit, logger: logger.child({ feature: "rate-limit" }) });
+
+  app.disable("x-powered-by");
+  app.set("trust proxy", TRUSTED_PROXY_HOPS);
+  app.use(attachCorrelationId);
+  app.use(createRequestTimeLimit({ limitMs: REQUEST_TIME_LIMIT_MS, logger: logger.child({ feature: "http" }) }));
+  app.use(createRequestLogger(logger, { ignorePaths: [HEALTH_PATH] }));
+  app.use(helmet());
+  app.use(express.json({ limit: JSON_BODY_LIMIT }));
+
+  app.use(HEALTH_PATH, createHealthRouter({ pool: healthPool, logger: logger.child({ feature: "health" }) }));
+  app.use(API_PREFIX, limiters.allRequests, limiters.writes, createAuthMiddleware({ defaultToken: DEMO_AUTH_TOKEN }));
+
+  app.use(
+    `${API_PREFIX}/accounts`,
+    createIdempotencyMiddleware({ store: idempotencyStore, logger: logger.child({ feature: "idempotency" }) }),
+    createAccountsRouter({ database, logger })
+  );
+
+  app.use(
+    `${API_PREFIX}/entries`,
+    createIdempotencyMiddleware({ store: idempotencyStore, logger: logger.child({ feature: "idempotency" }) }),
+    createEntriesRouter({ database, logger })
+  );
+
+  app.use(handleNotFound);
+
+  app.use(createErrorHandler({ logger: logger.child({ feature: "http" }) }));
+
+  return app;
+};

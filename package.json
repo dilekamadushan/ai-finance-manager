@@ -13,6 +13,7 @@
     "dev": "npm run dev -w @spiich/web",
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "test:unit": "npm run test:unit --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint apps packages --no-error-on-unmatched-pattern",
     "lint:fix": "eslint apps packages --fix --no-error-on-unmatched-pattern",
@@ -20,6 +21,7 @@
     "format:check": "prettier --check apps packages --no-error-on-unmatched-pattern"
   },
   "devDependencies": {
+    "@stylistic/eslint-plugin": "^5.10.0",
     "eslint": "^10.14.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react-hooks": "^7.1.1",

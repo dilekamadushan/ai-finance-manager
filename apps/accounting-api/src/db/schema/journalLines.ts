@@ -5,7 +5,6 @@ import { entrySide } from "./entrySide.ts";
 import { journalEntriesTable } from "./journalEntries.ts";
 import { ledgerSchema } from "./ledgerSchema.ts";
 
-/** One account's part of an entry: a side and a positive amount in the entry's currency. */
 export const journalLinesTable = ledgerSchema.table(
   "journal_lines",
   {

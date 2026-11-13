@@ -11,8 +11,8 @@ export const toEntryRequest = (values: EntryFormValues, post: boolean): NewEntry
   exchangeRate: values.currency === BASE_CURRENCY ? "1" : values.exchangeRate,
   lines: values.lines.map((line) => ({
     accountId: line.accountId,
-    debit: line.debit ? normalizeAmount(line.debit) : null,
-    credit: line.credit ? normalizeAmount(line.credit) : null,
+    side: line.debit ? "debit" : "credit",
+    amount: normalizeAmount(line.debit || line.credit),
     memo: line.memo || null,
   })),
   post,

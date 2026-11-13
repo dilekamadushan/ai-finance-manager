@@ -1,0 +1,19 @@
+# Single entry point. Every request gets an X-Correlation-Id here (unless the caller sent one),
+# and each service logs it and passes it on, so one id traces a request through the whole system.
+:8080 {
+	@missingCorrelationId not header X-Correlation-Id *
+	request_header @missingCorrelationId X-Correlation-Id {http.request.uuid}
+
+	handle /api/* {
+		reverse_proxy accounting-api:4000
+	}
+
+	# agent-service isn't built yet; answer 503 so the UI shows "AI is unavailable" and keeps the manual form.
+	handle /agent/* {
+		respond "Agent service is not available yet" 503
+	}
+
+	handle {
+		reverse_proxy web:80
+	}
+}

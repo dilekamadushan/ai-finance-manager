@@ -1,0 +1,30 @@
+{
+  "name": "@spiich/middleware",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run"
+  },
+  "dependencies": {
+    "@spiich/errors": "^0.0.0",
+    "@spiich/logger": "^0.0.0",
+    "@spiich/shared": "^0.0.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.4",
+    "pino-http": "^11.0.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.6",
+    "@types/supertest": "^7.2.1",
+    "pino": "^10.4.0",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.0"
+  }
+}

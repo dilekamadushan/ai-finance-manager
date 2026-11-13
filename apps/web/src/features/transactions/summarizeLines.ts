@@ -7,7 +7,7 @@ export const summarizeLines = (lines: JournalLine[], accountsById: Map<string, A
     .map((line) => {
       const account = accountsById.get(line.accountId);
       const label = account ? `${account.code} ${account.name}` : line.accountId;
-      return `${line.debit ? "Dr" : "Cr"} ${label}`;
+      return `${line.side === "debit" ? "Dr" : "Cr"} ${label}`;
     })
     .join(" · ");
 };

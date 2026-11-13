@@ -8,8 +8,8 @@ export const draftToFormValues = (draft: EntryDraft): EntryFormValues => ({
   description: draft.description,
   lines: draft.lines.map((line) => ({
     accountId: line.accountId,
-    debit: line.debit ?? "",
-    credit: line.credit ?? "",
+    debit: line.side === "debit" ? line.amount : "",
+    credit: line.side === "credit" ? line.amount : "",
     memo: line.memo ?? "",
   })),
 });

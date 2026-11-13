@@ -3,7 +3,6 @@ import { text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { currenciesTable } from "./currencies.ts";
 import { ledgerSchema } from "./ledgerSchema.ts";
 
-/** Owner of a set of books. The API sets the base currency to SEK unless told otherwise. */
 export const usersTable = ledgerSchema.table(
   "users",
   {

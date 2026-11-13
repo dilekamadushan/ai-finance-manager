@@ -7,6 +7,10 @@ COPY apps/accounting-api/package.json apps/accounting-api/
 COPY apps/ledger-mcp/package.json apps/ledger-mcp/
 COPY apps/agent-service/package.json apps/agent-service/
 COPY packages/shared/package.json packages/shared/
+COPY packages/db/package.json packages/db/
+COPY packages/logger/package.json packages/logger/
+COPY packages/errors/package.json packages/errors/
+COPY packages/middleware/package.json packages/middleware/
 RUN npm ci
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
