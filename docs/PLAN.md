@@ -26,8 +26,8 @@ browser / Claude / ChatGPT
    gateway (Caddy :8080)
    ├─ /        → web (React)
    ├─ /api/*   → accounting-api ──► Postgres (ledger schema)
-   ├─ /agent/* → agent-service ──MCP──► ledger-mcp ──► accounting-api
-   └─ /mcp     → ledger-mcp
+   ├─ /agent/* → agent-service ──MCP──► accounting-mcp ──► accounting-api
+   └─ /mcp     → accounting-mcp
                  agent-service ──► Claude API
                  agent-service ──► Postgres (agent schema)
 ```
@@ -37,8 +37,8 @@ browser / Claude / ChatGPT
 | **gateway**        | Single entry point; routing only (Caddy config, no custom code)               | Only published port. Must not buffer streams (SSE chat, MCP). Place for auth/rate limits later                                                                     |
 | **web**            | React UI                                                                      | Talks only to the gateway                                                                                                                                          |
 | **accounting-api** | Owns every accounting rule; the only service that touches the `ledger` schema | Works fully without AI. Also runs the anomaly rules and recurring generation                                                                                       |
-| **ledger-mcp**     | MCP tool server over accounting-api (Streamable HTTP)                         | Read-only and draft-only tools; **no tool can post**. Calls accounting-api over HTTP, never the DB. Same server is used by our agent, Claude Desktop/Code, ChatGPT |
-| **agent-service**  | LangGraph agent + Claude; serves HTTP to the web app                          | MCP client of ledger-mcp. No ledger DB access. Only service with the Claude API key                                                                                |
+| **accounting-mcp** | MCP tool server over accounting-api (Streamable HTTP)                         | Read-only and draft-only tools; **no tool can post**. Calls accounting-api over HTTP, never the DB. Same server is used by our agent, Claude Desktop/Code, ChatGPT |
+| **agent-service**  | LangGraph agent + Claude; serves HTTP to the web app                          | MCP client of accounting-mcp. No ledger DB access. Only service with the Claude API key                                                                            |
 | **postgres**       | One instance, two schemas: `ledger` and `agent`                               | Each schema owned by one service                                                                                                                                   |
 
 - Internal calls go directly over the Docker network, not through the gateway.
@@ -52,13 +52,14 @@ browser / Claude / ChatGPT
 
 ### MCP tools
 
-- Read only: `list_accounts`, `get_trial_balance`, `get_income_statement`, `get_balance_sheet`, `search_transactions`, `get_account_history`
-- Draft only: `suggest_accounts`, `create_draft_entry`
+- Built (slice 1): `list_accounts`, `search_transactions`, `get_transaction` (read only), `create_draft_entry` (draft only).
+- Next: `suggest_accounts` (draft help, from posted history), then `get_trial_balance`, `get_income_statement`, `get_balance_sheet`, `get_account_history` once accounting-api has report endpoints.
+- Stateless Streamable HTTP on Express (official MCP TypeScript SDK); calls accounting-api only, forwarding the caller's token and correlation id.
 - Exposing `/mcp` publicly would need OAuth or an API key first (not needed for the assignment).
 
 ### Agent service
 
-- **Framework:** LangGraph (`@langchain/langgraph`), `@langchain/anthropic` (model from env, default `claude-opus-5`), `@langchain/mcp-adapters` to load ledger-mcp tools.
+- **Framework:** LangGraph (`@langchain/langgraph`), `@langchain/anthropic` (model from env, default `claude-opus-5`), `@langchain/mcp-adapters` to load accounting-mcp tools.
 - **History:** `PostgresSaver` checkpointer (append-only checkpoints, thread id = conversation id) **plus** a small `agent.conversations` table (title, kind `chat|entry`, draft links) for the sidebar and audit.
 - **Entry graph:** parse request → suggest accounts → create draft entry → `interrupt()` for user confirmation → post via accounting-api. Ambiguous input → ask a clarifying question and wait.
 - **Chat graph:** tool loop over read-only MCP tools; replies stream over SSE; every answer shows which report/query it used.
@@ -78,7 +79,7 @@ Endpoints:
 
 ### Stack
 
-TypeScript everywhere · Fastify · Zod · PostgreSQL · LangGraph + Claude · MCP TS SDK · React + Vite · Vitest · Caddy · Docker Compose.
+TypeScript everywhere · Express 5 · Zod · PostgreSQL · LangGraph + Claude · MCP TS SDK · React + Vite · Vitest · Caddy · Docker Compose.
 
 ## 3. Data model (`ledger` schema)
 
@@ -209,14 +210,14 @@ Other features are imported only through their `index.ts`.
 
 ## 7. Timeline
 
-| Step      | Work                                                                                                                                              | Done when                                            |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| UI design | Finish canvas, get approval                                                                                                                       | User confirms                                        |
-| Day 1     | Workspaces (web, accounting-api, ledger-mcp, agent-service, shared), Compose + Caddy, migrations, triggers, seed chart of accounts, health checks | `docker compose up` boots clean                      |
-| Day 2     | Accounts CRUD, entries draft/post/reverse, multi-currency, recurring, reports, tests                                                              | Tests prove trial balance nets to zero               |
-| Day 3     | Frontend from the design                                                                                                                          | Every screen works on the real API                   |
-| Day 4     | ledger-mcp tools, LangGraph entry + chat graphs, suggestions learning, anomaly rules                                                              | README prompts work in the app and in Claude Desktop |
-| Day 5     | Tests, error handling, states, demo seed data, README                                                                                             | Fresh clone → one command → working demo             |
+| Step      | Work                                                                                                                                                  | Done when                                            |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| UI design | Finish canvas, get approval                                                                                                                           | User confirms                                        |
+| Day 1     | Workspaces (web, accounting-api, accounting-mcp, agent-service, shared), Compose + Caddy, migrations, triggers, seed chart of accounts, health checks | `docker compose up` boots clean                      |
+| Day 2     | Accounts CRUD, entries draft/post/reverse, multi-currency, recurring, reports, tests                                                                  | Tests prove trial balance nets to zero               |
+| Day 3     | Frontend from the design                                                                                                                              | Every screen works on the real API                   |
+| Day 4     | accounting-mcp tools, LangGraph entry + chat graphs, suggestions learning, anomaly rules                                                              | README prompts work in the app and in Claude Desktop |
+| Day 5     | Tests, error handling, states, demo seed data, README                                                                                                 | Fresh clone → one command → working demo             |
 
 Rule: correctness first, AI second, polish last.
 
