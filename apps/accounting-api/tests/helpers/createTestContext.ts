@@ -1,0 +1,40 @@
+import { createHealthPool, createPool } from "@spiich/db";
+import { createLogger } from "@spiich/logger";
+import request from "supertest";
+import { createApp } from "../../src/app/createApp.ts";
+import { loadConfig } from "../../src/config/loadConfig.ts";
+import { createDatabase } from "../../src/db/createDatabase.ts";
+import { createTestToken } from "./createTestToken.ts";
+import { createTestUser } from "./createTestUser.ts";
+import { TEST_DATABASE_URL, TEST_RATE_LIMIT } from "./constants.ts";
+import type { TestContext, TestContextOptions } from "./types.ts";
+
+export const createTestContext = async ({
+  rateLimit = TEST_RATE_LIMIT,
+}: TestContextOptions = {}): Promise<TestContext> => {
+  const config = { ...loadConfig({ DATABASE_URL: TEST_DATABASE_URL }), rateLimit };
+  const pool = createPool({ connectionString: TEST_DATABASE_URL, applicationName: "accounting-api-tests" });
+  const healthPool = createHealthPool(TEST_DATABASE_URL, "accounting-api-tests");
+  const database = createDatabase(pool);
+  const userId = await createTestUser(database);
+  const app = createApp({
+    config,
+    database,
+    pool,
+    healthPool,
+    logger: createLogger({ service: "accounting-api-tests", level: process.env.TEST_LOG_LEVEL ?? "silent" }),
+  });
+
+  const api = request.agent(app).set("authorization", `Bearer ${createTestToken(userId)}`);
+
+  return {
+    app,
+    api,
+    database,
+    pool,
+    userId,
+    close: async () => {
+      await Promise.all([pool.end(), healthPool.end()]);
+    },
+  };
+};

@@ -43,8 +43,8 @@ export const handlers = [
   http.post("/api/entries", async ({ request }) => {
     await delay(LATENCY_MS);
     const body = (await request.json()) as NewEntryRequest;
-    const debits = sumAmounts(body.lines.map((line) => line.debit));
-    const credits = sumAmounts(body.lines.map((line) => line.credit));
+    const debits = sumAmounts(body.lines.filter((line) => line.side === "debit").map((line) => line.amount));
+    const credits = sumAmounts(body.lines.filter((line) => line.side === "credit").map((line) => line.amount));
     if (debits !== credits) {
       return HttpResponse.json(
         { title: "Entry is not balanced", status: 422, detail: `Debits ${debits} do not equal credits ${credits}.` },
@@ -62,9 +62,10 @@ export const handlers = [
       currency: body.currency,
       exchangeRate: body.exchangeRate,
       lines: body.lines,
+      total: debits,
       reversesId: null,
       reversedById: null,
-      sourceConversationId: null,
+      postedAt: body.post ? new Date().toISOString() : null,
       createdAt: new Date().toISOString(),
     };
     db.entries = [entry, ...db.entries];

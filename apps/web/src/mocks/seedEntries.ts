@@ -37,11 +37,12 @@ export const seedEntries = (): JournalEntry[] =>
     currency: debitCode === "1030" ? "EUR" : "USD",
     exchangeRate: debitCode === "1030" ? "1.08" : "1",
     lines: [
-      { accountId: `acc-${debitCode}`, debit: amount, credit: null, memo: null },
-      { accountId: `acc-${creditCode}`, debit: null, credit: amount, memo: null },
+      { accountId: `acc-${debitCode}`, side: "debit", amount, memo: null },
+      { accountId: `acc-${creditCode}`, side: "credit", amount, memo: null },
     ],
+    total: amount,
     reversesId: null,
     reversedById: null,
-    sourceConversationId: null,
+    postedAt: status ? null : `${date}T09:00:00Z`,
     createdAt: `${date}T09:00:00Z`,
   }));

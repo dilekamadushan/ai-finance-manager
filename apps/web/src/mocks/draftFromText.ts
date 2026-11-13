@@ -46,8 +46,8 @@ export const draftFromText = (text: string): AgentEntryReply => {
       date: today(),
       description: text.slice(0, 80),
       lines: [
-        { accountId: `acc-${rule.debit}`, debit: fixed, credit: null, memo: null },
-        { accountId: `acc-${rule.credit}`, debit: null, credit: fixed, memo: null },
+        { accountId: `acc-${rule.debit}`, side: "debit", amount: fixed, memo: null },
+        { accountId: `acc-${rule.credit}`, side: "credit", amount: fixed, memo: null },
       ],
     },
   };

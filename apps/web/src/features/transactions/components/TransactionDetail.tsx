@@ -49,10 +49,10 @@ export const TransactionDetail = ({ entry, accountsById, onClose }: TransactionD
             <tr key={index} className="border-b border-border last:border-b-0">
               <td className="py-2.5">{account ? `${account.code} · ${account.name}` : line.accountId}</td>
               <td className="py-2.5 text-right">
-                {line.debit ? <Money amount={line.debit} currency={entry.currency} /> : "—"}
+                {line.side === "debit" ? <Money amount={line.amount} currency={entry.currency} /> : "—"}
               </td>
               <td className="py-2.5 text-right">
-                {line.credit ? <Money amount={line.credit} currency={entry.currency} /> : "—"}
+                {line.side === "credit" ? <Money amount={line.amount} currency={entry.currency} /> : "—"}
               </td>
             </tr>
           );

@@ -31,11 +31,11 @@ Internal service calls go directly over the Docker network.
 
 ```
 npm install            # install all workspaces
-npm run docker:up      # whole system in Docker (build + start); open http://localhost:8080
+npm run docker:up      # whole system in Docker: gateway, web, accounting-api, Postgres; open http://localhost:8080
 npm run docker:down    # stop it
 npm run docker:logs    # follow container logs
 npm run dev            # web app only, with hot reload, on :5173 using the mock API
-npm run db:migrate     # apply accounting-api migrations to Postgres (localhost:5433)
+npm run db:migrate     # drizzle-kit migrate: apply pending migrations to localhost:5433/accounting
 npm run build          # build every workspace that has a build script
 npm run test           # test every workspace that has tests
 npm run typecheck      # tsc --noEmit in every workspace
@@ -46,7 +46,7 @@ npm run format         # Prettier write; format:check to verify
 Run one workspace: `npm run <script> -w @spiich/<name>` (e.g. `-w @spiich/accounting-api`).
 Add a dependency to one workspace: `npm install <pkg> -w @spiich/<name>`.
 Docker: `apps/web/Dockerfile` builds the app and serves it with Caddy (port 80 in the container). Build context is the
-repo root because npm workspaces need the root lockfile. Until the APIs exist, the built app still uses the mock API.
+repo root because npm workspaces need the root lockfile. The web app still uses the mock API until it is wired to accounting-api.
 
 ## Frontend (`apps/web`)
 
@@ -70,6 +70,36 @@ src/
 - `useEffect` only to sync with something outside React. Never for fetching, derived values or user actions.
 - Money in the browser: amounts arrive as strings; never do arithmetic on JS numbers.
 
+## accounting-api (`apps/accounting-api`)
+
+Express 5, organised by layer (see Code structure). `app/createIdempotencyStore.ts` backs the shared idempotency middleware with `ledger.idempotency_keys`, `errors/` maps
+ledger constraints to 409/422 (`handlePgError`, called by `services/runInTransaction`). Entries: `POST /api/entries` creates and posts (the usual case), `POST /api/entries/drafts` saves a draft,
+`POST /api/entries/:id/post` posts a draft, `POST /api/entries/:id/reverse` reverses a posted entry, `GET /api/entries`,
+`GET /api/entries/:id`. Writes require `Idempotency-Key` (428 without). Known constraint and trigger names map to 409/422 in
+`errors/constants.ts`, applied in the service layer. The database itself is created by Postgres (`POSTGRES_DB`, plus
+`infra/postgres/init/` for `accounting_test`). Everything inside it, including reference data and the demo user, is a
+Drizzle migration. The API container runs `drizzle-kit migrate` and then starts the server.
+
+- **Correlation id:** the gateway sets `X-Correlation-Id`; `@spiich/middleware` keeps it per request, puts it on every log
+  line and error, and `addCorrelationIdHeader()` forwards it on outgoing calls. Never drop it.
+- **Idempotency:** clients send `Idempotency-Key` on writes (generated once per user action, reused on retries). The
+  first response is saved and replayed; same key + different body → 422; still running → 409.
+- **Current user:** `createAuthMiddleware` (`@spiich/middleware`) reads `Authorization: Bearer <token>`, or uses
+  `DEMO_AUTH_TOKEN` (shared) when there is none, decodes `sub` as the user id, sets `req.userId` and adds `userId` to
+  every log line. The signature is not checked yet; add verification in that middleware when a real login exists. Use
+  `getCurrentUserId(request)` in routes.
+- **Rate limits:** per IP, all requests and a stricter write limit; 429 with `Retry-After`.
+- Server-side shared code:
+  - `packages/logger`: logger, correlation-id store, `addCorrelationIdHeader` for outgoing calls
+  - `packages/errors`: `DomainError` and helpers (`createValidationError`, `createNotFoundError`, …),
+    `buildProblemDetails`, `parseRequest`; not tied to Express
+  - `packages/middleware`: Express middleware only (correlation id, auth, rate limits, request logging, time limit,
+    idempotency with an injected `IdempotencyStore`, error handler, not-found) and `getCurrentUserId`
+  - `packages/db`: pool, health pool, health check, Postgres errors
+  - `packages/shared` stays browser-safe: API contract, `HTTP_STATUS`, `DEMO_AUTH_TOKEN`
+- Set `TEST_LOG_LEVEL=error` to see server logs while tests run.
+- API tests need Postgres (`npm run docker:up` or `docker compose up -d postgres`); they create `accounting_test`.
+
 ## Accounting rules (never break these)
 
 - Every transaction is one journal entry with 2+ lines. Each line is one account plus a debit **or** a credit, positive.
@@ -89,9 +119,34 @@ src/
 
 ## Code structure
 
-- Inside each service, keep three layers apart: domain folders hold the rules (`entries/`, `reports/`, `recurring/`),
-  the HTTP layer holds routes and request/response shapes, and `db/<feature>/` holds the queries, one exported
-  function per file. Keep that split when adding a feature.
+Backend services are organised **by layer**, with **one file per feature** in each layer (`<feature>Service.ts`,
+`<feature>Validator.ts`, `<feature>Mapper.ts`, `<feature>Repository.ts`). A large service splits by flow
+(`entriesService.ts`, `draftsService.ts`, `reversalsService.ts`). Types for a layer live in that layer's `types.ts`. No
+`utils/` folder: every helper belongs to a layer.
+
+```
+src/
+  routes/        createAccountsRouter.ts, …: HTTP only (parse input with Zod, call a service, respond)
+  services/      accountsService.ts, entriesService.ts, draftsService.ts, reversalsService.ts: the operations; own the
+                 database transaction; know nothing about req/res
+  validators/    accountValidator.ts, entryValidator.ts: business rules (balanced, account active and owned, currency
+                 allowed); may read through repositories; throw 422/404
+  mappers/       accountMapper.ts, entryMapper.ts: pure conversion between rows and API shapes; no database
+  repositories/  accountsRepository.ts, entriesRepository.ts, …: SQL only; take a DatabaseExecutor (database or
+                 transaction); no rules
+  db/            client, schema/, migrations/, types, runInTransaction, runDatabaseQuery
+  errors/  config/  app/
+```
+
+- Routes call services. Services call validators, mappers and repositories. Validators may call repositories and
+  mappers. Never call upward.
+- Input shape (types, required fields, formats) is a Zod schema: shared ones in `@spiich/shared`, route params next to
+  the router. Business rules go in `validators/`.
+- Services run writes through `runInTransaction` and reads through `runDatabaseQuery`; `handlePgError` logs every database failure once (info for a known
+  constraint, warn for a trigger, error otherwise) and throws a `DomainError` (409/422) or a `DatabaseError` (500).
+  Repositories don't catch. The central error handler maps `DomainError` to its status, answers `DatabaseError` with a
+  500 without logging again, and logs anything else once, with the correlation id. Catch locally only where the code handles the
+  error and carries on (e.g. per item in a background job).
 - Packages export `./src/index.ts` directly: no build step, imports use `.ts` extensions (NodeNext).
 - In `agent-service`, the Claude model is named once (in its `llm/` module). Agent logic and the LangGraph wrapper
   meet at an interface; neither imports the other's internals.
@@ -109,12 +164,15 @@ apply to `apps/web`.
 
 Conventions:
 
-- **A file is named after what it exports**, and exports one concern: `postEntry.ts` exports `postEntry`.
+- **A file is named after what it exports**, and exports one concern: a component, a hook, or one feature's
+  repository or service (`draftsService.ts` exports the draft operations).
 - **Functions start with a verb** (`buildTrialBalance`, `isBalanced`); a noun names a value.
 - **Arrow functions** (`export const doThing = (...) => ...`); classes only where state and identity matter.
 - **Types live in a `types.ts`** next to the code, not inline.
 - **No magic values.** Numbers, strings and regexes go in `constants.ts` with a name.
 - **Plain control flow.** An `if` over `??=` or a nested ternary.
+- **Blank lines separate steps** (enforced): after declarations, around `if` and other blocks, before `return`. Keep
+  checks, writes and the result as visibly separate groups.
 - **Comments are one line at most**, and only when the code cannot say it.
 
 ## Errors and logging
@@ -122,7 +180,14 @@ Conventions:
 - Errors in background work (recurring generation, anomaly scans) are caught and logged per item: one failure must not
   stop the rest of a run.
 - AI failures become a clear message; the manual entry form always keeps working.
-- Log lines start with a feature tag: `[entries]`, `[recurring]`, `[anomalies]`, `[agent]`.
+- Logging (`@spiich/logger`): one logger per service, passed in as a dependency; each feature uses
+  `logger.child({ feature: "accounts" })`. Log fields, not sentences: `logger.info({ accountId }, "account created")`.
+  Every line carries `service` and the `correlationId` automatically. Credentials and emails are redacted.
+  - **error**: something broke we must fix (unhandled exception, failed migration, lost idempotent response)
+  - **warn**: unusual but handled (rate limit hit, database unreachable, a ledger trigger caught what the API missed)
+  - **info**: one line per business event (account created, entry posted or reversed, server started, replayed request)
+  - **debug**: troubleshooting detail, off by default. Don't log ordinary 4xx validation errors or request bodies.
+  - `LOG_FORMAT=pretty` (used by `npm run dev`) prints readable lines; Docker and production stay JSON.
 
 ## Configuration
 
@@ -132,19 +197,21 @@ code or commits.
 
 ## Testing
 
-| Tier        | Runs                                      | Needs                                         |
-| ----------- | ----------------------------------------- | --------------------------------------------- |
-| unit        | `tests/**/*.test.ts`                      | nothing                                       |
-| integration | `tests/integration/**/*.integration.ts`   | Postgres (a separate test database)           |
-| eval        | AI cases (the README's example prompts)   | real model; slow and costs money; prints a score |
+| Tier        | Command                         | Runs                                    | Needs                                |
+| ----------- | ------------------------------- | --------------------------------------- | ------------------------------------ |
+| unit        | `npm run test:unit`             | `tests/**/*.test.ts`                    | nothing                              |
+| integration | `npm test` (unit + integration) | `tests/integration/**/*.integration.ts` | Postgres: the `accounting_test` DB   |
+| eval        | AI cases (README prompts)       | real model                              | slow and costs money; prints a score |
 
 - `tests/` mirrors `src/`; integration tests go under `tests/integration/<feature>/` with their own `helpers/`.
 - **Unit:** pure rules (balancing, normal balances, report totals, formatting). Mock dependencies; agent tests use a
   fake Claude client.
 - **Integration:** real Postgres and real migrations; fake only the edges (Claude, MCP for agent tests). Tests that use
   the real model assert that the machinery worked (a draft was created, a row was saved), never exact wording.
-- **Isolation:** test files run in parallel against one database, so give each file its own id prefix and clean its
-  rows in `beforeEach`/`afterAll`.
+- **Test database:** each run drops the `ledger` and `drizzle` schemas of `accounting_test` and migrates it again
+  (seed included), so local runs start from the same state as CI. Never point `TEST_DATABASE_URL` at real data.
+- **Isolation:** test files run in parallel against one database, so each file works as its own new test user
+  (`createTestContext`) and never depends on another file's rows.
 - **What to test:** every accounting invariant above, each flow a user can trigger (post, reverse, confirm a draft),
   and failure paths wherever a retry or duplicate is possible.
 
@@ -159,8 +226,8 @@ whichever merges second regenerates its migration on top of `main`.
 
 ## Before calling a change done
 
-`npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`. CI (`.github/workflows/ci.yml`) runs the same
-four on every pull request. Node version: `.nvmrc`.
+`npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`. CI (`.github/workflows/test.yml`) runs the same
+four on every pull request: typecheck, lint and format first, then the tests against a fresh `accounting_test`. Node version: `.nvmrc`.
 
 ## Working agreements
 

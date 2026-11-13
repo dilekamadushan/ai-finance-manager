@@ -16,7 +16,6 @@ import { entryStatus } from "./entryStatus.ts";
 import { ledgerSchema } from "./ledgerSchema.ts";
 import { usersTable } from "./users.ts";
 
-/** One accounting transaction. Its lines must balance once posted; posted entries never change. */
 export const journalEntriesTable = ledgerSchema.table(
   "journal_entries",
   {
