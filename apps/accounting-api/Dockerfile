@@ -6,7 +6,7 @@ ENV NODE_ENV=production
 COPY package.json package-lock.json ./
 COPY apps/web/package.json apps/web/
 COPY apps/accounting-api/package.json apps/accounting-api/
-COPY apps/ledger-mcp/package.json apps/ledger-mcp/
+COPY apps/accounting-mcp/package.json apps/accounting-mcp/
 COPY apps/agent-service/package.json apps/agent-service/
 COPY packages/shared/package.json packages/shared/
 COPY packages/db/package.json packages/db/

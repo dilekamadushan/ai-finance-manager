@@ -16,7 +16,7 @@ All agreed decisions are in `docs/PLAN.md`. Read it before changing architecture
 apps/
   web/            React UI (talks only to the gateway)
   accounting-api/ REST API; owns every accounting rule and the `ledger` schema
-  ledger-mcp/     MCP tool server over accounting-api (read + draft tools only)
+  accounting-mcp/     MCP tool server over accounting-api (read + draft tools only)
   agent-service/  LangGraph + Claude agent; owns the `agent` schema
 packages/
   shared/         Shared types and Zod schemas
@@ -24,7 +24,7 @@ docs/
   PLAN.md         Agreed plan and decisions
 ```
 
-A Caddy gateway (`:8080`) routes `/` → web, `/api` → accounting-api, `/agent` → agent-service, `/mcp` → ledger-mcp.
+A Caddy gateway (`:8080`) routes `/` → web, `/api` → accounting-api, `/agent` → agent-service, `/mcp` → accounting-mcp.
 Internal service calls go directly over the Docker network.
 
 ## Commands
@@ -38,7 +38,7 @@ npm run dev            # web app with hot reload on :5173; /api and /agent go to
 npm run db:migrate     # drizzle-kit migrate: apply pending migrations to localhost:5433/accounting
 npm run build          # build every workspace that has a build script
 npm run test           # test every workspace that has tests
-npm run test:e2e       # Playwright against the running Docker stack (npm run docker:up first)
+npm run test:e2e       # e2e against the running Docker stack (npm run docker:up first): Playwright + MCP client
 npm run test:all       # everything, in CI order: unit + integration, then start the stack, then e2e
 npm run typecheck      # tsc --noEmit in every workspace
 npm run lint           # ESLint; lint:fix to auto-fix
@@ -110,6 +110,30 @@ Drizzle migration. The API container runs `drizzle-kit migrate` and then starts 
 - Set `TEST_LOG_LEVEL=error` to see server logs while tests run.
 - API tests need Postgres (`npm run docker:up` or `docker compose up -d postgres`); they create `accounting_test`.
 
+## accounting-mcp (`apps/accounting-mcp`)
+
+MCP server (Streamable HTTP, stateless, official TypeScript SDK on Express) at `POST /mcp`, behind the gateway. Used by
+agent-service and by any MCP client (Claude Desktop/Code, ChatGPT). Same layout as accounting-api:
+
+```
+src/
+  routes/   createMcpRouter.ts (one McpServer + transport per request), createHealthRouter.ts
+  mcp/      createMcpServer.ts: registers the tools
+  tools/    register<Name>Tool.ts: one file per tool (schema, description, handler), runTool, buildToolResult
+  clients/  createAccountingApiClient.ts: typed HTTP calls to accounting-api (the only way to the ledger)
+  config/  app/
+```
+
+- **Tools:** `list_accounts`, `search_transactions`, `get_transaction` (read only), `create_draft_entry` (draft only).
+  No tool posts, reverses or changes accounts; posting always takes a user's click in Tally.
+- Input schemas reuse `@spiich/shared` (e.g. `createEntryRequestSchema`), so the tool and the API validate the same way.
+- Every call forwards the caller's `Authorization` and `X-Correlation-Id`; `create_draft_entry` sends an
+  `Idempotency-Key`. One correlation id traces a tool call through accounting-mcp and accounting-api.
+- Results: a one-line summary plus the data as JSON (`structuredContent` too). An API refusal becomes a tool error with
+  the API's message and field errors so the model can fix its input; unexpected errors are logged once and stay generic.
+- Health (`/health`) is only OK while accounting-api answers.
+- Try it: `claude mcp add --transport http tally http://localhost:8080/mcp` (Claude Code), or the MCP Inspector.
+
 ## Accounting rules (never break these)
 
 - Every transaction is one journal entry with 2+ lines. Each line is one account plus a debit **or** a credit, positive.
@@ -123,7 +147,7 @@ Drizzle migration. The API container runs `drizzle-kit migrate` and then starts 
 ## Service boundaries
 
 - Only `accounting-api` touches the `ledger` schema. Only `agent-service` touches the `agent` schema.
-- `ledger-mcp` never touches the database and has no tool that posts entries.
+- `accounting-mcp` never touches the database and has no tool that posts entries.
 - The AI only creates drafts. A user confirms before anything is posted.
 - Only `agent-service` holds the Claude API key.
 
@@ -207,12 +231,12 @@ code or commits.
 
 ## Testing
 
-| Tier        | Command                         | Runs                                     | Needs                                  |
-| ----------- | ------------------------------- | ---------------------------------------- | -------------------------------------- |
-| unit        | `npm run test:unit`             | `tests/**/*.test.ts`                     | nothing                                |
-| integration | `npm test` (unit + integration) | `tests/integration/**/*.integration.ts`  | Postgres: the `accounting_test` DB     |
-| e2e         | `npm run test:e2e` (Playwright) | `apps/web/e2e/*.spec.ts` against `:8080` | the Docker stack (`npm run docker:up`) |
-| eval        | AI cases (README prompts)       | real model                               | slow and costs money; prints a score   |
+| Tier        | Command                         | Runs                                                                                                   | Needs                                  |
+| ----------- | ------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------- |
+| unit        | `npm run test:unit`             | `tests/**/*.test.ts`                                                                                   | nothing                                |
+| integration | `npm test` (unit + integration) | `tests/integration/**/*.integration.ts`                                                                | Postgres: the `accounting_test` DB     |
+| e2e         | `npm run test:e2e`              | `apps/web/e2e/*.spec.ts` (Playwright), `apps/accounting-mcp/e2e/*.e2e.ts` (MCP client) against `:8080` | the Docker stack (`npm run docker:up`) |
+| eval        | AI cases (README prompts)       | real model                                                                                             | slow and costs money; prints a score   |
 
 - **UI (web):** screens are tested like a user uses them (React Testing Library), with `fetch` stubbed by
   `tests/helpers/mockFetch.ts` and providers from `tests/helpers/renderWithProviders.tsx`; no backend needed.

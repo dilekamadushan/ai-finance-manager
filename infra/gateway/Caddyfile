@@ -8,6 +8,13 @@
 		reverse_proxy accounting-api:4000
 	}
 
+	# MCP over Streamable HTTP. Responses can be event streams, so nothing is buffered.
+	handle /mcp {
+		reverse_proxy accounting-mcp:4100 {
+			flush_interval -1
+		}
+	}
+
 	# agent-service isn't built yet; answer 503 so the UI shows "AI is unavailable" and keeps the manual form.
 	handle /agent/* {
 		respond "Agent service is not available yet" 503

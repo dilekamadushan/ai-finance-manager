@@ -14,7 +14,7 @@
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:unit": "npm run test:unit --workspaces --if-present",
-    "test:e2e": "npm run test:e2e -w @spiich/web",
+    "test:e2e": "npm run test:e2e --workspaces --if-present",
     "test:all": "npm test && npm run docker:up && npm run test:e2e",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint apps packages --no-error-on-unmatched-pattern",

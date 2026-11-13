@@ -1,14 +1,19 @@
 services:
   gateway:
     image: caddy:2-alpine
+    # --watch reloads the routes when infra/gateway/Caddyfile changes, without restarting the container.
+    command: caddy run --config /etc/caddy/Caddyfile --adapter caddyfile --watch
     ports:
       - "8080:8080"
     volumes:
-      - ./infra/gateway/Caddyfile:/etc/caddy/Caddyfile:ro
+      # The folder, not the file: a mounted single file goes stale when an editor replaces it.
+      - ./infra/gateway:/etc/caddy:ro
     depends_on:
       web:
         condition: service_started
       accounting-api:
+        condition: service_healthy
+      accounting-mcp:
         condition: service_healthy
     restart: unless-stopped
 
@@ -38,6 +43,24 @@ services:
       retries: 20
       # Migrations run before the server starts; give them time before failed checks count.
       start_period: 30s
+    restart: unless-stopped
+
+  accounting-mcp:
+    build:
+      context: .
+      dockerfile: apps/accounting-mcp/Dockerfile
+    environment:
+      # Straight to accounting-api over the Docker network, not through the gateway.
+      ACCOUNTING_API_URL: http://accounting-api:4000
+      PORT: "4100"
+    depends_on:
+      accounting-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4100/health >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     restart: unless-stopped
 
   postgres:
