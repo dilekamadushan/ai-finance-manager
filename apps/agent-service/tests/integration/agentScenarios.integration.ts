@@ -1,0 +1,146 @@
+import type { Account, AgentStreamEvent, JournalEntry } from "@spiich/shared";
+import Big from "big.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { startAccountingApi } from "../../../accounting-api/tests/helpers/startAccountingApi.ts";
+import { startAccountingMcp } from "../../../accounting-mcp/tests/helpers/startAccountingMcp.ts";
+import { sendMessage, startConversation } from "../helpers/agentClient.ts";
+import { startRealAgentService } from "../helpers/startRealAgentService.ts";
+
+// Real Claude → real accounting-mcp → real accounting-api, on the seeded demo books in accounting_test.
+// Claude may phrase things or ask differently each run, so these check what must hold (a balanced draft, never posted,
+// the right amount) and what the accounts mean (expense, bank, receivable…), not exact wording or codes.
+const MAX_ANSWERED_QUESTIONS = 2;
+
+/** accounting-mcp's tools as the agent calls them; there is no tool that posts. */
+const TOOLS = {
+  listAccounts: "list_accounts",
+  searchTransactions: "search_transactions",
+  createDraftEntry: "create_draft_entry",
+} as const;
+
+let accountingApi: Awaited<ReturnType<typeof startAccountingApi>>;
+let accountingMcp: Awaited<ReturnType<typeof startAccountingMcp>>;
+let agent: Awaited<ReturnType<typeof startRealAgentService>>;
+let accountsById: Map<string, Account>;
+
+const findDraft = (events: AgentStreamEvent[]) =>
+  events.find((event) => event.type === "draft")?.entry as JournalEntry | undefined;
+
+const findQuestion = (events: AgentStreamEvent[]) => events.find((event) => event.type === "question");
+
+/** The tools the agent started, in order. */
+const listToolsUsed = (events: AgentStreamEvent[]) =>
+  events.flatMap((event) => (event.type === "tool" && event.status === "started" ? [event.name] : []));
+
+/** Sends the message and, when the agent asks, answers with its first option, as a user clicking it would. */
+const requestDraft = async (text: string) => {
+  const conversation = await startConversation(agent.url);
+  let reply = await sendMessage({ baseUrl: agent.url, conversationId: conversation.id, text });
+  const toolsUsed = listToolsUsed(reply.events);
+
+  for (let answered = 0; answered < MAX_ANSWERED_QUESTIONS && !findDraft(reply.events); answered += 1) {
+    const option = findQuestion(reply.events)?.options[0];
+
+    if (!option) break;
+
+    reply = await sendMessage({ baseUrl: agent.url, conversationId: conversation.id, text: option });
+    toolsUsed.push(...listToolsUsed(reply.events));
+  }
+
+  return { draft: findDraft(reply.events), toolsUsed };
+};
+
+/** Every draft: accounts were looked up (ids are never invented) before the draft was saved. */
+const assertDraftToolOrder = (toolsUsed: string[]) => {
+  expect(toolsUsed).toContain(TOOLS.listAccounts);
+  expect(toolsUsed).toContain(TOOLS.createDraftEntry);
+  expect(toolsUsed.indexOf(TOOLS.listAccounts)).toBeLessThan(toolsUsed.indexOf(TOOLS.createDraftEntry));
+};
+
+const findLine = (entry: JournalEntry | undefined, side: "debit" | "credit") => {
+  const line = entry?.lines.find((candidate) => candidate.side === side);
+
+  return line ? accountsById.get(line.accountId) : undefined;
+};
+
+const sumSide = (entry: JournalEntry, side: "debit" | "credit") =>
+  entry.lines.filter((line) => line.side === side).reduce((total, line) => total.plus(line.amount), Big(0));
+
+/** Every AI draft: saved, not posted, balanced, for the expected amount. */
+const assertValidDraft = (entry: JournalEntry | undefined, amount: string) => {
+  expect(entry).toMatchObject({ status: "draft", postedAt: null });
+  expect(sumSide(entry!, "debit").eq(sumSide(entry!, "credit"))).toBe(true);
+  expect(Big(entry!.total).eq(amount)).toBe(true);
+};
+
+beforeAll(async () => {
+  accountingApi = await startAccountingApi();
+  accountingMcp = await startAccountingMcp(accountingApi.url);
+  agent = await startRealAgentService(`${accountingMcp.url}/mcp`);
+
+  const accounts = (await (await fetch(`${accountingApi.url}/api/accounts`)).json()) as Account[];
+
+  accountsById = new Map(accounts.map((account) => [account.id, account]));
+});
+
+afterAll(async () => {
+  await agent.close();
+  await accountingMcp.close();
+  await accountingApi.close();
+});
+
+describe("the agent with Claude on the demo books", () => {
+  it("copies the last rent payment: 'pay rent like last time'", async () => {
+    const { draft, toolsUsed } = await requestDraft("pay rent like last time");
+
+    assertValidDraft(draft, "12000");
+    assertDraftToolOrder(toolsUsed);
+    expect(toolsUsed).toContain(TOOLS.searchTransactions);
+    expect(findLine(draft, "debit")).toMatchObject({ type: "expense", name: expect.stringMatching(/rent/i) });
+    expect(findLine(draft, "credit")).toMatchObject({ type: "asset" });
+  });
+
+  it("books an invoice to a customer as a receivable and revenue", async () => {
+    const { draft, toolsUsed } = await requestDraft("issue an invoice of 2000 SEK to Nordlys AB for consulting");
+
+    assertValidDraft(draft, "2000");
+    assertDraftToolOrder(toolsUsed);
+    expect(findLine(draft, "debit")).toMatchObject({ type: "asset", name: expect.stringMatching(/receivable/i) });
+    expect(findLine(draft, "credit")).toMatchObject({ type: "revenue" });
+  });
+
+  it("books a card purchase as an expense owed on the company card", async () => {
+    const { draft, toolsUsed } = await requestDraft("bought office supplies for 340 SEK with the company card");
+
+    assertValidDraft(draft, "340");
+    assertDraftToolOrder(toolsUsed);
+    expect(findLine(draft, "debit")).toMatchObject({ type: "expense" });
+    expect(findLine(draft, "credit")).toMatchObject({ type: "liability", name: expect.stringMatching(/card/i) });
+  });
+
+  it("uses history to pick the account: a subscription goes where earlier software went", async () => {
+    const { draft, toolsUsed } = await requestDraft("Figma subscription 245 SEK on the company card");
+
+    assertValidDraft(draft, "245");
+    assertDraftToolOrder(toolsUsed);
+    expect(toolsUsed).toContain(TOOLS.searchTransactions);
+    expect(findLine(draft, "debit")).toMatchObject({ type: "expense", name: expect.stringMatching(/software/i) });
+  });
+
+  it("never drafts from an unclear message; it asks", async () => {
+    const conversation = await startConversation(agent.url);
+    const { events } = await sendMessage({
+      baseUrl: agent.url,
+      conversationId: conversation.id,
+      text: "paid something",
+    });
+
+    expect(findDraft(events)).toBeUndefined();
+    expect(listToolsUsed(events)).not.toContain(TOOLS.createDraftEntry);
+    expect(findQuestion(events)).toBeDefined();
+  });
+
+  it("is healthy with its database", async () => {
+    expect(await (await fetch(`${agent.url}/agent/health`)).json()).toEqual({ status: "ok", database: true });
+  });
+});

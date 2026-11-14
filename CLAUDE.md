@@ -17,7 +17,7 @@ apps/
   web/            React UI (talks only to the gateway)
   accounting-api/ REST API; owns every accounting rule and the `ledger` schema
   accounting-mcp/     MCP tool server over accounting-api (read + draft tools only)
-  agent-service/  LangGraph + Claude agent; owns the `agent` schema
+  agent-service/  Mastra + Claude agent; owns the `agent` database
 packages/
   shared/         Shared types and Zod schemas
 docs/
@@ -38,8 +38,8 @@ npm run dev            # web app with hot reload on :5173; /api and /agent go to
 npm run db:migrate     # drizzle-kit migrate: apply pending migrations to localhost:5433/accounting
 npm run build          # build every workspace that has a build script
 npm run test           # test every workspace that has tests
-npm run test:e2e       # e2e against the running Docker stack (npm run docker:up first): Playwright + MCP client
-npm run test:all       # everything, in CI order: unit + integration, then start the stack, then e2e
+npm run test:e2e       # browser e2e (Playwright) on a throwaway stack (port 8090, fresh databases, removed after)
+npm run test:all       # everything, in CI order: unit + integration, then e2e
 npm run typecheck      # tsc --noEmit in every workspace
 npm run lint           # ESLint; lint:fix to auto-fix
 npm run format         # Prettier write; format:check to verify
@@ -134,6 +134,40 @@ src/
 - Health (`/health`) is only OK while accounting-api answers.
 - Try it: `claude mcp add --transport http tally http://localhost:8080/mcp` (Claude Code), or the MCP Inspector.
 
+## agent-service (`apps/agent-service`)
+
+Mastra agent behind the gateway at `/agent`. Same layout and shared middleware as the other services:
+
+```
+src/
+  routes/         createConversationsRouter.ts (list, start, get, POST :id/messages streams the reply), health
+  agent/
+    setup/        createAgentRuntime (builds the agent: model, memory, all tools), buildInstructions, createAgentMemory
+    reply/        runAgentReply (the loop and its limits), shouldStopAfterQuestion, prepareToolCallChoiceForLastStep
+    verify/       verifyAnswerFigures, findUnsupportedFigures: flags figures the evidence doesn't support
+    tools/        askUserTool, createMcpToolLoader (accounting-mcp, forwards token + correlation id)
+  conversations/  conversationsService: start a conversation, check it belongs to the caller, title it
+  mappers/        mapMastraChunkToStreamEvents (Mastra stream → our AgentStreamEvents), mapConversation, readDraftEntry
+  llm/            createChatModel: the model is chosen only here
+  errors/         handleReplyError: logs a failed reply once and returns the error event (classifyReplyError)
+  http/  config/  app/
+```
+
+- **One reply:** `POST /agent/conversations/:id/messages` streams SSE events `text`, `tool`, `question`, `draft`,
+  then `done` (`answered` | `asked` | `limit`) or `error`. Checks (auth, ownership, validation) run before the stream
+  opens and answer normally; after that, failures are an `error` event with a clear message and the correlation id.
+- **Loop limits:** `AGENT_MAX_STEPS` model calls per reply (always set with the `ask_user` stop rule; `stopWhen` alone
+  drops the step limit), `AGENT_MAX_OUTPUT_TOKENS`, `AGENT_TIMEOUT_MS`; a closed connection stops the reply.
+- **Tools:** accounting-mcp's (read + draft) and `ask_user`, which ends the turn. A failing tool becomes a result the
+  model explains. The agent never posts.
+- **Model:** `ANTHROPIC_API_KEY` is required: the service won't start without it. Locally it comes from the repo-root
+  `.env` (git-ignored), in CI from the `ANTHROPIC_API_KEY` repository secret.
+- **Tests:** unit tests run the loop's machinery (limits, stop rules, failures, ownership) with a scripted model
+  (`tests/helpers/createScriptedModel.ts`) and in-memory storage. Integration tests run **real Claude** with the real
+  accounting-mcp and accounting-api started in-process, on the seeded `accounting_test`, and check what was drafted
+  (balanced, not posted, the amount, what the accounts mean), never wording or exact codes; when Claude asks first, the
+  test answers with its first option.
+
 ## Accounting rules (never break these)
 
 - Every transaction is one journal entry with 2+ lines. Each line is one account plus a debit **or** a credit, positive.
@@ -146,7 +180,7 @@ src/
 
 ## Service boundaries
 
-- Only `accounting-api` touches the `ledger` schema. Only `agent-service` touches the `agent` schema.
+- Only `accounting-api` touches the `ledger` schema. Only `agent-service` touches the `agent` database (its own login can't open the accounting databases).
 - `accounting-mcp` never touches the database and has no tool that posts entries.
 - The AI only creates drafts. A user confirms before anything is posted.
 - Only `agent-service` holds the Claude API key.
@@ -182,8 +216,7 @@ src/
   500 without logging again, and logs anything else once, with the correlation id. Catch locally only where the code handles the
   error and carries on (e.g. per item in a background job).
 - Packages export `./src/index.ts` directly: no build step, imports use `.ts` extensions (NodeNext).
-- In `agent-service`, the Claude model is named once (in its `llm/` module). Agent logic and the LangGraph wrapper
-  meet at an interface; neither imports the other's internals.
+- In `agent-service`, the Claude model is named once (in its `llm/` module).
 
 ## Coding guidelines
 
@@ -231,16 +264,20 @@ code or commits.
 
 ## Testing
 
-| Tier        | Command                         | Runs                                                                                                   | Needs                                  |
-| ----------- | ------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------- |
-| unit        | `npm run test:unit`             | `tests/**/*.test.ts`                                                                                   | nothing                                |
-| integration | `npm test` (unit + integration) | `tests/integration/**/*.integration.ts`                                                                | Postgres: the `accounting_test` DB     |
-| e2e         | `npm run test:e2e`              | `apps/web/e2e/*.spec.ts` (Playwright), `apps/accounting-mcp/e2e/*.e2e.ts` (MCP client) against `:8080` | the Docker stack (`npm run docker:up`) |
-| eval        | AI cases (README prompts)       | real model                                                                                             | slow and costs money; prints a score   |
+| Tier        | Command                         | Runs                                           | Needs                                                                                                                            |
+| ----------- | ------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| unit        | `npm run test:unit`             | `apps/*/tests/**/*.test.ts`                    | nothing (the agent uses a scripted model and in-memory storage)                                                                  |
+| integration | `npm test` (unit + integration) | `apps/*/tests/integration/**/*.integration.ts` | Postgres (`accounting_test`, `agent_test`); real services started in the test; the agent's use real Claude (`ANTHROPIC_API_KEY`) |
+| e2e         | `npm run test:e2e`              | `apps/web/e2e/*.spec.ts` (browser only)        | Docker: a throwaway stack on `:8090` (`scripts/runE2eStack.sh`)                                                                  |
 
+- **Integration across services:** accounting-mcp and agent-service tests start the real accounting-api (and
+  accounting-mcp) in-process on `accounting_test` (helpers in `apps/accounting-api/tests/helpers/` and
+  `apps/accounting-mcp/tests/helpers/`). Every test database is wiped and migrated (seed included) at the start of a run.
+- **Real model:** `npm test` calls Claude for the agent's integration tests (a few cents a run); `npm run test:unit` is
+  free and needs nothing running.
 - **UI (web):** screens are tested like a user uses them (React Testing Library), with `fetch` stubbed by
   `tests/helpers/mockFetch.ts` and providers from `tests/helpers/renderWithProviders.tsx`; no backend needed.
-- **E2E:** Playwright drives the real stack. Tests create entries with unique descriptions and never depend on counts or
+- **E2E (browser only):** Playwright drives the real stack. Tests create entries with unique descriptions and never depend on counts or
   on what is on page 1, because the demo books grow.
 - `tests/` mirrors `src/`; integration tests go under `tests/integration/<feature>/` with their own `helpers/`.
 - **Unit:** pure rules (balancing, normal balances, report totals, formatting). Mock dependencies; agent tests use a
@@ -267,7 +304,7 @@ whichever merges second regenerates its migration on top of `main`.
 
 `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`. CI (`.github/workflows/test.yml`) runs the same
 four on every pull request: typecheck, lint and format first, then the tests against a fresh `accounting_test`, then
-the e2e tests against the whole Docker stack. Node version: `.nvmrc`.
+the browser e2e against the whole Docker stack. Node version: `.nvmrc`.
 
 ## Working agreements
 
