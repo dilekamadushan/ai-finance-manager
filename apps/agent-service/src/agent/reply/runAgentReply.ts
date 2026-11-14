@@ -1,0 +1,95 @@
+import type { AgentReplyEnd, AgentStreamEvent } from "@spiich/shared";
+import { getTodayIsoDate } from "../setup/buildInstructions.ts";
+import { decideReplyEnd } from "./decideReplyEnd.ts";
+import { prepareToolCallChoiceForLastStep } from "./prepareToolCallChoiceForLastStep.ts";
+import { shouldStopAfterQuestion } from "./shouldStopAfterQuestion.ts";
+import { verifyAnswerFigures } from "../verify/verifyAnswerFigures.ts";
+import { mapMastraChunkToStreamEvents } from "../../mappers/mapMastraChunkToStreamEvents.ts";
+import type { AgentReplyRun, ChunkLike, ReplySummary, ReplyUsage } from "../types.ts";
+
+const summarizeUsage = ({ inputTokens, outputTokens, cachedInputTokens }: ReplyUsage) => ({
+  inputTokens,
+  outputTokens,
+  cachedInputTokens,
+});
+
+const recordEvent = (summary: ReplySummary, event: AgentStreamEvent) => {
+  if (event.type === "text") summary.answer += event.delta;
+
+  if (event.type === "question") summary.asked = true;
+
+  if (event.type === "draft") summary.drafted = true;
+
+  if (event.type === "tool" && event.status === "started") summary.toolsUsed.push(event.name);
+};
+
+export const runAgentReply = async ({ agentRuntime, reply, emit }: AgentReplyRun): Promise<AgentReplyEnd> => {
+  const { agent, limits, logger } = agentRuntime;
+
+  const startedAt = Date.now();
+
+  const agentActivityStream = await agent.stream(reply.text, {
+    memory: { resource: reply.userId, thread: reply.conversationId },
+    requestContext: reply.requestContext,
+    abortSignal: reply.abortSignal,
+    // Always together: stopWhen alone would drop the step limit.
+    maxSteps: limits.maxSteps,
+    stopWhen: [shouldStopAfterQuestion],
+    prepareStep: prepareToolCallChoiceForLastStep(limits.maxSteps),
+    modelSettings: { maxOutputTokens: limits.maxOutputTokens, maxRetries: limits.modelMaxRetries },
+  });
+
+  const summary: ReplySummary = {
+    toolsUsed: [],
+    asked: false,
+    drafted: false,
+    answer: "",
+    evidence: [reply.text, getTodayIsoDate()],
+  };
+
+  for await (const chunk of agentActivityStream.fullStream as AsyncIterable<ChunkLike>) {
+    // Mastra reports a failed model call as a chunk,
+    if (chunk.type === "error") throw chunk.payload?.error;
+
+    if (chunk.type === "tool-result") summary.evidence.push(JSON.stringify(chunk.payload?.result ?? null));
+
+    mapMastraChunkToStreamEvents(chunk).forEach((event) => {
+      recordEvent(summary, event);
+      emit(event);
+    });
+  }
+
+  const finishReason = await agentActivityStream.finishReason;
+  const { end, notice } = decideReplyEnd(summary, finishReason);
+
+  verifyAnswerFigures({
+    answer: summary.answer,
+    evidence: summary.evidence,
+    conversationId: reply.conversationId,
+    logger,
+    emit,
+  });
+
+  if (notice) {
+    logger.warn(
+      { conversationId: reply.conversationId, reason: notice.reason, finishReason, ...limits },
+      "agent reply unfinished"
+    );
+
+    emit({ type: "text", delta: notice.text });
+  }
+
+  logger.info(
+    {
+      conversationId: reply.conversationId,
+      end,
+      toolsUsed: summary.toolsUsed,
+      drafted: summary.drafted,
+      usage: summarizeUsage(await agentActivityStream.usage),
+      durationMs: Date.now() - startedAt,
+    },
+    "agent reply finished"
+  );
+
+  return end;
+};

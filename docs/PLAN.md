@@ -29,7 +29,7 @@ browser / Claude / ChatGPT
    ├─ /agent/* → agent-service ──MCP──► accounting-mcp ──► accounting-api
    └─ /mcp     → accounting-mcp
                  agent-service ──► Claude API
-                 agent-service ──► Postgres (agent schema)
+                 agent-service ──► Postgres (agent database)
 ```
 
 | Service            | Job                                                                           | Rules                                                                                                                                                              |
@@ -38,7 +38,7 @@ browser / Claude / ChatGPT
 | **web**            | React UI                                                                      | Talks only to the gateway                                                                                                                                          |
 | **accounting-api** | Owns every accounting rule; the only service that touches the `ledger` schema | Works fully without AI. Also runs the anomaly rules and recurring generation                                                                                       |
 | **accounting-mcp** | MCP tool server over accounting-api (Streamable HTTP)                         | Read-only and draft-only tools; **no tool can post**. Calls accounting-api over HTTP, never the DB. Same server is used by our agent, Claude Desktop/Code, ChatGPT |
-| **agent-service**  | LangGraph agent + Claude; serves HTTP to the web app                          | MCP client of accounting-mcp. No ledger DB access. Only service with the Claude API key                                                                            |
+| **agent-service**  | Mastra agent + Claude; serves HTTP to the web app                             | MCP client of accounting-mcp. No ledger DB access. Only service with the Claude API key                                                                            |
 | **postgres**       | One instance, two schemas: `ledger` and `agent`                               | Each schema owned by one service                                                                                                                                   |
 
 - Internal calls go directly over the Docker network, not through the gateway.
@@ -59,27 +59,30 @@ browser / Claude / ChatGPT
 
 ### Agent service
 
-- **Framework:** LangGraph (`@langchain/langgraph`), `@langchain/anthropic` (model from env, default `claude-opus-5`), `@langchain/mcp-adapters` to load accounting-mcp tools.
-- **History:** `PostgresSaver` checkpointer (append-only checkpoints, thread id = conversation id) **plus** a small `agent.conversations` table (title, kind `chat|entry`, draft links) for the sidebar and audit.
-- **Entry graph:** parse request → suggest accounts → create draft entry → `interrupt()` for user confirmation → post via accounting-api. Ambiguous input → ask a clarifying question and wait.
-- **Chat graph:** tool loop over read-only MCP tools; replies stream over SSE; every answer shows which report/query it used.
-- Drafts store `source_conversation_id` (audit trail).
-- If Claude or MCP fails: clear error, manual form keeps working.
+- **Framework:** Mastra (`@mastra/core` Agent, `@mastra/memory` + `@mastra/pg`, `@mastra/mcp` client). Model via Mastra's router (`anthropic/<model>`), set once in `llm/`; default `claude-sonnet-5` (`AGENT_MODEL`).
+- **Database:** its own `agent` database and `agent_service` login in the same Postgres; it can't connect to the accounting databases. Mastra creates its tables there (`mastra_threads`, `mastra_messages`, `mastra_resources`, …).
+- **Conversations:** one conversation = one Mastra thread (resource = user id, `metadata.kind` = `entry` | `chat`). No separate conversations table. The API maps threads and messages to `@spiich/shared` types, so the web never sees Mastra.
+- **Memory:** last 20 messages of the thread; working memory per user (account nicknames, counterparties, preferences; never figures). Semantic recall over embedded past conversations comes next (pgvector + local embeddings).
+- **Tools:** accounting-mcp's tools (loaded per reply, carrying the user's token and correlation id) and `ask_user`, which ends the turn so the user's answer is the next message. No tool posts.
+- **Limits:** `AGENT_MAX_STEPS` model calls per reply (default 6; a stop rule after `ask_user` always comes with the step limit), `AGENT_MAX_OUTPUT_TOKENS` per call, `AGENT_TIMEOUT_MS` per reply, MCP call timeout. A client that disconnects stops the reply.
+- **Errors:** model failures are classified (rate limited, overloaded, context too long, timeout) into a clear message plus correlation id; a failing tool becomes a result the model explains. `ANTHROPIC_API_KEY` is required (the service won't start without it; CI uses a repository secret).
+- **Replies stream over SSE** (one POST per message, events: `text`, `tool`, `question`, `draft`, `error`, `done`); no WebSockets.
+- Drafts store `source_conversation_id` (audit trail; planned).
 
 Endpoints:
 
-| Endpoint                                 | Purpose                              |
-| ---------------------------------------- | ------------------------------------ |
-| `POST /agent/conversations`              | Start a chat or entry thread         |
-| `GET /agent/conversations`               | List past conversations              |
-| `GET /agent/conversations/:id`           | Reload a conversation                |
-| `POST /agent/conversations/:id/messages` | Send a message, stream reply         |
-| `POST /agent/conversations/:id/confirm`  | Resume the interrupt (confirm draft) |
-| `GET /agent/health`                      | Health check                         |
+| Endpoint                                 | Purpose                            |
+| ---------------------------------------- | ---------------------------------- |
+| `POST /agent/conversations`              | Start a chat or entry thread       |
+| `GET /agent/conversations`               | List past conversations (planned)  |
+| `GET /agent/conversations/:id`           | Reload a conversation (planned)    |
+| `POST /agent/conversations/:id/messages` | Send a message, stream reply       |
+| `POST /agent/conversations/:id/confirm`  | Post a reviewed AI draft (planned) |
+| `GET /agent/health`                      | Health check                       |
 
 ### Stack
 
-TypeScript everywhere · Express 5 · Zod · PostgreSQL · LangGraph + Claude · MCP TS SDK · React + Vite · Vitest · Caddy · Docker Compose.
+TypeScript everywhere · Express 5 · Zod · PostgreSQL · Mastra + Claude · MCP TS SDK · React + Vite · Vitest · Caddy · Docker Compose.
 
 ## 3. Data model (`ledger` schema)
 
@@ -92,7 +95,7 @@ TypeScript everywhere · Express 5 · Zod · PostgreSQL · LangGraph + Claude ·
 | `category_feedback`   | description → accounts the user picked (learning)                             |
 | `anomalies`           | entry, rule, score, dismissed                                                 |
 
-`agent` schema: `conversations` + LangGraph checkpoint tables.
+`agent` database (agent-service only): Mastra's thread, message and working-memory tables.
 
 Rules enforced in Postgres:
 
@@ -162,7 +165,7 @@ Display rules: user never needs to think in debits/credits. Lists show one amoun
 
 - **Server state:** React Query (`@tanstack/react-query`). No `useEffect` data fetching.
 - **Client state:** Zustand, only for the few global UI things (entry draft across AI/manual, chat stream in progress, toasts). Filters live in the URL; form inputs in the form library.
-- **Real API only.** Screens call accounting-api through the gateway (the Vite dev server proxies `/api` and `/agent` to it). The MSW mock API was removed once the API was wired. Demo data comes from the `0005_seed_demo_books` migration. Until agent-service exists the gateway answers `/agent` with 503 and the AI panel shows "AI is unavailable".
+- **Real API only.** Screens call accounting-api through the gateway (the Vite dev server proxies `/api` and `/agent` to it). The MSW mock API was removed once the API was wired. Demo data comes from the `0005_seed_demo_books` migration. The AI panel streams replies from agent-service (`/agent`); if it is down, the panel shows "AI is unavailable" and the manual form keeps working.
 
 ### Stack (confirmed)
 
@@ -216,7 +219,7 @@ Other features are imported only through their `index.ts`.
 | Day 1     | Workspaces (web, accounting-api, accounting-mcp, agent-service, shared), Compose + Caddy, migrations, triggers, seed chart of accounts, health checks | `docker compose up` boots clean                      |
 | Day 2     | Accounts CRUD, entries draft/post/reverse, multi-currency, recurring, reports, tests                                                                  | Tests prove trial balance nets to zero               |
 | Day 3     | Frontend from the design                                                                                                                              | Every screen works on the real API                   |
-| Day 4     | accounting-mcp tools, LangGraph entry + chat graphs, suggestions learning, anomaly rules                                                              | README prompts work in the app and in Claude Desktop |
+| Day 4     | accounting-mcp tools, Mastra entry + chat agent, suggestions learning, anomaly rules                                                                  | README prompts work in the app and in Claude Desktop |
 | Day 5     | Tests, error handling, states, demo seed data, README                                                                                                 | Fresh clone → one command → working demo             |
 
 Rule: correctness first, AI second, polish last.

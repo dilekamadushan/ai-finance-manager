@@ -15,9 +15,11 @@
 		}
 	}
 
-	# agent-service isn't built yet; answer 503 so the UI shows "AI is unavailable" and keeps the manual form.
+	# Agent replies stream as server-sent events, so nothing is buffered.
 	handle /agent/* {
-		respond "Agent service is not available yet" 503
+		reverse_proxy agent-service:4200 {
+			flush_interval -1
+		}
 	}
 
 	handle {

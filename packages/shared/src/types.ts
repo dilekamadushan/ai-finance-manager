@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type { createAccountRequestSchema } from "./schemas/createAccountRequestSchema.ts";
 import type { createEntryRequestSchema } from "./schemas/createEntryRequestSchema.ts";
 import type { listEntriesQuerySchema } from "./schemas/listEntriesQuerySchema.ts";
+import type { CONVERSATION_KINDS } from "./constants.ts";
 
 export type AccountType = "asset" | "liability" | "equity" | "revenue" | "expense";
 
@@ -66,3 +67,28 @@ export type ProblemDetails = {
   errors?: FieldError[];
   correlationId?: string;
 };
+
+export type ConversationKind = (typeof CONVERSATION_KINDS)[number];
+
+/** One AI conversation: an "entry" session in Add with AI, or a "chat" in Ask AI. */
+export type Conversation = {
+  id: string;
+  title: string | null;
+  kind: ConversationKind;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AgentQuestion = { question: string; options: string[] };
+
+/** How a reply ended: an answer, a question waiting for the user, or the tool-call limit. */
+export type AgentReplyEnd = "answered" | "asked" | "limit";
+
+/** Server-sent events of one streamed reply, in order. `done` or `error` is always last. */
+export type AgentStreamEvent =
+  | { type: "text"; delta: string }
+  | { type: "tool"; name: string; status: "started" | "finished" | "failed" }
+  | ({ type: "question" } & AgentQuestion)
+  | { type: "draft"; entry: JournalEntry }
+  | { type: "error"; message: string; correlationId: string | null }
+  | { type: "done"; end: AgentReplyEnd };

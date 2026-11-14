@@ -1,5 +1,10 @@
 export type {
   Account,
+  AgentQuestion,
+  AgentReplyEnd,
+  AgentStreamEvent,
+  Conversation,
+  ConversationKind,
   AccountType,
   CreateAccountRequest,
   CreateEntryRequest,
@@ -17,6 +22,8 @@ export type {
 } from "./types.ts";
 export {
   ACCOUNT_CODE_PATTERN,
+  AGENT_MESSAGE_MAX_LENGTH,
+  CONVERSATION_KINDS,
   ACCOUNT_NAME_MAX_LENGTH,
   ACCOUNT_TYPES,
   AMOUNT_PATTERN,
@@ -40,3 +47,5 @@ export { createAccountRequestSchema } from "./schemas/createAccountRequestSchema
 export { createEntryRequestSchema } from "./schemas/createEntryRequestSchema.ts";
 export { listEntriesQuerySchema } from "./schemas/listEntriesQuerySchema.ts";
 export { reverseEntryRequestSchema } from "./schemas/reverseEntryRequestSchema.ts";
+export { createConversationRequestSchema } from "./schemas/createConversationRequestSchema.ts";
+export { sendMessageRequestSchema } from "./schemas/sendMessageRequestSchema.ts";

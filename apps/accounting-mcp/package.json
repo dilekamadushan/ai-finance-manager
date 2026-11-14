@@ -7,9 +7,8 @@
     "dev": "LOG_FORMAT=pretty node --watch src/server.ts",
     "start": "node src/server.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --project unit --project integration",
-    "test:unit": "vitest run --project unit",
-    "test:e2e": "vitest run --project e2e"
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

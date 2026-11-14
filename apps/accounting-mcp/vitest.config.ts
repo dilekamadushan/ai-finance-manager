@@ -1,13 +1,20 @@
 import { defineConfig } from "vitest/config";
 
-// Unit and integration tests need nothing running; e2e talks to the Docker stack through the gateway.
+// Unit tests need nothing; integration tests start the real accounting-api against accounting_test.
 export default defineConfig({
   test: {
     environment: "node",
     projects: [
       { extends: true, test: { name: "unit", include: ["tests/**/*.test.ts"] } },
-      { extends: true, test: { name: "integration", include: ["tests/integration/**/*.integration.ts"] } },
-      { extends: true, test: { name: "e2e", include: ["e2e/**/*.e2e.ts"], testTimeout: 15_000 } },
+      {
+        extends: true,
+        test: {
+          name: "integration",
+          include: ["tests/integration/**/*.integration.ts"],
+          globalSetup: ["../accounting-api/tests/helpers/prepareTestDatabase.ts"],
+          testTimeout: 15_000,
+        },
+      },
     ],
   },
 });
