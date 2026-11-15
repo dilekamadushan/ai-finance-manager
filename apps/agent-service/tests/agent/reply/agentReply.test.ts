@@ -327,3 +327,34 @@ describe("a failed tool call", () => {
     expect(warnLines[0]?.reason).not.toContain("Provided arguments");
   });
 });
+
+describe("a question asked in plain text", () => {
+  it("is sent as a question and ends the turn as asked, with one warning", async () => {
+    const { logger, lines } = createCapturingLogger();
+    const { service } = await startStack({
+      logger,
+      steps: [{ text: "I can help with that. What was the payment for, and how much was it?" }],
+    });
+    const conversation = await startConversation(service.url);
+    const { events } = await sendMessage({
+      baseUrl: service.url,
+      conversationId: conversation.id,
+      text: "paid something",
+    });
+
+    expect(events).toContainEqual({
+      type: "question",
+      question: "What was the payment for, and how much was it?",
+      options: [],
+    });
+
+    expect(events.at(-1)).toEqual({ type: "done", end: "asked" });
+
+    expect(lines.filter((line) => line.level === WARN_LEVEL)).toEqual([
+      expect.objectContaining({
+        msg: "agent asked in plain text instead of ask_user",
+        conversationId: conversation.id,
+      }),
+    ]);
+  });
+});

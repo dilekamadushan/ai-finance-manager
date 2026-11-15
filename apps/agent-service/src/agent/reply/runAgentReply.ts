@@ -2,6 +2,7 @@ import type { AgentReplyEnd, AgentStreamEvent } from "@spiich/shared";
 import { getTodayIsoDate } from "../getTodayIsoDate.ts";
 import { readConversationType } from "../setup/readConversationType.ts";
 import { decideReplyEnd } from "./decideReplyEnd.ts";
+import { readPlainTextQuestion } from "./readPlainTextQuestion.ts";
 import { prepareToolCallChoiceForLastStep } from "./prepareToolCallChoiceForLastStep.ts";
 import { shouldStopAfterQuestion } from "./shouldStopAfterQuestion.ts";
 import { loadConversationEvidence } from "../verify/loadConversationEvidence.ts";
@@ -70,6 +71,17 @@ export const runAgentReply = async ({ agentRuntime, reply, emit }: AgentReplyRun
     });
   }
 
+  const conversationType = readConversationType(reply.requestContext);
+  const plainTextQuestion = readPlainTextQuestion(summary, conversationType);
+
+  // The prompt says every question goes through ask_user; when the model asks in plain text anyway, treat it as asked.
+  if (plainTextQuestion) {
+    logger.warn({ conversationId: reply.conversationId }, "agent asked in plain text instead of ask_user");
+
+    summary.asked = true;
+    emit({ type: "question", question: plainTextQuestion, options: [] });
+  }
+
   const finishReason = await agentActivityStream.finishReason;
   const { end, notice } = decideReplyEnd(summary, finishReason);
 
@@ -83,7 +95,7 @@ export const runAgentReply = async ({ agentRuntime, reply, emit }: AgentReplyRun
   verifyAnswerFigures({
     answer: summary.answer,
     evidence: [...summary.evidence, ...conversationEvidence],
-    conversationType: readConversationType(reply.requestContext),
+    conversationType,
     conversationId: reply.conversationId,
     logger,
     emit,

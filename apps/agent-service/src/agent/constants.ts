@@ -32,6 +32,11 @@ export const FIGURE_WORD = /^\d+(,\d{3})*(\.\d+)?$/;
 
 export const MIN_FIGURE_DIGITS = 3;
 
+export const QUESTION_MARK = "?";
+
+/** The space after a sentence's ".", "!" or "?"; splits "I can help. What was it for?" into its two sentences. */
+export const SENTENCE_BREAK = /(?<=[.!?])\s+/;
+
 /** The note after an answer whose figures aren't in the evidence; Add with AI is about to post, Ask AI only answers. */
 export const UNSUPPORTED_FIGURES_TEXT: Record<ConversationType, string> = {
   entry: "Before you post, check these figures. I couldn't find them in your records:",

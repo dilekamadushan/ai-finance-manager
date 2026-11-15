@@ -167,6 +167,8 @@ src/
     prompts/      buildEntryInstructions (Add with AI), buildChatInstructions (Ask AI), sharedRules, buildInstructions
                   (picks one by the conversation type)
     reply/        runAgentReply (the loop and its limits), shouldStopAfterQuestion, prepareToolCallChoiceForLastStep
+                  readPlainTextQuestion (an Add with AI reply that asks in plain text, not ask_user, still ends as
+                  asked)
     verify/       verifyAnswerFigures, findUnsupportedFigures: splits the answer into words and flags number words
                   (3+ digits, never one with a letter like "Q4") the evidence doesn't support; evidence is
                   this reply's tool results plus the conversation's recent user messages and tool results
