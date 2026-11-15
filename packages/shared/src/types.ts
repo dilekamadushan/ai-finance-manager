@@ -2,7 +2,7 @@ import type { z } from "zod";
 import type { createAccountRequestSchema } from "./schemas/createAccountRequestSchema.ts";
 import type { createEntryRequestSchema } from "./schemas/createEntryRequestSchema.ts";
 import type { listEntriesQuerySchema } from "./schemas/listEntriesQuerySchema.ts";
-import type { CONVERSATION_KINDS } from "./constants.ts";
+import type { CONVERSATION_TYPES } from "./constants.ts";
 
 export type AccountType = "asset" | "liability" | "equity" | "revenue" | "expense";
 
@@ -68,18 +68,31 @@ export type ProblemDetails = {
   correlationId?: string;
 };
 
-export type ConversationKind = (typeof CONVERSATION_KINDS)[number];
+export type ConversationType = (typeof CONVERSATION_TYPES)[number];
 
 /** One AI conversation: an "entry" session in Add with AI, or a "chat" in Ask AI. */
 export type Conversation = {
   id: string;
   title: string | null;
-  kind: ConversationKind;
+  type: ConversationType;
   createdAt: string;
   updatedAt: string;
 };
 
 export type AgentQuestion = { question: string; options: string[] };
+
+/** Data a tool found, shown under the AI's answer: the numbers come from the API, not from the model. */
+export type AgentResult = { kind: "transactions"; entries: JournalEntry[]; total: number };
+
+/** One message of a conversation as the chat shows it; stored history and streamed replies use the same shape. */
+export type ChatMessage = {
+  role: "user" | "assistant";
+  text: string;
+  question: AgentQuestion | null;
+  results: AgentResult[];
+};
+
+export type ListConversationsQuery = { type?: ConversationType };
 
 /** How a reply ended: an answer, a question waiting for the user, or the tool-call limit. */
 export type AgentReplyEnd = "answered" | "asked" | "limit";
@@ -90,5 +103,6 @@ export type AgentStreamEvent =
   | { type: "tool"; name: string; status: "started" | "finished" | "failed" }
   | ({ type: "question" } & AgentQuestion)
   | { type: "draft"; entry: JournalEntry }
+  | { type: "result"; result: AgentResult }
   | { type: "error"; message: string; correlationId: string | null }
   | { type: "done"; end: AgentReplyEnd };

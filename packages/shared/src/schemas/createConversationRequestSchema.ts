@@ -1,4 +1,4 @@
 import { z } from "zod";
-import { CONVERSATION_KINDS } from "../constants.ts";
+import { CONVERSATION_TYPES } from "../constants.ts";
 
-export const createConversationRequestSchema = z.object({ kind: z.enum(CONVERSATION_KINDS).default("entry") });
+export const createConversationRequestSchema = z.object({ type: z.enum(CONVERSATION_TYPES).default("entry") });

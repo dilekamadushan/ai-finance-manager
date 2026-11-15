@@ -37,6 +37,16 @@ export const startFakeAccountingMcp = async ({ failDraft = false }: FakeMcpOptio
     });
 
     server.registerTool(
+      "search_transactions",
+      { description: "Search transactions", inputSchema: { search: z.string().optional() } },
+      async (args) => {
+        calls.push({ tool: "search_transactions", args, headers });
+
+        return buildTextResult({ items: [buildEntry({ status: "posted" })], total: 1, page: 1, pageSize: 20 });
+      }
+    );
+
+    server.registerTool(
       "create_draft_entry",
       {
         description: "Create a draft",

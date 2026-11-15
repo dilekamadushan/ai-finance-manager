@@ -1,27 +1,33 @@
 import type { AgentStreamEvent } from "@spiich/shared";
-import { ASK_USER_TOOL, CREATE_DRAFT_ENTRY_TOOL } from "../agent/tools/constants.ts";
+import { ASK_USER_TOOL, CREATE_DRAFT_ENTRY_TOOL, SEARCH_TRANSACTIONS_TOOL } from "../agent/tools/constants.ts";
 import { HIDDEN_TOOLS } from "../agent/constants.ts";
+import { readAgentQuestion } from "./readAgentQuestion.ts";
 import { readDraftEntry } from "./readDraftEntry.ts";
+import { readTransactionsResult } from "./readTransactionsResult.ts";
 import type { ChunkLike } from "../agent/types.ts";
 
-const readQuestion = (args: unknown): AgentStreamEvent => {
-  const { question, options } = (args ?? {}) as { question?: unknown; options?: unknown };
+/** The data a tool returned that the UI shows: a saved draft, or the entries a search found. */
+const readToolData = (toolName: string, result: unknown): AgentStreamEvent | null => {
+  if (toolName === CREATE_DRAFT_ENTRY_TOOL) {
+    const entry = readDraftEntry(result);
 
-  return {
-    type: "question",
-    question: String(question ?? ""),
-    options: Array.isArray(options) ? options.map(String) : [],
-  };
+    return entry ? { type: "draft", entry } : null;
+  }
+
+  if (toolName === SEARCH_TRANSACTIONS_TOOL) {
+    const found = readTransactionsResult(result);
+
+    return found ? { type: "result", result: found } : null;
+  }
+
+  return null;
 };
 
 const translateToolResult = (toolName: string, result: unknown): AgentStreamEvent[] => {
   const finished: AgentStreamEvent = { type: "tool", name: toolName, status: "finished" };
+  const dataEvent = readToolData(toolName, result);
 
-  if (toolName !== CREATE_DRAFT_ENTRY_TOOL) return [finished];
-
-  const entry = readDraftEntry(result);
-
-  return entry ? [finished, { type: "draft", entry }] : [finished];
+  return dataEvent ? [finished, dataEvent] : [finished];
 };
 
 /** One Mastra stream chunk → the events our API streams (AgentStreamEvent); chunks the UI doesn't need become none. */
@@ -30,7 +36,9 @@ export const mapMastraChunkToStreamEvents = ({ type, payload = {} }: ChunkLike):
 
   if (type === "text-delta") return [{ type: "text", delta: String(payload.text ?? "") }];
 
-  if (toolName === ASK_USER_TOOL) return type === "tool-call" ? [readQuestion(payload.args)] : [];
+  if (toolName === ASK_USER_TOOL) {
+    return type === "tool-call" ? [{ type: "question", ...readAgentQuestion(payload.args) }] : [];
+  }
 
   if (HIDDEN_TOOLS.includes(toolName)) return [];
 

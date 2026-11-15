@@ -8,7 +8,7 @@ import { mockFetch } from "../../../../helpers/mockFetch.ts";
 import { renderWithProviders } from "../../../../helpers/renderWithProviders.tsx";
 import { testAccounts } from "../../../../fixtures.ts";
 
-const CONVERSATION = { id: "c-1", title: null, kind: "entry", createdAt: "", updatedAt: "" };
+const CONVERSATION = { id: "c-1", title: null, type: "entry", createdAt: "", updatedAt: "" };
 const MESSAGES_PATH = "/agent/conversations/c-1/messages";
 const AI_DRAFT = buildEntry({
   id: "draft-1",

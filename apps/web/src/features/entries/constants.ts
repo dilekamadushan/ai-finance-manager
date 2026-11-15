@@ -16,13 +16,3 @@ export const FORM_SKELETON_ROWS: readonly (readonly string[])[] = [
   ["h-12 flex-1"],
   ["ml-auto h-11 w-32", "h-11 w-28"],
 ];
-
-/** The AI panel's status line while the agent runs a tool. */
-export const TOOL_STATUS_TEXT: Record<string, string> = {
-  list_accounts: "Looking up your accounts…",
-  search_transactions: "Checking earlier entries…",
-  get_transaction: "Reading the entry…",
-  create_draft_entry: "Saving the draft…",
-};
-
-export const THINKING_STATUS_TEXT = "Thinking…";

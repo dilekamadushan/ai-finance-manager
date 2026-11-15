@@ -6,7 +6,7 @@ import { startAccountingMcp } from "../../../accounting-mcp/tests/helpers/startA
 import { sendMessage, startConversation } from "../helpers/agentClient.ts";
 import { startRealAgentService } from "../helpers/startRealAgentService.ts";
 
-// Real Claude → real accounting-mcp → real accounting-api, on the seeded demo books in accounting_test.
+// Real Claude → real accounting-mcp → real accounting-api, on the seeded demo data in accounting_test.
 // Claude may phrase things or ask differently each run, so these check what must hold (a balanced draft, never posted,
 // the right amount) and what the accounts mean (expense, bank, receivable…), not exact wording or codes.
 const MAX_ANSWERED_QUESTIONS = 2;
@@ -27,6 +27,9 @@ const findDraft = (events: AgentStreamEvent[]) =>
   events.find((event) => event.type === "draft")?.entry as JournalEntry | undefined;
 
 const findQuestion = (events: AgentStreamEvent[]) => events.find((event) => event.type === "question");
+
+/** Shown when an assertion fails, so a flaky run says what Claude actually replied. */
+const formatReplyEvents = (events: AgentStreamEvent[]) => `reply events: ${JSON.stringify(events)}`;
 
 /** The tools the agent started, in order. */
 const listToolsUsed = (events: AgentStreamEvent[]) =>
@@ -89,7 +92,7 @@ afterAll(async () => {
   await accountingApi.close();
 });
 
-describe("the agent with Claude on the demo books", () => {
+describe("the agent with Claude on the demo data", () => {
   it("copies the last rent payment: 'pay rent like last time'", async () => {
     const { draft, toolsUsed } = await requestDraft("pay rent like last time");
 
@@ -137,7 +140,28 @@ describe("the agent with Claude on the demo books", () => {
 
     expect(findDraft(events)).toBeUndefined();
     expect(listToolsUsed(events)).not.toContain(TOOLS.createDraftEntry);
-    expect(findQuestion(events)).toBeDefined();
+    expect(findQuestion(events), formatReplyEvents(events)).toBeDefined();
+  });
+
+  it("answers a chat question from the records, shows the entries it found, and never drafts", async () => {
+    const conversation = await startConversation(agent.url, {}, "chat");
+    const { events } = await sendMessage({
+      baseUrl: agent.url,
+      conversationId: conversation.id,
+      text: "When did we last pay the office rent, and how much was it?",
+    });
+    const found = events.flatMap((event) => (event.type === "result" ? event.result.entries : []));
+
+    expect(findDraft(events)).toBeUndefined();
+    expect(listToolsUsed(events), formatReplyEvents(events)).toContain(TOOLS.searchTransactions);
+    expect(listToolsUsed(events)).not.toContain(TOOLS.createDraftEntry);
+
+    expect(
+      found.some((entry) => Big(entry.total).eq("12000")),
+      formatReplyEvents(events)
+    ).toBe(true);
+
+    expect(events.at(-1)).toMatchObject({ type: "done" });
   });
 
   it("is healthy with its database", async () => {

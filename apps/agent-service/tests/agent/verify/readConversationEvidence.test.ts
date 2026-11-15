@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+import { readConversationEvidence } from "../../../src/agent/verify/readConversationEvidence.ts";
+import type { StoredMessage } from "../../../src/conversations/types.ts";
+
+const buildStored = (role: string, parts: unknown[]) =>
+  ({ id: crypto.randomUUID(), role, createdAt: new Date(), content: { format: 2, parts } }) as unknown as StoredMessage;
+
+describe("readConversationEvidence", () => {
+  it("counts the user's words and every tool result, not the agent's own answers", () => {
+    const evidence = readConversationEvidence([
+      buildStored("user", [{ type: "text", text: "make it 13000" }]),
+      buildStored("assistant", [
+        {
+          type: "tool-invocation",
+          toolInvocation: { state: "result", toolName: "list_accounts", args: {}, result: { code: "5010" } },
+        },
+        { type: "text", text: "Last rent was 7777 SEK." },
+      ]),
+    ]);
+
+    expect(evidence).toEqual(["make it 13000", JSON.stringify({ code: "5010" })]);
+  });
+});

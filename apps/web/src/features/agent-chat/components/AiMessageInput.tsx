@@ -2,9 +2,9 @@ import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button.tsx";
 import { fieldClassName } from "@/components/ui/fieldClassName.ts";
-import type { AiMessageInputProps } from "../../types.ts";
+import type { AiMessageInputProps } from "../types.ts";
 
-export const AiMessageInput = ({ isSending, onSubmitMessage }: AiMessageInputProps) => {
+export const AiMessageInput = ({ label, placeholder, isSending, onSubmitMessage }: AiMessageInputProps) => {
   const [inputText, setInputText] = useState("");
 
   return (
@@ -17,11 +17,11 @@ export const AiMessageInput = ({ isSending, onSubmitMessage }: AiMessageInputPro
       }}
     >
       <label className="flex-1">
-        <span className="sr-only">Describe a transaction</span>
+        <span className="sr-only">{label}</span>
         <input
           value={inputText}
           onChange={(event) => setInputText(event.target.value)}
-          placeholder="Describe a transaction…"
+          placeholder={placeholder}
           className={fieldClassName}
         />
       </label>

@@ -2,13 +2,21 @@ import { RequestContext } from "@mastra/core/request-context";
 import { parseRequest } from "@spiich/errors";
 import { getCorrelationId } from "@spiich/logger";
 import { getCurrentUserId } from "@spiich/middleware";
-import { createConversationRequestSchema, HTTP_STATUS, sendMessageRequestSchema } from "@spiich/shared";
+import {
+  type ConversationType,
+  createConversationRequestSchema,
+  HTTP_STATUS,
+  listConversationsQuerySchema,
+  sendMessageRequestSchema,
+} from "@spiich/shared";
 import { type Request, Router } from "express";
 import { z } from "zod";
 import { runAgentReply } from "../agent/reply/runAgentReply.ts";
 import {
   createConversation,
   findConversation,
+  listConversationMessages,
+  listConversations,
   setTitleFromFirstMessage,
 } from "../conversations/conversationsService.ts";
 import { openSseStream, sendSseEvent } from "../http/openSseStream.ts";
@@ -18,12 +26,13 @@ import type { ConversationsDependencies } from "./types.ts";
 
 const conversationParamsSchema = z.object({ conversationId: z.uuid() });
 
-// Carries the caller's token and correlation id into tool calls
-const buildRequestContext = (request: Request) => {
+// Carries the caller's token and correlation id into tool calls, and the conversation type that picks the prompt and tools
+const buildRequestContext = (request: Request, conversationType: ConversationType) => {
   const context = new RequestContext();
 
   context.set(REQUEST_CONTEXT_KEYS.authorization, request.header("authorization") ?? "");
   context.set(REQUEST_CONTEXT_KEYS.correlationId, getCorrelationId() ?? "");
+  context.set(REQUEST_CONTEXT_KEYS.conversationType, conversationType);
 
   return context;
 };
@@ -33,11 +42,27 @@ export const createConversationsRouter = ({ agentRuntime, limits, logger }: Conv
   const { memory } = agentRuntime;
 
   router.post("/", async (request, response) => {
-    const { kind } = parseRequest(createConversationRequestSchema, request.body ?? {});
-    const conversation = await createConversation({ memory, userId: getCurrentUserId(request), kind });
+    const { type } = parseRequest(createConversationRequestSchema, request.body ?? {});
+    const conversation = await createConversation({
+      memory,
+      userId: getCurrentUserId(request),
+      conversationType: type,
+    });
 
-    logger.info({ conversationId: conversation.id, kind }, "conversation started");
+    logger.info({ conversationId: conversation.id, conversationType: type }, "conversation started");
     response.status(HTTP_STATUS.created).json(conversation);
+  });
+
+  router.get("/", async (request, response) => {
+    const { type } = parseRequest(listConversationsQuerySchema, request.query);
+
+    response.json(await listConversations({ memory, userId: getCurrentUserId(request), conversationType: type }));
+  });
+
+  router.get("/:conversationId/messages", async (request, response) => {
+    const { conversationId } = parseRequest(conversationParamsSchema, request.params);
+
+    response.json(await listConversationMessages({ memory, userId: getCurrentUserId(request), conversationId }));
   });
 
   // Checks run before the stream opens
@@ -47,7 +72,7 @@ export const createConversationsRouter = ({ agentRuntime, limits, logger }: Conv
     const { text } = parseRequest(sendMessageRequestSchema, request.body);
 
     const userId = getCurrentUserId(request);
-    const conversationThread = await findConversation({ memory, userId, conversationId });
+    const { conversationThread, conversation } = await findConversation({ memory, userId, conversationId });
     const clientDisconnected = new AbortController();
 
     // The user closed the page
@@ -65,7 +90,7 @@ export const createConversationsRouter = ({ agentRuntime, limits, logger }: Conv
           conversationId,
           userId,
           text,
-          requestContext: buildRequestContext(request),
+          requestContext: buildRequestContext(request, conversation.type),
           abortSignal: AbortSignal.any([clientDisconnected.signal, AbortSignal.timeout(limits.timeoutMs)]),
         },
         emit: (event) => sendSseEvent(response, event),

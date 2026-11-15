@@ -1,18 +1,27 @@
+import { MarkdownText } from "@/components/common/MarkdownText.tsx";
 import { Button } from "@/components/ui/Button.tsx";
 import { mergeClassNames } from "@/lib/mergeClassNames.ts";
-import type { AiChatMessageProps } from "../../types.ts";
+import type { AiChatMessageProps } from "../types.ts";
+import { TransactionsResult } from "./TransactionsResult.tsx";
 
-/** One chat bubble; the agent's open question shows its answers as buttons. */
+/** One chat bubble: the AI's Markdown answer, the entries it found, and answer buttons for an open question. */
 export const AiChatMessage = ({ message, showOptions, onChooseOption }: AiChatMessageProps) => (
   <div
     className={mergeClassNames(
-      "flex max-w-[90%] flex-col gap-2 rounded-2xl px-3.5 py-3 text-sm whitespace-pre-wrap",
+      "flex max-w-[90%] flex-col gap-2 rounded-2xl px-3.5 py-3 text-sm",
       message.role === "user"
         ? "self-end rounded-br-sm bg-primary text-primary-fg"
         : "self-start rounded-bl-sm bg-surface-muted"
     )}
   >
-    <p>{message.text}</p>
+    {message.role === "user" ? (
+      <p className="whitespace-pre-wrap">{message.text}</p>
+    ) : (
+      <MarkdownText text={message.text} />
+    )}
+    {message.results.map((result, index) => (
+      <TransactionsResult key={index} result={result} />
+    ))}
     {showOptions && message.question ? (
       <div className="flex flex-wrap gap-2">
         {message.question.options.map((option) => (

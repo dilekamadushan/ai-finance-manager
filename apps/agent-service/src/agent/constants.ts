@@ -1,3 +1,5 @@
+import type { ConversationType } from "@spiich/shared";
+
 export const AGENT_ID = "tally-bookkeeper";
 export const AGENT_NAME = "Tally";
 
@@ -19,14 +21,12 @@ export const NO_ANSWER_TEXT = "I couldn't give an answer to that. Try rephrasing
 export const LIMIT_REACHED_TEXT =
   "I couldn't finish this within my limit of steps. Try saying it in one sentence, or fill in the form yourself.";
 
-export const WORKING_MEMORY_TEMPLATE = `# About this user
-- Account nicknames (e.g. "the card" = 2890 Company card):
-- Regular counterparties and their accounts:
-- Preferences (language, level of detail):
-`;
-
 export const FIGURE_PATTERN = /\d{1,3}(?:[ ,]\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g;
 
 export const MIN_FIGURE_DIGITS = 3;
 
-export const UNSUPPORTED_FIGURES_TEXT = "⚠️ Check before posting: I couldn't match these figures to your records:";
+/** The note after an answer whose figures aren't in the evidence; Add with AI is about to post, Ask AI only answers. */
+export const UNSUPPORTED_FIGURES_TEXT: Record<ConversationType, string> = {
+  entry: "Before you post, check these figures. I couldn't find them in your records:",
+  chat: "I couldn't find these figures in your records, so double-check them:",
+};

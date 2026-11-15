@@ -1,15 +1,13 @@
 import type { ComponentProps, MouseEvent } from "react";
 import type { Control, FieldErrors, UseFormHandleSubmit, UseFormRegister, UseFormSetError } from "react-hook-form";
-import type { Account, AgentQuestion, JournalEntry } from "@spiich/shared";
+import type { Account, ChatMessage, JournalEntry } from "@spiich/shared";
+import type { ChangeReply } from "@/features/agent-chat/index.ts";
 import type { z } from "zod";
 import type { entryFormSchema } from "./entryFormSchema.ts";
 
 export type EntryFormValues = z.infer<typeof entryFormSchema>;
 
 export type EntryLineValues = EntryFormValues["lines"][number];
-
-/** One message in the AI panel; `question` is set when the agent asked something and offers answers. */
-export type AiMessage = { role: "user" | "assistant"; text: string; question: AgentQuestion | null };
 
 export type EntryMode = "ai" | "manual";
 
@@ -19,23 +17,15 @@ export type EntryMode = "ai" | "manual";
  */
 export type EntryDraftState = {
   conversationId: string | null;
-  messages: AiMessage[];
+  messages: ChatMessage[];
   draftFormValues: EntryFormValues | null;
   aiDraftEntry: JournalEntry | null;
   formResetKey: number;
   setConversationId: (conversationId: string) => void;
-  addMessage: (message: AiMessage) => void;
-  updateReply: (changeReply: (message: AiMessage) => AiMessage) => void;
+  addMessage: (message: ChatMessage) => void;
+  updateReply: (changeReply: ChangeReply) => void;
   applyAiDraft: (entry: JournalEntry, values: EntryFormValues) => void;
   clearConversationAndDraft: () => void;
-};
-
-/** What a stream event can change in the panel and the form. */
-export type AgentEventActions = {
-  updateReply: (changeReply: (message: AiMessage) => AiMessage) => void;
-  setAgentStatus: (agentStatus: string | null) => void;
-  setReplyErrorMessage: (message: string | null) => void;
-  applyAiDraft: (entry: JournalEntry, values: EntryFormValues) => void;
 };
 
 export type SaveCallbacksOptions = {
@@ -83,10 +73,5 @@ export type SaveEntryOptions = {
   isDirty: boolean;
   setError: UseFormSetError<EntryFormValues>;
 };
-
-export type AiChatMessageProps = { message: AiMessage; showOptions: boolean; onChooseOption: (option: string) => void };
-
-/** `onSubmitMessage` returns whether the message was sent, so the input clears only then. */
-export type AiMessageInputProps = { isSending: boolean; onSubmitMessage: (messageText: string) => boolean };
 
 export type LineEffectProps = { account: Account | undefined; debit: string; credit: string };

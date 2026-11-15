@@ -61,12 +61,15 @@ browser / Claude / ChatGPT
 
 - **Framework:** Mastra (`@mastra/core` Agent, `@mastra/memory` + `@mastra/pg`, `@mastra/mcp` client). Model via Mastra's router (`anthropic/<model>`), set once in `llm/`; default `claude-sonnet-5` (`AGENT_MODEL`).
 - **Database:** its own `agent` database and `agent_service` login in the same Postgres; it can't connect to the accounting databases. Mastra creates its tables there (`mastra_threads`, `mastra_messages`, `mastra_resources`, …).
-- **Conversations:** one conversation = one Mastra thread (resource = user id, `metadata.kind` = `entry` | `chat`). No separate conversations table. The API maps threads and messages to `@spiich/shared` types, so the web never sees Mastra.
-- **Memory:** last 20 messages of the thread; working memory per user (account nicknames, counterparties, preferences; never figures). Semantic recall over embedded past conversations comes next (pgvector + local embeddings).
+- **Conversations:** one conversation = one Mastra thread (resource = user id, `metadata.type` = `entry` | `chat`). No separate conversations table. The API maps threads and messages to `@spiich/shared` types, so the web never sees Mastra.
+- **Memory:** last 20 messages of the thread; working memory per user, a strict schema (`workingMemorySchema`: account nicknames, a counterparty's usual accounts, preferences) that Mastra validates on every update, so no amounts, dates, entry numbers or statuses can be stored. Both prompts say anything in the user's records is looked up with tools every time, even if remembered.
+- **Figures check:** after each answer, figures of 3+ digits must appear in the evidence: the user's messages and tool results of the conversation's recent history (the same window the model sees), never the agent's own earlier answers. Unmatched figures get a visible warning. Semantic recall over embedded past conversations comes next (pgvector + local embeddings).
 - **Tools:** accounting-mcp's tools (loaded per reply, carrying the user's token and correlation id) and `ask_user`, which ends the turn so the user's answer is the next message. No tool posts.
 - **Limits:** `AGENT_MAX_STEPS` model calls per reply (default 6; a stop rule after `ask_user` always comes with the step limit), `AGENT_MAX_OUTPUT_TOKENS` per call, `AGENT_TIMEOUT_MS` per reply, MCP call timeout. A client that disconnects stops the reply.
 - **Errors:** model failures are classified (rate limited, overloaded, context too long, timeout) into a clear message plus correlation id; a failing tool becomes a result the model explains. `ANTHROPIC_API_KEY` is required (the service won't start without it; CI uses a repository secret).
-- **Replies stream over SSE** (one POST per message, events: `text`, `tool`, `question`, `draft`, `error`, `done`); no WebSockets.
+- **Replies stream over SSE** (one POST per message, events: `text`, `tool`, `question`, `draft`, `result`, `error`, `done`); no WebSockets.
+- **Chat (Ask AI) is read-only:** a `chat` conversation gets its own prompt and no `create_draft_entry`; recording something is done in New entry. Ask AI lists only `chat` conversations; `entry` ones stay stored for history and learning.
+- **Results come from the API:** entries a search found are sent as a `result` event and shown as a card linking to each entry, so the numbers on screen are the API's. Answers render as Markdown. The chat doesn't add amounts up itself until reports exist.
 - Drafts store `source_conversation_id` (audit trail; planned).
 
 Endpoints:
@@ -74,8 +77,8 @@ Endpoints:
 | Endpoint                                 | Purpose                            |
 | ---------------------------------------- | ---------------------------------- |
 | `POST /agent/conversations`              | Start a chat or entry thread       |
-| `GET /agent/conversations`               | List past conversations (planned)  |
-| `GET /agent/conversations/:id`           | Reload a conversation (planned)    |
+| `GET /agent/conversations?type=`         | List the user's conversations      |
+| `GET /agent/conversations/:id/messages`  | A conversation's history           |
 | `POST /agent/conversations/:id/messages` | Send a message, stream reply       |
 | `POST /agent/conversations/:id/confirm`  | Post a reviewed AI draft (planned) |
 | `GET /agent/health`                      | Health check                       |

@@ -2,11 +2,18 @@ import { UNSUPPORTED_FIGURES_TEXT } from "../constants.ts";
 import { findUnsupportedFigures } from "./findUnsupportedFigures.ts";
 import type { AnswerCheck } from "../types.ts";
 
-export const verifyAnswerFigures = ({ answer, evidence, conversationId, logger, emit }: AnswerCheck) => {
+export const verifyAnswerFigures = ({
+  answer,
+  evidence,
+  conversationType,
+  conversationId,
+  logger,
+  emit,
+}: AnswerCheck) => {
   const unsupported = findUnsupportedFigures(answer, evidence);
 
   if (unsupported.length === 0) return;
 
   logger.warn({ conversationId, unsupported }, "answer has figures not found in its evidence");
-  emit({ type: "text", delta: `\n\n${UNSUPPORTED_FIGURES_TEXT} ${unsupported.join(", ")}.` });
+  emit({ type: "text", delta: `\n\n${UNSUPPORTED_FIGURES_TEXT[conversationType]} ${unsupported.join(", ")}.` });
 };

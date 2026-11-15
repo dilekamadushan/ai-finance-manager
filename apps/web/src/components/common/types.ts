@@ -13,3 +13,5 @@ export type SkeletonLayoutProps = { label: string; rows: readonly (readonly stri
 export type DelayedContentProps = { children: ReactNode; delayMs?: number; fallback?: ReactNode };
 
 export type FormFieldProps = { label: ReactNode; error?: string; children: ReactNode };
+
+export type MarkdownTextProps = { text: string };

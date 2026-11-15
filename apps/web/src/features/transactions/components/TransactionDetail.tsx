@@ -3,7 +3,7 @@ import { BASE_CURRENCY } from "@spiich/shared";
 import { Money } from "@/components/common/Money.tsx";
 import { StatusBadge } from "@/components/common/StatusBadge.tsx";
 import { Button } from "@/components/ui/Button.tsx";
-import { formatEntryDate } from "../utils/formatEntryDate.ts";
+import { formatEntryDate } from "@/lib/dates/formatEntryDate.ts";
 import type { TransactionDetailProps } from "../types.ts";
 import { EntryActions } from "./EntryActions.tsx";
 
@@ -68,7 +68,7 @@ export const TransactionDetail = ({ entry, accountsById, onSelect, onClose }: Tr
       <EntryActions entry={entry} onSelect={onSelect} />
       <p className="text-xs text-text-muted">
         {entry.status === "draft"
-          ? "Drafts don't affect your books until they're posted."
+          ? "Drafts don't affect your balances until they're posted."
           : "Posted entries can't be edited. Reversing posts a new, opposite entry."}
       </p>
     </aside>
