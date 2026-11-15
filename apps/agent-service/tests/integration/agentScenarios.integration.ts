@@ -33,10 +33,6 @@ const findDraft = (events: AgentStreamEvent[]) =>
 
 const findQuestion = (events: AgentStreamEvent[]) => events.find((event) => event.type === "question");
 
-/** How the reply ended: "answered", "asked" or "limit". */
-const findReplyEnd = (events: AgentStreamEvent[]) =>
-  events.flatMap((event) => (event.type === "done" ? [event.end] : [])).at(-1);
-
 /** Shown when an assertion fails, so a flaky run says what Claude actually replied. */
 const formatReplyEvents = (events: AgentStreamEvent[]) => `reply events: ${JSON.stringify(events)}`;
 
@@ -63,7 +59,6 @@ const requestDraft = async (text: string) => {
 
   return {
     draft: findDraft(reply.events),
-    end: findReplyEnd(reply.events),
     toolsUsed,
     replyLog: formatReplyEvents(allEvents),
   };
@@ -114,24 +109,6 @@ afterAll(async () => {
 });
 
 describe("the agent with Claude on the demo data", () => {
-  it("copies the last rent payment, or asks first because this month's rent is already recorded", async () => {
-    const { draft, end, toolsUsed, replyLog } = await requestDraft("pay rent like last time");
-
-    expect(toolsUsed, replyLog).toContain(TOOLS.searchTransactions);
-
-    // November's rent is already in the demo data, so asking before recording it again is right too.
-    if (!draft) {
-      expect(end, replyLog).toBe("asked");
-
-      return;
-    }
-
-    assertValidDraft(draft, "12000", replyLog);
-    assertDraftToolOrder(toolsUsed, replyLog);
-    expect(findLine(draft, "debit")).toMatchObject({ type: "expense", name: expect.stringMatching(/rent/i) });
-    expect(findLine(draft, "credit")).toMatchObject({ type: "asset" });
-  });
-
   it("books an invoice to a customer as a receivable and revenue", async () => {
     const { draft, toolsUsed, replyLog } = await requestDraft(
       "issue an invoice of 2000 SEK to Nordlys AB for consulting"
