@@ -36,7 +36,11 @@ export const useAgentChat = ({
       addMessage({ role: "user", text, question: null, results: [] });
       setAgentStatus(THINKING_STATUS_TEXT);
 
-      replyAbortController.current = new AbortController();
+      // a reply still open is stopped before the next one starts.
+      const abortController = new AbortController();
+
+      replyAbortController.current?.abort();
+      replyAbortController.current = abortController;
 
       try {
         let activeConversationId = conversationId;
@@ -49,7 +53,7 @@ export const useAgentChat = ({
         await streamReplyMutation.mutateAsync({
           conversationId: activeConversationId,
           text,
-          abortSignal: replyAbortController.current.signal,
+          abortSignal: abortController.signal,
           onAgentEvent: (event) =>
             applyAgentEvent(event, { updateReply, setAgentStatus, setReplyErrorMessage, onDraft }),
         });
@@ -71,7 +75,6 @@ export const useAgentChat = ({
     ]
   );
 
-  // Typed text and answer buttons both come here; returns whether the message was sent.
   const submitMessage = useCallback(
     (messageText: string) => {
       if (!messageText.trim() || isSending) return false;
