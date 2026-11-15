@@ -2,13 +2,13 @@ import type { Agent } from "@mastra/core/agent";
 import type { RequestContext } from "@mastra/core/request-context";
 import type { Memory } from "@mastra/memory";
 import type { MastraCompositeStore } from "@mastra/core/storage";
-import type { AgentReplyEnd, AgentStreamEvent } from "@spiich/shared";
+import type { AgentReplyEnd, AgentStreamEvent, ConversationType } from "@spiich/shared";
 import type { Logger } from "@spiich/logger";
 import type { MastraModelConfig } from "@mastra/core/llm";
 import type { AgentLimits, Config } from "../config/types.ts";
 import type { createMcpToolLoader } from "./tools/createMcpToolLoader.ts";
 
-export type InstructionsContext = { today: string };
+export type InstructionsContext = { today: string; conversationType: ConversationType };
 
 export type McpToolLoader = ReturnType<typeof createMcpToolLoader>;
 
@@ -65,7 +65,10 @@ export type RuntimeOptions = { config: Config; logger: Logger; model?: MastraMod
 export type AnswerCheck = {
   answer: string;
   evidence: string[];
+  conversationType: ConversationType;
   conversationId: string;
   logger: Logger;
   emit: (event: AgentStreamEvent) => void;
 };
+
+export type ConversationEvidenceRequest = { memory: Memory; conversationId: string; userId: string; logger: Logger };

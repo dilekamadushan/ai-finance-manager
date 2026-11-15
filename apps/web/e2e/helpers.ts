@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-/** Unique per run, so tests can find their own entries in the shared demo books. */
+/** Unique per run, so tests can find their own entries in the shared demo data. */
 export const buildDescription = (label: string) => `E2E ${label} ${Date.now()}`;
 
 /** Fills and posts a two-line rent entry through the manual form; returns the toast's entry number. */

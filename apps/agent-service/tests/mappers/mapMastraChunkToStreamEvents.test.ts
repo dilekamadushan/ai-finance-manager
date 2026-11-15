@@ -24,6 +24,20 @@ describe("mapMastraChunkToStreamEvents", () => {
     ).toEqual([]);
   });
 
+  it("sends the entries a search found as a result to show under the answer", () => {
+    const entry = buildEntry();
+
+    expect(
+      mapMastraChunkToStreamEvents({
+        type: "tool-result",
+        payload: { toolName: "search_transactions", result: { structuredContent: { items: [entry], total: 3 } } },
+      })
+    ).toEqual([
+      { type: "tool", name: "search_transactions", status: "finished" },
+      { type: "result", result: { kind: "transactions", entries: [entry], total: 3 } },
+    ]);
+  });
+
   it("reports tool steps, and the saved entry when a draft is created", () => {
     const entry = buildEntry();
 

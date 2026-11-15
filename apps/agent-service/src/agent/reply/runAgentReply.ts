@@ -1,8 +1,10 @@
 import type { AgentReplyEnd, AgentStreamEvent } from "@spiich/shared";
 import { getTodayIsoDate } from "../setup/buildInstructions.ts";
+import { readConversationType } from "../setup/readConversationType.ts";
 import { decideReplyEnd } from "./decideReplyEnd.ts";
 import { prepareToolCallChoiceForLastStep } from "./prepareToolCallChoiceForLastStep.ts";
 import { shouldStopAfterQuestion } from "./shouldStopAfterQuestion.ts";
+import { loadConversationEvidence } from "../verify/loadConversationEvidence.ts";
 import { verifyAnswerFigures } from "../verify/verifyAnswerFigures.ts";
 import { mapMastraChunkToStreamEvents } from "../../mappers/mapMastraChunkToStreamEvents.ts";
 import type { AgentReplyRun, ChunkLike, ReplySummary, ReplyUsage } from "../types.ts";
@@ -24,7 +26,7 @@ const recordEvent = (summary: ReplySummary, event: AgentStreamEvent) => {
 };
 
 export const runAgentReply = async ({ agentRuntime, reply, emit }: AgentReplyRun): Promise<AgentReplyEnd> => {
-  const { agent, limits, logger } = agentRuntime;
+  const { agent, memory, limits, logger } = agentRuntime;
 
   const startedAt = Date.now();
 
@@ -62,9 +64,17 @@ export const runAgentReply = async ({ agentRuntime, reply, emit }: AgentReplyRun
   const finishReason = await agentActivityStream.finishReason;
   const { end, notice } = decideReplyEnd(summary, finishReason);
 
+  const conversationEvidence = await loadConversationEvidence({
+    memory,
+    conversationId: reply.conversationId,
+    userId: reply.userId,
+    logger,
+  });
+
   verifyAnswerFigures({
     answer: summary.answer,
-    evidence: summary.evidence,
+    evidence: [...summary.evidence, ...conversationEvidence],
+    conversationType: readConversationType(reply.requestContext),
     conversationId: reply.conversationId,
     logger,
     emit,

@@ -74,6 +74,10 @@ src/
   invalidates them for every mutation, so hooks never call `useQueryClient` for that.
 - Import another feature only through its `index.ts`.
 - Mutation hooks live in `api/<domain>/hooks/`, feature logic hooks in `features/<f>/hooks/`, generic hooks in `src/hooks/`.
+- **AI chat:** `features/agent-chat` holds the chat both AI screens use (`ChatThread`, `useAgentChat`, streamed event
+  handling, the found-entries card) and the Ask AI page. Add with AI keeps its messages in the entries store and adds
+  the draft-to-form step; Ask AI keeps the open chat in the URL (`/chat?conversationId=<id>`) and loads its history. AI answers
+  render as Markdown (`components/common/MarkdownText`, no raw HTML).
 - `useEffect` only to sync with something outside React. Never for fetching, derived values or user actions.
 - Money in the browser: amounts arrive as strings; never do arithmetic on JS numbers.
 - **Errors:** every request goes through `api/http/requestJson`, so every failure is an `ApiError` (status 0 when the
@@ -142,26 +146,33 @@ Mastra agent behind the gateway at `/agent`. Same layout and shared middleware a
 
 ```
 src/
-  routes/         createConversationsRouter.ts (list, start, get, POST :id/messages streams the reply), health
+  routes/         createConversationsRouter.ts (list, start, GET :id/messages history, POST :id/messages streams the
+                  reply), health
   agent/
     setup/        createAgentRuntime (builds the agent: model, memory, all tools), buildInstructions, createAgentMemory
     reply/        runAgentReply (the loop and its limits), shouldStopAfterQuestion, prepareToolCallChoiceForLastStep
-    verify/       verifyAnswerFigures, findUnsupportedFigures: flags figures the evidence doesn't support
+    verify/       verifyAnswerFigures, findUnsupportedFigures: flags figures the evidence doesn't support; evidence is
+                  this reply's tool results plus the conversation's recent user messages and tool results
+                  (loadConversationEvidence), never the agent's own earlier answers
     tools/        askUserTool, createMcpToolLoader (accounting-mcp, forwards token + correlation id)
-  conversations/  conversationsService: start a conversation, check it belongs to the caller, title it
-  mappers/        mapMastraChunkToStreamEvents (Mastra stream → our AgentStreamEvents), mapConversation, readDraftEntry
+  conversations/  conversationsService: start, list, history, check it belongs to the caller, title it
+  mappers/        mapMastraChunkToStreamEvents (Mastra stream → our AgentStreamEvents), mapChatMessages (stored
+                  history → ChatMessage), mapConversation, readDraftEntry, readTransactionsResult
   llm/            createChatModel: the model is chosen only here
   errors/         handleReplyError: logs a failed reply once and returns the error event (classifyReplyError)
   http/  config/  app/
 ```
 
-- **One reply:** `POST /agent/conversations/:id/messages` streams SSE events `text`, `tool`, `question`, `draft`,
+- **Two conversation types:** `entry` (Add with AI: drafts entries) and `chat` (Ask AI: answers from the records, read-only tools, no
+  draft tool). The route puts the type on the request context; the prompt and tools follow it.
+- **One reply:** `POST /agent/conversations/:id/messages` streams SSE events `text`, `tool`, `question`, `draft`, `result`,
   then `done` (`answered` | `asked` | `limit`) or `error`. Checks (auth, ownership, validation) run before the stream
   opens and answer normally; after that, failures are an `error` event with a clear message and the correlation id.
 - **Loop limits:** `AGENT_MAX_STEPS` model calls per reply (always set with the `ask_user` stop rule; `stopWhen` alone
   drops the step limit), `AGENT_MAX_OUTPUT_TOKENS`, `AGENT_TIMEOUT_MS`; a closed connection stops the reply.
 - **Tools:** accounting-mcp's (read + draft) and `ask_user`, which ends the turn. A failing tool becomes a result the
-  model explains. The agent never posts.
+  model explains. The agent never posts. Data a tool returns that the UI shows (a saved draft, the entries a search
+  found) is sent as its own event, so those numbers come from the API, not from the model's text.
 - **Model:** `ANTHROPIC_API_KEY` is required: the service won't start without it. Locally it comes from the repo-root
   `.env` (git-ignored), in CI from the `ANTHROPIC_API_KEY` repository secret.
 - **Tests:** unit tests run the loop's machinery (limits, stop rules, failures, ownership) with a scripted model
@@ -280,7 +291,7 @@ code or commits.
 - **UI (web):** screens are tested like a user uses them (React Testing Library), with `fetch` stubbed by
   `tests/helpers/mockFetch.ts` and providers from `tests/helpers/renderWithProviders.tsx`; no backend needed.
 - **E2E (browser only):** Playwright drives the real stack. Tests create entries with unique descriptions and never depend on counts or
-  on what is on page 1, because the demo books grow.
+  on what is on page 1, because the demo data grows.
 - `tests/` mirrors `src/`; integration tests go under `tests/integration/<feature>/` with their own `helpers/`.
 - **Unit:** pure rules (balancing, normal balances, report totals, formatting). Mock dependencies; agent tests use a
   fake Claude client.

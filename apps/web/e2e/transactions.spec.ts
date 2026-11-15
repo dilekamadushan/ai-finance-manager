@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-// The demo books grow as tests and people add entries, so assertions never depend on counts or page 1.
-test("lists the demo books and narrows them by search and status", async ({ page }) => {
+// The demo data grows as tests and people add entries, so assertions never depend on counts or page 1.
+test("lists the demo entries and narrows them by search and status", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Transactions" }).first().click();
 

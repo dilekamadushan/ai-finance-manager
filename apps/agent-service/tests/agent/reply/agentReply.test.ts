@@ -158,10 +158,40 @@ describe("limits and failures", () => {
     const warning = events.filter((event) => event.type === "text").at(-1);
 
     expect(warning).toMatchObject({
-      delta: expect.stringContaining("couldn't match these figures to your records: 999"),
+      delta: expect.stringContaining("I couldn't find them in your records: 999"),
     });
 
     expect(JSON.stringify(warning)).not.toContain("1060");
+  });
+
+  it("counts what earlier turns looked up: accounts found before a question back the next answer", async () => {
+    const { service } = await startStack({
+      steps: [
+        { tool: "list_accounts", input: {} },
+        { text: "Which date was it paid?" },
+        { text: "Drafted it to 5010 Office rent from 1930 Business account." },
+      ],
+    });
+    const conversation = await startConversation(service.url);
+
+    await sendMessage({ baseUrl: service.url, conversationId: conversation.id, text: "pay rent 200 SEK" });
+
+    const { events } = await sendMessage({ baseUrl: service.url, conversationId: conversation.id, text: "today" });
+
+    expect(JSON.stringify(events)).not.toContain("couldn't find");
+  });
+
+  it("still warns about a figure that only the agent's own earlier answer had", async () => {
+    const { service } = await startStack({
+      steps: [{ text: "Your rent is usually 7777 SEK." }, { text: "As I said, 7777 SEK." }],
+    });
+    const conversation = await startConversation(service.url);
+
+    await sendMessage({ baseUrl: service.url, conversationId: conversation.id, text: "what is my rent?" });
+
+    const { events } = await sendMessage({ baseUrl: service.url, conversationId: conversation.id, text: "sure?" });
+
+    expect(JSON.stringify(events)).toContain("I couldn't find them in your records: 7777");
   });
 
   it("lets the model see a failed tool and explain it, instead of failing the reply", async () => {

@@ -57,6 +57,6 @@ export const DEMO_USER_ID = "00000000-0000-4000-8000-000000000001";
 export const DEMO_AUTH_TOKEN =
   "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJpYXQiOjE3OTQ1MDAwMDB9.0RfmvWF1RjrCbdGMPg8Lqm9MlPG7dE00igxWC8qe7bA";
 
-export const CONVERSATION_KINDS = ["entry", "chat"] as const;
+export const CONVERSATION_TYPES = ["entry", "chat"] as const;
 
 export const AGENT_MESSAGE_MAX_LENGTH = 2000;
