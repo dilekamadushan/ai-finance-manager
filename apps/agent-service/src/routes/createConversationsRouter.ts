@@ -11,7 +11,7 @@ import {
   findConversation,
   setTitleFromFirstMessage,
 } from "../conversations/conversationsService.ts";
-import { openEventStream, sendEvent } from "../http/openEventStream.ts";
+import { openSseStream, sendSseEvent } from "../http/openSseStream.ts";
 import { handleReplyError } from "../errors/handleReplyError.ts";
 import { REQUEST_CONTEXT_KEYS } from "../agent/tools/constants.ts";
 import type { ConversationsDependencies } from "./types.ts";
@@ -47,16 +47,16 @@ export const createConversationsRouter = ({ agentRuntime, limits, logger }: Conv
     const { text } = parseRequest(sendMessageRequestSchema, request.body);
 
     const userId = getCurrentUserId(request);
-    const thread = await findConversation({ memory, userId, conversationId });
-    const clientGone = new AbortController();
+    const conversationThread = await findConversation({ memory, userId, conversationId });
+    const clientDisconnected = new AbortController();
 
     // The user closed the page
     response.on("close", () => {
-      if (!response.writableFinished) clientGone.abort();
+      if (!response.writableFinished) clientDisconnected.abort();
     });
 
-    await setTitleFromFirstMessage({ memory, thread, text });
-    openEventStream(response);
+    await setTitleFromFirstMessage({ memory, thread: conversationThread, text });
+    openSseStream(response);
 
     try {
       const agentReplyEnd = await runAgentReply({
@@ -66,14 +66,14 @@ export const createConversationsRouter = ({ agentRuntime, limits, logger }: Conv
           userId,
           text,
           requestContext: buildRequestContext(request),
-          abortSignal: AbortSignal.any([clientGone.signal, AbortSignal.timeout(limits.timeoutMs)]),
+          abortSignal: AbortSignal.any([clientDisconnected.signal, AbortSignal.timeout(limits.timeoutMs)]),
         },
-        emit: (event) => sendEvent(response, event),
+        emit: (event) => sendSseEvent(response, event),
       });
 
-      sendEvent(response, { type: "done", end: agentReplyEnd });
+      sendSseEvent(response, { type: "done", end: agentReplyEnd });
     } catch (error) {
-      sendEvent(response, handleReplyError(error, { logger, conversationId }));
+      sendSseEvent(response, handleReplyError(error, { logger, conversationId }));
     }
 
     response.end();

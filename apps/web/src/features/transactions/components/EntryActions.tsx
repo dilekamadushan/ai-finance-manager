@@ -1,23 +1,23 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { usePostEntry } from "@/api/entries/hooks/usePostEntry.ts";
-import { useReverseEntry } from "@/api/entries/hooks/useReverseEntry.ts";
+import { usePostEntryMutation } from "@/api/entries/hooks/usePostEntryMutation.ts";
+import { useReverseEntryMutation } from "@/api/entries/hooks/useReverseEntryMutation.ts";
 import { getErrorMessage } from "@/api/http/getErrorMessage.ts";
 import { Button } from "@/components/ui/Button.tsx";
 import type { EntryActionsProps } from "../types.ts";
 
 export const EntryActions = ({ entry, onSelect }: EntryActionsProps) => {
   const [confirmingReverse, setConfirmingReverse] = useState(false);
-  const postEntry = usePostEntry();
-  const reverseEntry = useReverseEntry();
+  const postEntryMutation = usePostEntryMutation();
+  const reverseEntryMutation = useReverseEntryMutation();
 
   if (entry.status === "draft") {
     return (
       <Button
         className="self-start"
-        disabled={postEntry.isPending}
+        disabled={postEntryMutation.isPending}
         onClick={() =>
-          postEntry.mutate(
+          postEntryMutation.mutate(
             { entryId: entry.id, idempotencyKey: crypto.randomUUID() },
             {
               onSuccess: (posted) => toast.success(`Posted ${posted.number}`),
@@ -26,7 +26,7 @@ export const EntryActions = ({ entry, onSelect }: EntryActionsProps) => {
           )
         }
       >
-        {postEntry.isPending ? "Posting…" : "Post entry"}
+        {postEntryMutation.isPending ? "Posting…" : "Post entry"}
       </Button>
     );
   }
@@ -47,9 +47,9 @@ export const EntryActions = ({ entry, onSelect }: EntryActionsProps) => {
       <Button
         variant="secondary"
         size="sm"
-        disabled={reverseEntry.isPending}
+        disabled={reverseEntryMutation.isPending}
         onClick={() =>
-          reverseEntry.mutate(
+          reverseEntryMutation.mutate(
             { entryId: entry.id, idempotencyKey: crypto.randomUUID() },
             {
               onSuccess: (reversal) => {
@@ -62,9 +62,14 @@ export const EntryActions = ({ entry, onSelect }: EntryActionsProps) => {
           )
         }
       >
-        {reverseEntry.isPending ? "Reversing…" : "Reverse"}
+        {reverseEntryMutation.isPending ? "Reversing…" : "Reverse"}
       </Button>
-      <Button variant="ghost" size="sm" disabled={reverseEntry.isPending} onClick={() => setConfirmingReverse(false)}>
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={reverseEntryMutation.isPending}
+        onClick={() => setConfirmingReverse(false)}
+      >
         Cancel
       </Button>
     </div>

@@ -11,3 +11,5 @@ export type SkeletonLayoutProps = { label: string; rows: readonly (readonly stri
 
 /** `fallback` shows until the delay has passed, e.g. the previous page's rows while the next one loads. */
 export type DelayedContentProps = { children: ReactNode; delayMs?: number; fallback?: ReactNode };
+
+export type FormFieldProps = { label: ReactNode; error?: string; children: ReactNode };

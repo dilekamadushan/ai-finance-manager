@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useSearchParams } from "react-router";
 import { FILTER_KEYS } from "../constants.ts";
-import { parseListParams } from "../parseListParams.ts";
+import { parseListParams } from "../utils/parseListParams.ts";
 import type { FilterKey } from "../types.ts";
 
 /** Filters and the selected entry live in the URL so they survive a refresh and can be shared. */

@@ -59,7 +59,8 @@ src/
   app/          providers, router, React Query client (retry policy)
   pages/        thin route files, no logic
   api/<domain>/ mirrors the backend: requests/ (fetch only), <domain>Queries.ts (queryOptions), hooks/ (mutations)
-  features/<f>/ components/, hooks/, store/, types.ts, constants.ts, index.ts
+  features/<f>/ components/ (grouped by screen section, e.g. form/, ai/), hooks/, store/, utils/ (the feature's
+                plain helpers), types.ts, constants.ts, index.ts
   components/   ui/ (shadcn), layout/, common/
   hooks/        generic hooks
   store/        the few global Zustand stores (theme); feature stores stay in features/<f>/store/
@@ -67,7 +68,8 @@ src/
 ```
 
 - Components never call `fetch`. Reads: `useQuery(entryQueries.list(params))`, with key and fetcher defined together in
-  `api/<domain>/<domain>Queries.ts` (TanStack `queryOptions`). Writes: mutation hooks in `api/<domain>/hooks/`.
+  `api/<domain>/<domain>Queries.ts` (TanStack `queryOptions`). Writes: mutation hooks in `api/<domain>/hooks/`, named
+  `use<Action>Mutation` (`usePostEntryMutation`, `useStreamAgentReplyMutation`).
 - A mutation lists the queries it makes stale in `meta: { invalidates: entryQueries.all() }`; `app/queryClient.ts`
   invalidates them for every mutation, so hooks never call `useQueryClient` for that.
 - Import another feature only through its `index.ts`.

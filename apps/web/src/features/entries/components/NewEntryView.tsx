@@ -7,11 +7,11 @@ import { PageHeader } from "@/components/common/PageHeader.tsx";
 import { DelayedContent } from "@/components/common/DelayedContent.tsx";
 import { SkeletonLayout } from "@/components/common/SkeletonLayout.tsx";
 import { FORM_SKELETON_ROWS } from "../constants.ts";
-import { createEmptyEntryValues } from "../createEmptyEntryValues.ts";
+import { createEmptyEntryValues } from "../utils/createEmptyEntryValues.ts";
 import { useEntryDraftStore } from "../store/useEntryDraftStore.ts";
 import type { EntryMode } from "../types.ts";
-import { AiEntryPanel } from "./AiEntryPanel.tsx";
-import { EntryForm } from "./EntryForm.tsx";
+import { AiEntryPanel } from "./ai/AiEntryPanel.tsx";
+import { EntryForm } from "./form/EntryForm.tsx";
 import { EntryModeSwitch } from "./EntryModeSwitch.tsx";
 
 export const NewEntryView = () => {
@@ -20,9 +20,8 @@ export const NewEntryView = () => {
 
   const { data: accounts, isPending, isError, error, refetch } = useQuery(accountQueries.list());
 
-  const draft = useEntryDraftStore((state) => state.draft);
-  const reasoning = useEntryDraftStore((state) => state.reasoning);
-  const version = useEntryDraftStore((state) => state.version);
+  const draftFormValues = useEntryDraftStore((state) => state.draftFormValues);
+  const formResetKey = useEntryDraftStore((state) => state.formResetKey);
 
   return (
     <>
@@ -38,14 +37,6 @@ export const NewEntryView = () => {
           </div>
         ) : null}
         <div className="flex min-w-0 flex-[2_1_520px] flex-col gap-4">
-          {reasoning && draft ? (
-            <p className="rounded-lg border border-dashed border-border-strong p-4 text-sm">
-              <span className="block text-xs font-semibold tracking-wide text-text-muted uppercase">
-                Why these accounts
-              </span>
-              {reasoning}
-            </p>
-          ) : null}
           {isPending ? (
             <DelayedContent>
               <SkeletonLayout
@@ -64,10 +55,10 @@ export const NewEntryView = () => {
           ) : null}
           {accounts ? (
             <EntryForm
-              key={version}
-              initialValues={draft ?? createEmptyEntryValues()}
+              key={formResetKey}
+              initialValues={draftFormValues ?? createEmptyEntryValues()}
               accounts={accounts}
-              suggestedByAi={draft !== null}
+              suggestedByAi={draftFormValues !== null}
             />
           ) : null}
         </div>
