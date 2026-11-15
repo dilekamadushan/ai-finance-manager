@@ -206,7 +206,7 @@ Other features are imported only through their `index.ts`.
 ### Where hooks live
 
 - Built-in hooks (`useState`, `useEffect`, `useMemo`) are used inside components and custom hooks; no folder.
-- Reads use `useQuery(accountQueries.list())` with options from `api/<domain>/<domain>Queries.ts`; mutation hooks (`usePostEntry`) → `api/<domain>/hooks/`.
+- Reads use `useQuery(accountQueries.list())` with options from `api/<domain>/<domain>Queries.ts`; mutation hooks (`usePostEntryMutation`) → `api/<domain>/hooks/`.
 - Feature UI logic (`useEntryBalance`, `useChatStream`) → `features/<feature>/hooks/`.
 - Generic hooks (`useDebounce`, `useUrlFilters`) → `src/hooks/`.
 - `useEffect` only to sync with something outside React (stream connection, timers, focus, document title). Not for fetching, not for derived values (calculate during render), not for reacting to user actions (use the event handler).

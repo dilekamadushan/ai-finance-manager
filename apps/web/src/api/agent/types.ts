@@ -1,11 +1,10 @@
-import type { JournalLine } from "@spiich/shared";
+import type { AgentStreamEvent } from "@spiich/shared";
 
-export type EntryDraft = {
-  date: string;
-  description: string;
-  lines: JournalLine[];
+export type AgentReplyOptions = {
+  conversationId: string;
+  text: string;
+  onAgentEvent: (event: AgentStreamEvent) => void;
+  abortSignal?: AbortSignal;
 };
 
-export type AgentEntryReply =
-  | { type: "question"; text: string; options: string[] }
-  | { type: "draft"; text: string; reasoning: string; draft: EntryDraft };
+export type ParsedEvents = { events: AgentStreamEvent[]; incompleteBlock: string };

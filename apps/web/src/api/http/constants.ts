@@ -13,3 +13,5 @@ export const MAX_QUERY_RETRIES = 1;
 export const FALLBACK_ERROR_MESSAGE = "Something went wrong. Try again.";
 
 export const IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
+
+export const ABORT_ERROR_NAME = "AbortError";

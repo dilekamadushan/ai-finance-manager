@@ -1,8 +1,8 @@
 import { Money } from "@/components/common/Money.tsx";
 import { StatusBadge } from "@/components/common/StatusBadge.tsx";
 import { mergeClassNames } from "@/lib/mergeClassNames.ts";
-import { formatEntryDate } from "../formatEntryDate.ts";
-import { summarizeLines } from "../summarizeLines.ts";
+import { formatEntryDate } from "../utils/formatEntryDate.ts";
+import { summarizeLines } from "../utils/summarizeLines.ts";
 import type { TransactionsTableProps } from "../types.ts";
 
 export const TransactionsTable = ({ items, accountsById, selectedId, onSelect }: TransactionsTableProps) => (
