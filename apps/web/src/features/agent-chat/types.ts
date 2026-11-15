@@ -32,6 +32,7 @@ export type AiChatMessageProps = {
 
 /** `onSubmitMessage` returns whether the message was sent, so the input clears only then. */
 export type AiMessageInputProps = {
+  initialText?: string;
   label: string;
   placeholder: string;
   isSending: boolean;
@@ -40,6 +41,7 @@ export type AiMessageInputProps = {
 
 export type ChatThreadProps = {
   messages: ChatMessage[];
+  initialInputText?: string;
   emptyHint: string;
   inputLabel: string;
   inputPlaceholder: string;
@@ -52,7 +54,9 @@ export type ChatThreadProps = {
 
 export type AiUnavailableNoticeProps = { action?: ReactNode };
 
-export type TransactionsResultProps = { result: AgentResult };
+export type TransactionsResultProps = { result: Extract<AgentResult, { kind: "transactions" }> };
+
+export type ReportResultProps = { result: Exclude<AgentResult, { kind: "transactions" }> };
 
 export type ConversationListProps = { selectedId: string | null; onSelect: (conversationId: string | null) => void };
 
@@ -61,6 +65,7 @@ export type OpenedChat = { key: string; conversationId: string | null };
 
 export type ChatConversationLoaderProps = {
   openedConversationId: string | null;
+  initialInputText?: string;
   onConversationStarted: (conversationId: string) => void;
 };
 

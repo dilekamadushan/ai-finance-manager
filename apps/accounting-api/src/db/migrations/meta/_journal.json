@@ -43,6 +43,13 @@
       "when": 1794553293429,
       "tag": "0005_seed_demo_books",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794749126569,
+      "tag": "0006_seed_demo_history",
+      "breakpoints": true
     }
   ]
 }

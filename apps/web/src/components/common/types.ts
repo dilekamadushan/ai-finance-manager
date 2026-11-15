@@ -15,3 +15,14 @@ export type DelayedContentProps = { children: ReactNode; delayMs?: number; fallb
 export type FormFieldProps = { label: ReactNode; error?: string; children: ReactNode };
 
 export type MarkdownTextProps = { text: string };
+
+/** `itemName` is what the list counts, e.g. "entries" or "lines". */
+export type PaginationProps = {
+  page: number;
+  pageSize: number;
+  total: number;
+  itemName?: string;
+  onPageChange: (page: number) => void;
+};
+
+export type BreadcrumbsProps = { crumbs: { label: string; to?: string }[] };

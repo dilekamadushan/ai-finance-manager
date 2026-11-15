@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import type { Account, JournalEntry, JournalEntryPage } from "@spiich/shared";
+import type { Account, AccountLedger, IncomeStatement, JournalEntry, JournalEntryPage } from "@spiich/shared";
+import Big from "big.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startAccountingApi } from "../../../accounting-api/tests/helpers/startAccountingApi.ts";
 import { readToolText } from "../helpers/readToolText.ts";
@@ -80,5 +81,22 @@ describe("accounting-mcp with the real accounting-api", () => {
 
     expect(result.isError).toBe(true);
     expect(readToolText(result)).toMatch(/reference /);
+  });
+
+  it("reports from the real API: an income statement that adds up and a bank ledger with a running balance", async () => {
+    const statement = await client.callTool({ name: "get_income_statement", arguments: { from: "2026-01-01" } });
+    const report = statement.structuredContent as IncomeStatement;
+
+    expect(statement.isError).toBeFalsy();
+    expect(Big(report.revenue.total).minus(report.expenses.total).eq(report.netIncome)).toBe(true);
+
+    const ledger = await client.callTool({
+      name: "get_account_ledger",
+      arguments: { accountId: findAccountId("1930"), pageSize: 100 },
+    });
+    const { lines, closingBalance } = ledger.structuredContent as AccountLedger;
+
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.at(-1)?.balance).toBe(closingBalance);
   });
 });

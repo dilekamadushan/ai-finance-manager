@@ -2,6 +2,7 @@ import { MarkdownText } from "@/components/common/MarkdownText.tsx";
 import { Button } from "@/components/ui/Button.tsx";
 import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import type { AiChatMessageProps } from "../types.ts";
+import { ReportResult } from "./ReportResult.tsx";
 import { TransactionsResult } from "./TransactionsResult.tsx";
 
 /** One chat bubble: the AI's Markdown answer, the entries it found, and answer buttons for an open question. */
@@ -19,9 +20,13 @@ export const AiChatMessage = ({ message, showOptions, onChooseOption }: AiChatMe
     ) : (
       <MarkdownText text={message.text} />
     )}
-    {message.results.map((result, index) => (
-      <TransactionsResult key={index} result={result} />
-    ))}
+    {message.results.map((result, index) =>
+      result.kind === "transactions" ? (
+        <TransactionsResult key={index} result={result} />
+      ) : (
+        <ReportResult key={index} result={result} />
+      )
+    )}
     {showOptions && message.question ? (
       <div className="flex flex-wrap gap-2">
         {message.question.options.map((option) => (

@@ -1,8 +1,15 @@
-import { runInTransaction } from "../db/runInTransaction.ts";
-import { runDatabaseQuery } from "../db/runDatabaseQuery.ts";
-import { createNotFoundError } from "@spiich/errors";
 import type { JournalEntryPage } from "@spiich/shared";
+import { runDatabaseQuery } from "../db/runDatabaseQuery.ts";
+import { runInTransaction } from "../db/runInTransaction.ts";
 import type { DatabaseExecutor } from "../db/types.ts";
+import {
+  buildEntryListFilter,
+  buildEntryResponse,
+  buildEntryResponses,
+  buildNewLines,
+} from "../mappers/entryMapper.ts";
+import { findAccountsByIds } from "../repositories/accountsRepository.ts";
+import { findCurrencyByCode } from "../repositories/currenciesRepository.ts";
 import {
   findEntryHeader,
   insertEntry,
@@ -12,46 +19,68 @@ import {
   selectEntryLines,
 } from "../repositories/entriesRepository.ts";
 import type { EntryRef } from "../repositories/types.ts";
+import { findUserBaseCurrency } from "../repositories/usersRepository.ts";
 import {
-  buildEntryListFilter,
-  buildEntryResponse,
-  buildEntryResponses,
-  buildNewLines,
-} from "../mappers/entryMapper.ts";
-import { assertBalanced, assertLineAccounts, resolveEntryCurrency } from "../validators/entryValidator.ts";
-import type { CreateEntryOptions, GetEntryOptions, ListEntriesOptions, SaveNewEntryOptions } from "./types.ts";
+  assertBalanced,
+  assertEntryCurrency,
+  assertEntryFound,
+  assertLineAccounts,
+} from "../validators/entryValidator.ts";
+import type {
+  CreateEntryOptions,
+  EntryCurrencyRequest,
+  GetEntryOptions,
+  LineAccountsRequest,
+  ListEntriesOptions,
+  SaveNewEntryOptions,
+} from "./types.ts";
 
-export const loadEntry = async (databaseExecutor: DatabaseExecutor, ref: EntryRef) => {
-  const header = await findEntryHeader(databaseExecutor, ref);
+/** Reads the user's base currency and the entry's currency, then checks the rate between them. */
+export const loadEntryCurrency = async (
+  databaseExecutor: DatabaseExecutor,
+  { userId, currencyCode, exchangeRate }: EntryCurrencyRequest
+) => {
+  const baseCurrency = await findUserBaseCurrency(databaseExecutor, userId);
+  const entryCurrency = currencyCode ? await findCurrencyByCode(databaseExecutor, currencyCode) : baseCurrency;
 
-  if (!header) throw createNotFoundError("Journal entry not found");
+  return assertEntryCurrency({ base: baseCurrency, currency: entryCurrency, exchangeRate });
+};
 
-  return buildEntryResponse(header, await selectEntryLines(databaseExecutor, [header.id]));
+/** Reads the accounts the lines use, then checks each one can be used in this entry. */
+export const checkLineAccounts = async (
+  databaseExecutor: DatabaseExecutor,
+  { userId, lines, entryCurrency }: LineAccountsRequest
+) => {
+  const accountIds = [...new Set(lines.map((line) => line.accountId))];
+  const lineAccounts = await findAccountsByIds(databaseExecutor, { userId, accountIds });
+
+  assertLineAccounts({ lines, accounts: lineAccounts, entryCurrency });
+};
+
+/** The entry as the API returns it, read inside the transaction that just wrote it. */
+export const loadEntry = async (databaseExecutor: DatabaseExecutor, entryRef: EntryRef) => {
+  const entryHeader = await findEntryHeader(databaseExecutor, entryRef);
+  const savedHeader = assertEntryFound(entryHeader);
+  const entryLines = await selectEntryLines(databaseExecutor, [savedHeader.id]);
+
+  return buildEntryResponse(savedHeader, entryLines);
 };
 
 export const saveNewEntry = async ({ databaseExecutor, userId, request, post }: SaveNewEntryOptions) => {
-  const { currency, base, exchangeRate } = await resolveEntryCurrency({
-    databaseExecutor,
+  const entryCurrency = await loadEntryCurrency(databaseExecutor, {
     userId,
     currencyCode: request.currency,
     exchangeRate: request.exchangeRate,
   });
 
-  await assertLineAccounts({
-    databaseExecutor,
-    userId,
-    lines: request.lines,
-    allowedCurrencyIds: [currency.id, base.id],
-  });
-
-  if (post) assertBalanced(request.lines);
+  await checkLineAccounts(databaseExecutor, { userId, lines: request.lines, entryCurrency });
 
   const entryId = await insertEntry(databaseExecutor, {
     userId,
     entryDate: request.date,
     description: request.description,
-    currencyId: currency.id,
-    exchangeRate,
+    currencyId: entryCurrency.currency.id,
+    exchangeRate: entryCurrency.exchangeRate,
     reversesId: null,
   });
 
@@ -62,28 +91,57 @@ export const saveNewEntry = async ({ databaseExecutor, userId, request, post }: 
   return loadEntry(databaseExecutor, { userId, entryId });
 };
 
+// The balance needs no database, so an unbalanced entry is refused before a transaction is opened.
 export const createPostedEntry = async ({ database, logger, userId, request }: CreateEntryOptions) => {
-  const entry = await runInTransaction({ database, logger }, (transaction) =>
+  assertBalanced(request.lines);
+
+  const postedEntry = await runInTransaction({ database, logger, operation: "createPostedEntry" }, (transaction) =>
     saveNewEntry({ databaseExecutor: transaction, userId, request, post: true })
   );
 
   logger.info(
-    { entryId: entry.id, number: entry.number, total: entry.total, currency: entry.currency },
+    { entryId: postedEntry.id, number: postedEntry.number, total: postedEntry.total, currency: postedEntry.currency },
     "entry posted"
   );
 
-  return entry;
+  return postedEntry;
 };
 
-export const getEntry = ({ database, logger, userId, entryId }: GetEntryOptions) =>
-  runDatabaseQuery({ database, logger }, (databaseExecutor) => loadEntry(databaseExecutor, { userId, entryId }));
+/** Another user's entry is not found either, so both answer 404. */
+export const getEntry = async ({ database, logger, userId, entryId }: GetEntryOptions) => {
+  const [entryHeader, entryLines] = await runDatabaseQuery(
+    { database, logger, operation: "getEntry" },
+    (databaseExecutor) =>
+      Promise.all([
+        findEntryHeader(databaseExecutor, { userId, entryId }),
+        selectEntryLines(databaseExecutor, [entryId]),
+      ])
+  );
+  const foundHeader = assertEntryFound(entryHeader);
 
-export const listEntries = ({ database, logger, userId, query }: ListEntriesOptions): Promise<JournalEntryPage> =>
-  runDatabaseQuery({ database, logger }, async (databaseExecutor) => {
-    const { rows, total } = await selectEntries(databaseExecutor, buildEntryListFilter(userId, query));
+  return buildEntryResponse(foundHeader, entryLines);
+};
 
-    const entryIds = rows.map((row) => row.id);
-    const lines = await selectEntryLines(databaseExecutor, entryIds);
+export const listEntries = async ({
+  database,
+  logger,
+  userId,
+  query,
+}: ListEntriesOptions): Promise<JournalEntryPage> => {
+  const entryListFilter = buildEntryListFilter(userId, query);
 
-    return { items: buildEntryResponses(rows, lines), total, page: query.page, pageSize: query.pageSize };
-  });
+  const { entryRows, entryLines, total } = await runDatabaseQuery(
+    { database, logger, operation: "listEntries" },
+    async (databaseExecutor) => {
+      const { rows: matchingEntries, total: matchingTotal } = await selectEntries(databaseExecutor, entryListFilter);
+      const matchingLines = await selectEntryLines(
+        databaseExecutor,
+        matchingEntries.map((matchingEntry) => matchingEntry.id)
+      );
+
+      return { entryRows: matchingEntries, entryLines: matchingLines, total: matchingTotal };
+    }
+  );
+
+  return { items: buildEntryResponses(entryRows, entryLines), total, page: query.page, pageSize: query.pageSize };
+};

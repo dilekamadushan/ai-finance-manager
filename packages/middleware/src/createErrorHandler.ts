@@ -2,6 +2,8 @@ import { HTTP_STATUS } from "@spiich/shared";
 import type { NextFunction, Request, Response } from "express";
 import { buildProblemDetails } from "@spiich/errors";
 import { DatabaseError, DomainError } from "@spiich/errors";
+import { PROBLEM_LOCALS_KEY } from "./constants.ts";
+import { readBodyParserError } from "./readBodyParserError.ts";
 import type { ErrorHandlerOptions } from "./types.ts";
 
 const INTERNAL_ERROR = new DomainError({
@@ -20,11 +22,14 @@ export const createErrorHandler =
       return;
     }
 
-    const known = error instanceof DomainError ? error : null;
+    const knownError = error instanceof DomainError ? error : readBodyParserError(error);
 
-    if (!known && !(error instanceof DatabaseError)) logger.error({ err: error }, "unhandled error");
+    if (!knownError && !(error instanceof DatabaseError)) logger.error({ err: error }, "unhandled error");
 
-    const problem = known ?? INTERNAL_ERROR;
+    const problem = knownError ?? INTERNAL_ERROR;
+
+    // Expected errors aren't logged here: keep the reason so the request's log line can show it.
+    if (knownError) response.locals[PROBLEM_LOCALS_KEY] = knownError.message;
 
     response.status(problem.status).json(buildProblemDetails(problem));
   };

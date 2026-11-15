@@ -5,6 +5,7 @@ import { AiMessageInput } from "./AiMessageInput.tsx";
 /** The messages, the agent's status line, errors and the input: the same chat for Add with AI and Ask AI. */
 export const ChatThread = ({
   messages,
+  initialInputText,
   emptyHint,
   inputLabel,
   inputPlaceholder,
@@ -41,6 +42,7 @@ export const ChatThread = ({
         ) : null}
       </div>
       <AiMessageInput
+        initialText={initialInputText}
         label={inputLabel}
         placeholder={inputPlaceholder}
         isSending={isSending}

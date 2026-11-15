@@ -6,3 +6,6 @@ export type EntryListParams = { search: string; status: EntryStatusFilter; page:
 export type SaveEntryOptions = { request: CreateEntryRequest; post: boolean; idempotencyKey: string };
 
 export type EntryActionOptions = { entryId: string; idempotencyKey: string };
+
+/** A draft's new content; it keeps its id and number. */
+export type UpdateDraftOptions = EntryActionOptions & { request: CreateEntryRequest };

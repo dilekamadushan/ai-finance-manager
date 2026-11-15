@@ -4,7 +4,8 @@ export type RequestLoggerOptions = { ignorePaths: readonly string[] };
 
 export type LoggedRequest = { method: string; url: string };
 
-export type LoggedResponse = { statusCode: number };
+/** The response as the request logger sees it; Express's `locals` carries a refused request's reason. */
+export type LoggedResponse = { statusCode: number; locals?: Record<string, unknown> };
 
 export type ErrorHandlerOptions = { logger: Logger };
 
@@ -41,6 +42,7 @@ export type AuthOptions = { defaultToken: string };
 
 declare module "express-serve-static-core" {
   interface Request {
-    userId?: string;
+    /** Set by the auth middleware, which runs before every route that reads it; /health doesn't use it. */
+    userId: string;
   }
 }

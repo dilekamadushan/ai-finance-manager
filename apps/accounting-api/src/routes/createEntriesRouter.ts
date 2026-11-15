@@ -1,9 +1,8 @@
 import { createEntryRequestSchema, listEntriesQuerySchema, reverseEntryRequestSchema } from "@spiich/shared";
 import { Router } from "express";
 import { HTTP_STATUS } from "@spiich/shared";
-import { getCurrentUserId, requireIdempotencyKey } from "@spiich/middleware";
-import { parseRequest } from "@spiich/errors";
-import { createDraftEntry, postEntry } from "../services/draftsService.ts";
+import { parseRequest, requireIdempotencyKey } from "@spiich/middleware";
+import { createDraftEntry, postEntry, updateDraftEntry } from "../services/draftsService.ts";
 import { createPostedEntry, getEntry, listEntries } from "../services/entriesService.ts";
 import { reverseEntry } from "../services/reversalsService.ts";
 import { entryParamsSchema } from "./entryParamsSchema.ts";
@@ -14,57 +13,65 @@ export const createEntriesRouter = ({ database, logger }: EntriesDependencies) =
   const entriesLogger = logger.child({ feature: "entries" });
 
   router.get("/", async (request, response) => {
-    const query = parseRequest(listEntriesQuerySchema, request.query);
+    const parsedEntriesQuery = parseRequest(listEntriesQuerySchema, request.query);
+    const userId = request.userId;
+    const entries = await listEntries({ database, logger: entriesLogger, userId, query: parsedEntriesQuery });
 
-    response.json(await listEntries({ database, logger: entriesLogger, userId: getCurrentUserId(request), query }));
+    response.json(entries);
   });
 
   router.get("/:entryId", async (request, response) => {
     const { entryId } = parseRequest(entryParamsSchema, request.params);
+    const userId = request.userId;
+    const entry = await getEntry({ database, logger: entriesLogger, userId, entryId });
 
-    response.json(await getEntry({ database, logger: entriesLogger, userId: getCurrentUserId(request), entryId }));
+    response.json(entry);
   });
 
   router.post("/", requireIdempotencyKey, async (request, response) => {
-    const body = parseRequest(createEntryRequestSchema, request.body);
-    const entry = await createPostedEntry({
-      database,
-      logger: entriesLogger,
-      userId: getCurrentUserId(request),
-      request: body,
-    });
+    const parsedEntryBody = parseRequest(createEntryRequestSchema, request.body);
+    const userId = request.userId;
+    const postedEntry = await createPostedEntry({ database, logger: entriesLogger, userId, request: parsedEntryBody });
 
-    response.status(HTTP_STATUS.created).json(entry);
+    response.status(HTTP_STATUS.created).json(postedEntry);
   });
 
   router.post("/drafts", requireIdempotencyKey, async (request, response) => {
-    const body = parseRequest(createEntryRequestSchema, request.body);
-    const draft = await createDraftEntry({
-      database,
-      logger: entriesLogger,
-      userId: getCurrentUserId(request),
-      request: body,
-    });
+    const parsedDraftBody = parseRequest(createEntryRequestSchema, request.body);
+    const userId = request.userId;
+    const draft = await createDraftEntry({ database, logger: entriesLogger, userId, request: parsedDraftBody });
 
     response.status(HTTP_STATUS.created).json(draft);
   });
 
+  router.put("/:entryId", requireIdempotencyKey, async (request, response) => {
+    const { entryId } = parseRequest(entryParamsSchema, request.params);
+    const parsedDraftBody = parseRequest(createEntryRequestSchema, request.body);
+    const userId = request.userId;
+    const updatedDraft = await updateDraftEntry({
+      database,
+      logger: entriesLogger,
+      userId,
+      entryId,
+      request: parsedDraftBody,
+    });
+
+    response.json(updatedDraft);
+  });
+
   router.post("/:entryId/post", requireIdempotencyKey, async (request, response) => {
     const { entryId } = parseRequest(entryParamsSchema, request.params);
+    const userId = request.userId;
+    const postedEntry = await postEntry({ database, logger: entriesLogger, userId, entryId });
 
-    response.json(await postEntry({ database, logger: entriesLogger, userId: getCurrentUserId(request), entryId }));
+    response.json(postedEntry);
   });
 
   router.post("/:entryId/reverse", requireIdempotencyKey, async (request, response) => {
     const { entryId } = parseRequest(entryParamsSchema, request.params);
     const { date } = parseRequest(reverseEntryRequestSchema, request.body ?? {});
-    const reversal = await reverseEntry({
-      database,
-      logger: entriesLogger,
-      userId: getCurrentUserId(request),
-      entryId,
-      date,
-    });
+    const userId = request.userId;
+    const reversal = await reverseEntry({ database, logger: entriesLogger, userId, entryId, date });
 
     response.status(HTTP_STATUS.created).json(reversal);
   });

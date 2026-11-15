@@ -62,9 +62,11 @@ export type ExchangeRateFieldProps = { form: EntryFormBindings; debits: string }
 
 export type EntryFormHeadingProps = { suggestedByAi: boolean };
 
+/** `savedDraftNumber` is set while the AI's draft is unchanged: it is already saved, so there is nothing to save. */
 export type EntryFormActionsProps = {
   isSaving: boolean;
   canPost: boolean;
+  savedDraftNumber: string | null;
   onSaveDraft: (event: MouseEvent<HTMLButtonElement>) => void;
 };
 

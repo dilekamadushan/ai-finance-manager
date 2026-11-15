@@ -3,6 +3,7 @@ import {
   buildEntryListFilter,
   buildEntryResponse,
   buildNewLines,
+  buildReversalEntry,
   buildReversalLines,
 } from "../../src/mappers/entryMapper.ts";
 import type { EntryHeader, EntryLineRow } from "../../src/repositories/types.ts";
@@ -70,6 +71,21 @@ describe("buildEntryListFilter", () => {
       search: "rent",
       limit: 10,
       offset: 20,
+    });
+  });
+});
+
+describe("buildReversalEntry", () => {
+  it("reverses into the same currency and rate, on the given date, pointing back at the original", () => {
+    expect(
+      buildReversalEntry({ userId: "user-1", original: header, currencyId: "currency-sek", entryDate: "2026-11-20" })
+    ).toEqual({
+      userId: "user-1",
+      entryDate: "2026-11-20",
+      description: "Reversal of JE-1016",
+      currencyId: "currency-sek",
+      exchangeRate: header.exchangeRate,
+      reversesId: header.id,
     });
   });
 });

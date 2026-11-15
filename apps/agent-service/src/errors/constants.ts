@@ -19,6 +19,7 @@ export const REPLY_FAILURE_MESSAGES = {
   overloaded: "The AI service is busy right now. Try again in a minute, or fill in the form yourself.",
   context_exceeded: "This conversation has become too long for the AI. Start a new one.",
   timeout: "The AI took too long to answer. Try again, or fill in the form yourself.",
+  tools_unavailable: "I can't reach your records right now. Try again in a moment, or fill in the form yourself.",
   aborted: "The reply was stopped.",
   unknown: "The AI couldn't answer right now. Try again, or fill in the form yourself.",
 } as const;

@@ -4,8 +4,14 @@ import { Button } from "@/components/ui/Button.tsx";
 import { fieldClassName } from "@/components/ui/fieldClassName.ts";
 import type { AiMessageInputProps } from "../types.ts";
 
-export const AiMessageInput = ({ label, placeholder, isSending, onSubmitMessage }: AiMessageInputProps) => {
-  const [inputText, setInputText] = useState("");
+export const AiMessageInput = ({
+  initialText = "",
+  label,
+  placeholder,
+  isSending,
+  onSubmitMessage,
+}: AiMessageInputProps) => {
+  const [inputText, setInputText] = useState(initialText);
 
   return (
     <form

@@ -5,8 +5,6 @@ export type FilterKey = "search" | "status" | "page" | "selected";
 
 export type AccountsById = Map<string, Account>;
 
-export type PaginationProps = { page: number; pageSize: number; total: number; onPageChange: (page: number) => void };
-
 export type TransactionDetailPanelProps = {
   entryId: string;
   accountsById: AccountsById;

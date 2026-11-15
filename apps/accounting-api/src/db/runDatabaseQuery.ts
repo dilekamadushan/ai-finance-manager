@@ -1,13 +1,13 @@
 import type { Database, DatabaseContext } from "./types.ts";
-import { handlePgError } from "../errors/handlePgError.ts";
+import { handleDbError } from "../errors/handleDbError.ts";
 
 export const runDatabaseQuery = async <T>(
-  { database, logger }: DatabaseContext,
+  { database, logger, operation }: DatabaseContext,
   work: (database: Database) => Promise<T>
 ) => {
   try {
     return await work(database);
   } catch (error) {
-    return handlePgError(error, logger);
+    return handleDbError(error, { logger, operation });
   }
 };

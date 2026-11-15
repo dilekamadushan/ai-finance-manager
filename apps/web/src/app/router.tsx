@@ -3,6 +3,11 @@ import { AppShell } from "@/components/layout/AppShell.tsx";
 import { ComingSoonPage } from "@/pages/ComingSoonPage.tsx";
 import { NewEntryPage } from "@/pages/NewEntryPage.tsx";
 import { ChatPage } from "@/pages/ChatPage.tsx";
+import { AccountLedgerPage } from "@/pages/AccountLedgerPage.tsx";
+import { BalanceSheetPage } from "@/pages/BalanceSheetPage.tsx";
+import { IncomeStatementPage } from "@/pages/IncomeStatementPage.tsx";
+import { ReportsPage } from "@/pages/ReportsPage.tsx";
+import { TrialBalancePage } from "@/pages/TrialBalancePage.tsx";
 import { NotFoundPage } from "@/pages/NotFoundPage.tsx";
 import { RouteErrorPage } from "@/pages/RouteErrorPage.tsx";
 import { TransactionsPage } from "@/pages/TransactionsPage.tsx";
@@ -16,7 +21,12 @@ export const router = createBrowserRouter([
       { index: true, element: <ComingSoonPage title="Dashboard" /> },
       { path: "transactions", element: <TransactionsPage /> },
       { path: "entries/new", element: <NewEntryPage /> },
-      { path: "reports", element: <ComingSoonPage title="Reports" /> },
+      { path: "reports", element: <ReportsPage /> },
+      { path: "reports/trial-balance", element: <TrialBalancePage /> },
+      { path: "reports/income-statement", element: <IncomeStatementPage /> },
+      { path: "reports/balance-sheet", element: <BalanceSheetPage /> },
+      { path: "reports/ledger", element: <AccountLedgerPage /> },
+      { path: "reports/ledger/:accountId", element: <AccountLedgerPage /> },
       { path: "chat", element: <ChatPage /> },
       { path: "accounts", element: <ComingSoonPage title="Accounts" /> },
       { path: "recurring", element: <ComingSoonPage title="Recurring" /> },

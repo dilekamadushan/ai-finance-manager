@@ -1,9 +1,15 @@
+import type { Logger } from "@spiich/logger";
 import { DEMO_AUTH_TOKEN } from "@spiich/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { sendMessage, startConversation } from "../../helpers/agentClient.ts";
 import { createScriptedModel } from "../../helpers/createScriptedModel.ts";
 import { startAgentService } from "../../helpers/startAgentService.ts";
+import { createCapturingLogger } from "../../helpers/createCapturingLogger.ts";
+import { findClosedPortUrl } from "../../helpers/findClosedPortUrl.ts";
 import { startFakeAccountingMcp } from "../../helpers/startFakeAccountingMcp.ts";
+
+const ERROR_LEVEL = 50;
+const WARN_LEVEL = 40;
 
 const RENT_DRAFT = {
   date: "2026-11-13",
@@ -21,10 +27,16 @@ const startStack = async (options: {
   steps: Parameters<typeof createScriptedModel>[0];
   failDraft?: boolean;
   maxSteps?: number;
+  logger?: Logger;
 }) => {
   const mcp = await startFakeAccountingMcp({ failDraft: options.failDraft });
   const model = createScriptedModel(options.steps);
-  const service = await startAgentService({ mcpUrl: mcp.url, model, maxSteps: options.maxSteps });
+  const service = await startAgentService({
+    mcpUrl: mcp.url,
+    model,
+    maxSteps: options.maxSteps,
+    logger: options.logger,
+  });
 
   closers.push(service.close, mcp.close);
 
@@ -231,5 +243,87 @@ describe("limits and failures", () => {
       message: expect.stringContaining("too many requests"),
       correlationId: "agent-int-0002",
     });
+  });
+
+  it("tells the user their records can't be reached when accounting-mcp is down, and logs it once as an error", async () => {
+    const { logger, lines } = createCapturingLogger();
+    const mcpUrl = await findClosedPortUrl();
+    const service = await startAgentService({ mcpUrl, model: createScriptedModel([{ text: "unused" }]), logger });
+
+    closers.push(service.close);
+
+    const conversation = await startConversation(service.url);
+    const { events } = await sendMessage({ baseUrl: service.url, conversationId: conversation.id, text: "pay rent" });
+    const errorLines = lines.filter((line) => line.level === ERROR_LEVEL);
+
+    expect(events.at(-1)).toMatchObject({
+      type: "error",
+      message: expect.stringContaining("can't reach your records"),
+    });
+
+    expect(errorLines).toEqual([
+      expect.objectContaining({
+        failure: "tools_unavailable",
+        msg: "agent reply failed",
+        conversationId: conversation.id,
+      }),
+    ]);
+  });
+});
+
+describe("a failed tool call", () => {
+  it("gives the model the reason, marks the call failed, logs one warning, and still answers", async () => {
+    const { logger, lines } = createCapturingLogger();
+    const { model, service } = await startStack({
+      logger,
+      steps: [
+        { tool: "calculate", input: { operation: "percentChange", values: ["0", "100"] } },
+        { text: "There was no revenue last quarter, so there is no % change." },
+      ],
+    });
+    const conversation = await startConversation(service.url, {}, "chat");
+    const { events } = await sendMessage({
+      baseUrl: service.url,
+      conversationId: conversation.id,
+      text: "How did revenue change?",
+    });
+    const lastPrompt = JSON.stringify(model.doStreamCalls.at(-1)?.prompt);
+
+    expect(lastPrompt).toContain("A percentage change from zero has no value");
+    expect(events).toContainEqual({ type: "tool", name: "calculate", status: "failed" });
+    expect(events.at(-1)).toEqual({ type: "done", end: "answered" });
+
+    expect(lines.filter((line) => line.level === WARN_LEVEL)).toEqual([
+      expect.objectContaining({
+        msg: "tool call failed",
+        toolName: "calculate",
+        reason: expect.stringContaining("from zero"),
+        conversationId: conversation.id,
+      }),
+    ]);
+  });
+
+  it("treats input the tool's schema rejected as failed too, and logs the reason without the input", async () => {
+    const { logger, lines } = createCapturingLogger();
+    const { service } = await startStack({
+      logger,
+      steps: [
+        { tool: "calculate", input: { operation: "add", values: ["12,000", "1"] } },
+        { tool: "calculate", input: { operation: "add", values: ["12000", "1"] } },
+        { text: "That makes 12,001." },
+      ],
+    });
+    const conversation = await startConversation(service.url, {}, "chat");
+    const { events } = await sendMessage({ baseUrl: service.url, conversationId: conversation.id, text: "12000 + 1?" });
+    const warnLines = lines.filter((line) => line.level === WARN_LEVEL);
+
+    expect(events.filter((event) => event.type === "tool" && event.status !== "started")).toEqual([
+      { type: "tool", name: "calculate", status: "failed" },
+      { type: "tool", name: "calculate", status: "finished" },
+    ]);
+
+    expect(warnLines).toEqual([expect.objectContaining({ msg: "tool call failed", toolName: "calculate" })]);
+    expect(warnLines[0]?.reason).toContain("Plain numbers like 12000");
+    expect(warnLines[0]?.reason).not.toContain("Provided arguments");
   });
 });

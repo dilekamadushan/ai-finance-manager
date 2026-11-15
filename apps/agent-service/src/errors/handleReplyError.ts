@@ -1,11 +1,11 @@
 import type { AgentStreamEvent } from "@spiich/shared";
 import { getCorrelationId } from "@spiich/logger";
-import { classifyReplyError } from "./classifyReplyError.ts";
+import { parseTypeOfError } from "./parseTypeOfError.ts";
 import { REPLY_FAILURE_MESSAGES } from "./constants.ts";
 import type { ReplyErrorContext } from "./types.ts";
 
 export const handleReplyError = (error: unknown, { logger, conversationId }: ReplyErrorContext): AgentStreamEvent => {
-  const failure = classifyReplyError(error);
+  const failure = parseTypeOfError(error);
 
   if (failure === "aborted") logger.info({ conversationId }, "agent reply stopped: client went away");
   else logger.error({ err: error, conversationId, failure }, "agent reply failed");

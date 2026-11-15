@@ -16,7 +16,12 @@ const TOOLS = {
   listAccounts: "list_accounts",
   searchTransactions: "search_transactions",
   createDraftEntry: "create_draft_entry",
+  getIncomeStatement: "get_income_statement",
+  calculate: "calculate",
 } as const;
+
+/** Where a draft's account ids may come from: the chart of accounts, or an earlier entry found by a search. */
+const ACCOUNT_LOOKUP_TOOLS = [TOOLS.listAccounts, TOOLS.searchTransactions];
 
 let accountingApi: Awaited<ReturnType<typeof startAccountingApi>>;
 let accountingMcp: Awaited<ReturnType<typeof startAccountingMcp>>;
@@ -53,11 +58,16 @@ const requestDraft = async (text: string) => {
   return { draft: findDraft(reply.events), toolsUsed };
 };
 
-/** Every draft: accounts were looked up (ids are never invented) before the draft was saved. */
+/** Every draft: its accounts came from a tool (list_accounts, or an earlier entry search_transactions found) first. */
 const assertDraftToolOrder = (toolsUsed: string[]) => {
-  expect(toolsUsed).toContain(TOOLS.listAccounts);
-  expect(toolsUsed).toContain(TOOLS.createDraftEntry);
-  expect(toolsUsed.indexOf(TOOLS.listAccounts)).toBeLessThan(toolsUsed.indexOf(TOOLS.createDraftEntry));
+  const draftIndex = toolsUsed.indexOf(TOOLS.createDraftEntry);
+  const lookupIndexes = ACCOUNT_LOOKUP_TOOLS.map((toolName) => toolsUsed.indexOf(toolName)).filter(
+    (index) => index >= 0
+  );
+
+  expect(draftIndex).toBeGreaterThanOrEqual(0);
+  expect(lookupIndexes.length).toBeGreaterThan(0);
+  expect(Math.min(...lookupIndexes)).toBeLessThan(draftIndex);
 };
 
 const findLine = (entry: JournalEntry | undefined, side: "debit" | "credit") => {
@@ -150,7 +160,9 @@ describe("the agent with Claude on the demo data", () => {
       conversationId: conversation.id,
       text: "When did we last pay the office rent, and how much was it?",
     });
-    const found = events.flatMap((event) => (event.type === "result" ? event.result.entries : []));
+    const found = events.flatMap((event) =>
+      event.type === "result" && event.result.kind === "transactions" ? event.result.entries : []
+    );
 
     expect(findDraft(events)).toBeUndefined();
     expect(listToolsUsed(events), formatReplyEvents(events)).toContain(TOOLS.searchTransactions);
@@ -161,6 +173,41 @@ describe("the agent with Claude on the demo data", () => {
       formatReplyEvents(events)
     ).toBe(true);
 
+    expect(events.at(-1)).toMatchObject({ type: "done" });
+  });
+
+  it("answers a total from a report tool, shows the report, and needs no figures note", async () => {
+    const conversation = await startConversation(agent.url, {}, "chat");
+    const { events } = await sendMessage({
+      baseUrl: agent.url,
+      conversationId: conversation.id,
+      text: "How much did we spend on office rent this year?",
+    });
+    const text = events.flatMap((event) => (event.type === "text" ? [event.delta] : [])).join("");
+    const reportKinds = events.flatMap((event) => (event.type === "result" ? [event.result.kind] : []));
+
+    expect(reportKinds, formatReplyEvents(events)).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^(incomeStatement|accountLedger)$/)])
+    );
+
+    expect(listToolsUsed(events)).not.toContain(TOOLS.createDraftEntry);
+    expect(text, formatReplyEvents(events)).not.toContain("couldn't find");
+    expect(events.at(-1)).toMatchObject({ type: "done" });
+  });
+
+  it("compares two periods with calculate, so the change is backed by a tool and needs no figures note", async () => {
+    const conversation = await startConversation(agent.url, {}, "chat");
+    const { events } = await sendMessage({
+      baseUrl: agent.url,
+      conversationId: conversation.id,
+      text: "How does this quarter's revenue compare to last quarter, as an amount and a percentage?",
+    });
+    const text = events.flatMap((event) => (event.type === "text" ? [event.delta] : [])).join("");
+    const toolsUsed = listToolsUsed(events);
+
+    expect(toolsUsed, formatReplyEvents(events)).toContain(TOOLS.getIncomeStatement);
+    expect(toolsUsed, formatReplyEvents(events)).toContain(TOOLS.calculate);
+    expect(text, formatReplyEvents(events)).not.toContain("couldn't find");
     expect(events.at(-1)).toMatchObject({ type: "done" });
   });
 

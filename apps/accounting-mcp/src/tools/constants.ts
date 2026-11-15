@@ -3,7 +3,13 @@ export const TOOL_NAMES = {
   searchTransactions: "search_transactions",
   getTransaction: "get_transaction",
   createDraftEntry: "create_draft_entry",
+  getTrialBalance: "get_trial_balance",
+  getIncomeStatement: "get_income_statement",
+  getBalanceSheet: "get_balance_sheet",
+  getAccountLedger: "get_account_ledger",
 } as const;
+
+export const LEDGER_MAX_PAGE_SIZE = 100;
 
 export const SEARCH_MAX_PAGE_SIZE = 50;
 

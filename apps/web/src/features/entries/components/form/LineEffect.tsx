@@ -1,4 +1,4 @@
-import { DEBIT_NORMAL_ACCOUNT_TYPES } from "@spiich/shared";
+import { getNormalSide } from "@spiich/shared";
 import { formatMoney } from "@/lib/money/formatMoney.ts";
 import { isValidAmount } from "@/lib/money/isValidAmount.ts";
 import { normalizeAmount } from "@/lib/money/normalizeAmount.ts";
@@ -9,7 +9,7 @@ export const LineEffect = ({ account, debit, credit }: LineEffectProps) => {
 
   if (!account || !amount || !isValidAmount(amount)) return null;
 
-  const increases = DEBIT_NORMAL_ACCOUNT_TYPES.includes(account.type) === Boolean(debit);
+  const increases = (getNormalSide(account.type) === "debit") === Boolean(debit);
 
   return (
     <span className="text-xs text-text-muted">

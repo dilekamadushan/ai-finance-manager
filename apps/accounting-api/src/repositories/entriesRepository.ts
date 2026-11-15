@@ -3,6 +3,7 @@ import { currenciesTable, journalEntriesTable, journalLinesTable } from "../db/s
 import type { DatabaseExecutor } from "../db/types.ts";
 import type {
   EntryHeader,
+  EntryHeaderUpdate,
   EntryLineRow,
   EntryListFilter,
   EntryListRow,
@@ -55,6 +56,20 @@ export const insertEntry = async (databaseExecutor: DatabaseExecutor, entry: New
 
 export const insertLines = async (databaseExecutor: DatabaseExecutor, { entryId, lines }: NewLines) => {
   await databaseExecutor.insert(journalLinesTable).values(lines.map((line) => ({ ...line, entryId })));
+};
+
+export const updateEntryHeader = async (
+  databaseExecutor: DatabaseExecutor,
+  { entryId, entryDate, description, currencyId, exchangeRate }: EntryHeaderUpdate
+) => {
+  await databaseExecutor
+    .update(journalEntriesTable)
+    .set({ entryDate, description, currencyId, exchangeRate })
+    .where(eq(journalEntriesTable.id, entryId));
+};
+
+export const deleteEntryLines = async (databaseExecutor: DatabaseExecutor, entryId: string) => {
+  await databaseExecutor.delete(journalLinesTable).where(eq(journalLinesTable.entryId, entryId));
 };
 
 /** Locks the entry row until the transaction ends, so two requests can't post or reverse it at once. */

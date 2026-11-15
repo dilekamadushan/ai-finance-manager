@@ -1,6 +1,5 @@
 import { runInTransaction } from "../db/runInTransaction.ts";
-import { createConflictError, createNotFoundError, createUnprocessableError } from "@spiich/errors";
-import { ENTRY_NUMBER_PREFIX } from "@spiich/shared";
+import { buildReversalEntry, buildReversalLines, getTodayIsoDate } from "../mappers/entryMapper.ts";
 import { findCurrencyByCode } from "../repositories/currenciesRepository.ts";
 import {
   findEntryForUpdate,
@@ -10,41 +9,31 @@ import {
   markEntryPosted,
   selectEntryLines,
 } from "../repositories/entriesRepository.ts";
-import { buildReversalLines, getTodayIsoDate } from "../mappers/entryMapper.ts";
+import { assertCurrencyFound } from "../validators/accountValidator.ts";
+import { assertCanReverse } from "../validators/entryValidator.ts";
 import { loadEntry } from "./entriesService.ts";
 import type { ReverseEntryOptions } from "./types.ts";
 
+// The checks run inside the transaction, on the locked entry, so two requests can't reverse it at once.
 export const reverseEntry = async ({ database, logger, userId, entryId, date }: ReverseEntryOptions) => {
-  const reversal = await runInTransaction({ database, logger }, async (transaction) => {
-    const locked = await findEntryForUpdate(transaction, { userId, entryId });
+  const entryRef = { userId, entryId };
+  const reversalDate = date ?? getTodayIsoDate();
 
-    if (!locked) throw createNotFoundError("Journal entry not found");
+  const reversal = await runInTransaction({ database, logger, operation: "reverseEntry" }, async (transaction) => {
+    await findEntryForUpdate(transaction, entryRef);
 
-    if (locked.status !== "posted") {
-      throw createUnprocessableError("Only posted entries can be reversed; delete or edit the draft instead");
-    }
+    const entryHeader = await findEntryHeader(transaction, entryRef);
+    const original = assertCanReverse(entryHeader);
+    const originalCurrency = await findCurrencyByCode(transaction, original.currency);
+    const originalLines = await selectEntryLines(transaction, [entryId]);
+    const currency = assertCurrencyFound(originalCurrency);
 
-    const original = await findEntryHeader(transaction, { userId, entryId });
+    const reversalId = await insertEntry(
+      transaction,
+      buildReversalEntry({ userId, original, currencyId: currency.id, entryDate: reversalDate })
+    );
 
-    if (original!.reversedById) throw createConflictError("This entry has already been reversed");
-
-    const currency = await findCurrencyByCode(transaction, original!.currency);
-    const lines = await selectEntryLines(transaction, [entryId]);
-
-    const reversalId = await insertEntry(transaction, {
-      userId,
-      entryDate: date ?? getTodayIsoDate(),
-      description: `Reversal of ${ENTRY_NUMBER_PREFIX}${original!.number}`,
-      currencyId: currency!.id,
-      exchangeRate: original!.exchangeRate,
-      reversesId: entryId,
-    });
-
-    await insertLines(transaction, {
-      entryId: reversalId,
-      lines: buildReversalLines(lines),
-    });
-
+    await insertLines(transaction, { entryId: reversalId, lines: buildReversalLines(originalLines) });
     await markEntryPosted(transaction, reversalId);
 
     return loadEntry(transaction, { userId, entryId: reversalId });

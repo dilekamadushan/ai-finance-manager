@@ -45,6 +45,7 @@ export const HTTP_STATUS = {
   notFound: 404,
   conflict: 409,
   unprocessable: 422,
+  payloadTooLarge: 413,
   preconditionRequired: 428,
   tooManyRequests: 429,
   internalError: 500,

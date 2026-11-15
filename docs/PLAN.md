@@ -52,8 +52,8 @@ browser / Claude / ChatGPT
 
 ### MCP tools
 
-- Built (slice 1): `list_accounts`, `search_transactions`, `get_transaction` (read only), `create_draft_entry` (draft only).
-- Next: `suggest_accounts` (draft help, from posted history), then `get_trial_balance`, `get_income_statement`, `get_balance_sheet`, `get_account_history` once accounting-api has report endpoints.
+- Built: `list_accounts`, `search_transactions`, `get_transaction`, `get_trial_balance`, `get_income_statement`, `get_balance_sheet`, `get_account_ledger` (read only), `create_draft_entry` (draft only).
+- Next: `suggest_accounts` (draft help, from posted history).
 - Stateless Streamable HTTP on Express (official MCP TypeScript SDK); calls accounting-api only, forwarding the caller's token and correlation id.
 - Exposing `/mcp` publicly would need OAuth or an API key first (not needed for the assignment).
 
@@ -69,7 +69,7 @@ browser / Claude / ChatGPT
 - **Errors:** model failures are classified (rate limited, overloaded, context too long, timeout) into a clear message plus correlation id; a failing tool becomes a result the model explains. `ANTHROPIC_API_KEY` is required (the service won't start without it; CI uses a repository secret).
 - **Replies stream over SSE** (one POST per message, events: `text`, `tool`, `question`, `draft`, `result`, `error`, `done`); no WebSockets.
 - **Chat (Ask AI) is read-only:** a `chat` conversation gets its own prompt and no `create_draft_entry`; recording something is done in New entry. Ask AI lists only `chat` conversations; `entry` ones stay stored for history and learning.
-- **Results come from the API:** entries a search found are sent as a `result` event and shown as a card linking to each entry, so the numbers on screen are the API's. Answers render as Markdown. The chat doesn't add amounts up itself until reports exist.
+- **Results come from the API:** entries a search found and reports are sent as a `result` event and shown under the answer (a card linking to each entry, or the Reports page's own table with "Open in Reports"), so the numbers on screen are the API's. Answers render as Markdown. The chat never does arithmetic itself: totals come from the report tools, and any other sum, difference, % change or average from the agent's `calculate` tool (exact, big.js), so comparisons like "this quarter vs last" are backed by a tool result.
 - Drafts store `source_conversation_id` (audit trail; planned).
 
 Endpoints:
@@ -107,6 +107,7 @@ Rules enforced in Postgres:
 - Deferred trigger: total debits = total credits per entry.
 - Posted entries can't be updated or deleted; fix with a reversing entry.
 - No balance column on accounts: balances are always computed from lines.
+- **Reports** count posted entries only, convert each line with its entry's saved rate, and sum in `NUMERIC` without rounding, so debits still equal credits after converting; amounts are rounded to 4 decimals only when sent. No closing entries: all profit up to the balance sheet date shows as current earnings in equity. Trial balance and balance sheet take one `asOf` date (default today); the income statement takes `from`–`to` (default the 1st of this month to today); the ledger takes a period (same default, with an opening balance for everything before) and pages, with a running balance from a window function. Accounts with a zero balance are left out. The income statement comparison period is left to the UI.
 
 ## 4. Double-entry rules (as agreed)
 
@@ -139,16 +140,16 @@ Look: navy sidebar, warm off-white background, orange only for AI and alerts, Sp
 
 Screens on the canvas:
 
-| Screen             | Contents                                                                                                                                                                            |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dashboard          | "Add with AI" box, key figures, 6-month cash chart, alerts, recent activity                                                                                                         |
-| New entry (AI)     | Conversation with clarifying question; editable draft with Balanced check, "Why these accounts", Confirm & post; out-of-balance state; "correction learned" state; AI/manual switch |
-| New entry (manual) | Foreign currency with exchange rate field, EUR and USD columns; empty-form behaviour                                                                                                |
-| Transactions       | Search, filters, status, pagination, detail panel with anomaly note and Reverse entry                                                                                               |
-| Reports            | Balance sheet, Income statement (date range + comparison), Trial balance, Account ledger (running balance); tabs link between them                                                  |
-| Ask AI             | Past conversations, answers showing the tool used, links to entries                                                                                                                 |
-| Accounts           | Grouped tree, Edit/Archive per row, add-account form                                                                                                                                |
-| Recurring          | Drafts ready to post, templates list, new-template form with next runs                                                                                                              |
+| Screen             | Contents                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard          | "Add with AI" box, key figures, 6-month cash chart, alerts, recent activity                                                                                                                                                                                                                                                                                                                             |
+| New entry (AI)     | Conversation with clarifying question; editable draft with Balanced check, "Why these accounts", Confirm & post; out-of-balance state; "correction learned" state; AI/manual switch                                                                                                                                                                                                                     |
+| New entry (manual) | Foreign currency with exchange rate field, EUR and USD columns; empty-form behaviour                                                                                                                                                                                                                                                                                                                    |
+| Transactions       | Search, filters, status, pagination, detail panel with anomaly note and Reverse entry                                                                                                                                                                                                                                                                                                                   |
+| Reports            | Overview of tiles with each report's key figure; one page per report (Trial balance, Income statement, Balance sheet, Account ledger) with breadcrumbs, quick ranges, date fields that show the dates the report used ("(default)" when not chosen) and never allow a period that ends before it starts, a side panel (balance check, ask AI) and drill-down from an account to its ledger to the entry |
+| Ask AI             | Past conversations, answers showing the tool used, links to entries                                                                                                                                                                                                                                                                                                                                     |
+| Accounts           | Grouped tree, Edit/Archive per row, add-account form                                                                                                                                                                                                                                                                                                                                                    |
+| Recurring          | Drafts ready to post, templates list, new-template form with next runs                                                                                                                                                                                                                                                                                                                                  |
 
 Display rules: user never needs to think in debits/credits. Lists show one amount plus "Dr X · Cr Y"; entry form shows Debit/Credit columns and Balanced/Out of balance; reports show plain positive amounts.
 
@@ -168,7 +169,7 @@ Display rules: user never needs to think in debits/credits. Lists show one amoun
 
 - **Server state:** React Query (`@tanstack/react-query`). No `useEffect` data fetching.
 - **Client state:** Zustand, only for the few global UI things (entry draft across AI/manual, chat stream in progress, toasts). Filters live in the URL; form inputs in the form library.
-- **Real API only.** Screens call accounting-api through the gateway (the Vite dev server proxies `/api` and `/agent` to it). The MSW mock API was removed once the API was wired. Demo data comes from the `0005_seed_demo_books` migration. The AI panel streams replies from agent-service (`/agent`); if it is down, the panel shows "AI is unavailable" and the manual form keeps working.
+- **Real API only.** Screens call accounting-api through the gateway (the Vite dev server proxies `/api` and `/agent` to it). The MSW mock API was removed once the API was wired. Demo data comes from the `0005_seed_demo_books` migration (chart of accounts and a few weeks of entries) and `0006_seed_demo_history` (six months of recurring entries up to today: rent, salaries, a consulting invoice and its payment, a contractor bill and its payment, software each month; groceries and web shop sales each week; the company card paid off on the 28th), dated relative to the migration day. The AI panel streams replies from agent-service (`/agent`); if it is down, the panel shows "AI is unavailable" and the manual form keeps working.
 
 ### Stack (confirmed)
 

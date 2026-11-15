@@ -1,7 +1,6 @@
 import { RequestContext } from "@mastra/core/request-context";
-import { parseRequest } from "@spiich/errors";
 import { getCorrelationId } from "@spiich/logger";
-import { getCurrentUserId } from "@spiich/middleware";
+import { parseRequest } from "@spiich/middleware";
 import {
   type ConversationType,
   createConversationRequestSchema,
@@ -43,11 +42,8 @@ export const createConversationsRouter = ({ agentRuntime, limits, logger }: Conv
 
   router.post("/", async (request, response) => {
     const { type } = parseRequest(createConversationRequestSchema, request.body ?? {});
-    const conversation = await createConversation({
-      memory,
-      userId: getCurrentUserId(request),
-      conversationType: type,
-    });
+    const userId = request.userId;
+    const conversation = await createConversation({ memory, userId, conversationType: type });
 
     logger.info({ conversationId: conversation.id, conversationType: type }, "conversation started");
     response.status(HTTP_STATUS.created).json(conversation);
@@ -55,14 +51,18 @@ export const createConversationsRouter = ({ agentRuntime, limits, logger }: Conv
 
   router.get("/", async (request, response) => {
     const { type } = parseRequest(listConversationsQuerySchema, request.query);
+    const userId = request.userId;
+    const conversations = await listConversations({ memory, userId, conversationType: type });
 
-    response.json(await listConversations({ memory, userId: getCurrentUserId(request), conversationType: type }));
+    response.json(conversations);
   });
 
   router.get("/:conversationId/messages", async (request, response) => {
     const { conversationId } = parseRequest(conversationParamsSchema, request.params);
+    const userId = request.userId;
+    const messages = await listConversationMessages({ memory, userId, conversationId });
 
-    response.json(await listConversationMessages({ memory, userId: getCurrentUserId(request), conversationId }));
+    response.json(messages);
   });
 
   // Checks run before the stream opens
@@ -71,7 +71,7 @@ export const createConversationsRouter = ({ agentRuntime, limits, logger }: Conv
 
     const { text } = parseRequest(sendMessageRequestSchema, request.body);
 
-    const userId = getCurrentUserId(request);
+    const userId = request.userId;
     const { conversationThread, conversation } = await findConversation({ memory, userId, conversationId });
     const clientDisconnected = new AbortController();
 

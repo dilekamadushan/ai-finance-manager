@@ -10,6 +10,7 @@ import { ChatConversation } from "./ChatConversation.tsx";
 /** Loads an opened chat's stored history, then hands it to the conversation; a new chat starts empty. */
 export const ChatConversationLoader = ({
   openedConversationId,
+  initialInputText,
   onConversationStarted,
 }: ChatConversationLoaderProps) => {
   const history = useQuery({
@@ -35,6 +36,7 @@ export const ChatConversationLoader = ({
     <ChatConversation
       openedConversationId={openedConversationId}
       initialMessages={history.data ?? []}
+      initialInputText={initialInputText}
       onConversationStarted={onConversationStarted}
     />
   );

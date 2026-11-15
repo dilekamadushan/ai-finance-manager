@@ -23,6 +23,11 @@ export const THINKING_STATUS_TEXT = "Thinking…";
 
 export const CONVERSATION_ID_SEARCH_PARAM = "conversationId";
 
+/** A question to fill in on a new chat, e.g. from "Ask about this report": /chat?question=… */
+export const QUESTION_SEARCH_PARAM = "question";
+
+export const CHAT_PATH = "/chat";
+
 export const NEW_CHAT_THREAD_KEY = "new-chat";
 
 export const HISTORY_SKELETON_ROWS: readonly (readonly string[])[] = [

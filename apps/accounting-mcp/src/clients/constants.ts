@@ -2,6 +2,7 @@ export const ACCOUNTS_PATH = "/api/accounts";
 export const ENTRIES_PATH = "/api/entries";
 export const DRAFT_ENTRIES_PATH = "/api/entries/drafts";
 export const HEALTH_PATH = "/api/health";
+export const REPORTS_PATH = "/api/reports";
 
 export const IDEMPOTENCY_KEY_HEADER = "idempotency-key";
 
