@@ -6,6 +6,7 @@ import type {
   AccountRow,
   FindAccountFilter,
   FindAccountsFilter,
+  AccountSummary,
   LineAccount,
   NewAccount,
   SelectAccountsFilter,
@@ -63,4 +64,21 @@ export const insertAccount = async (databaseExecutor: DatabaseExecutor, account:
     .returning({ id: accountsTable.id, archivedAt: accountsTable.archivedAt });
 
   return inserted!;
+};
+
+export const findAccountSummary = async (
+  databaseExecutor: DatabaseExecutor,
+  { userId, accountId }: FindAccountFilter
+): Promise<AccountSummary | null> => {
+  const [accountSummary] = await databaseExecutor
+    .select({
+      accountId: accountsTable.id,
+      code: accountsTable.code,
+      name: accountsTable.name,
+      type: accountsTable.type,
+    })
+    .from(accountsTable)
+    .where(and(eq(accountsTable.id, accountId), eq(accountsTable.userId, userId)));
+
+  return accountSummary ?? null;
 };

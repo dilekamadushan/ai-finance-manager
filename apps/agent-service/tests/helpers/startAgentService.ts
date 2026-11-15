@@ -10,14 +10,14 @@ import { TEST_DATABASE_URL } from "./constants.ts";
 import type { AgentServiceOptions } from "./types.ts";
 
 /** agent-service on a random port with a scripted model and in-memory storage: no Claude, no database. */
-export const startAgentService = async ({ mcpUrl, model, maxSteps }: AgentServiceOptions) => {
+export const startAgentService = async ({ mcpUrl, model, maxSteps, logger: testLogger }: AgentServiceOptions) => {
   const config = loadConfig({
     DATABASE_URL: TEST_DATABASE_URL,
     ACCOUNTING_MCP_URL: mcpUrl,
     ANTHROPIC_API_KEY: "test-key-unused",
     ...(maxSteps ? { AGENT_MAX_STEPS: String(maxSteps) } : {}),
   });
-  const logger = pino({ level: process.env.TEST_LOG_LEVEL ?? "silent" });
+  const logger = testLogger ?? pino({ level: process.env.TEST_LOG_LEVEL ?? "silent" });
   const runtime = createAgentRuntime({
     config,
     logger,

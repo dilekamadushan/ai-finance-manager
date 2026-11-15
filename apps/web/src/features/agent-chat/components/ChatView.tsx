@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useSearchParams } from "react-router";
 import { PageHeader } from "@/components/common/PageHeader.tsx";
-import { CONVERSATION_ID_SEARCH_PARAM, NEW_CHAT_THREAD_KEY } from "../constants.ts";
+import { CONVERSATION_ID_SEARCH_PARAM, NEW_CHAT_THREAD_KEY, QUESTION_SEARCH_PARAM } from "../constants.ts";
 import type { OpenedChat } from "../types.ts";
 import { ChatConversationLoader } from "./ChatConversationLoader.tsx";
 import { ConversationList } from "./ConversationList.tsx";
@@ -10,6 +10,7 @@ import { ConversationList } from "./ConversationList.tsx";
 export const ChatView = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const conversationIdInUrl = searchParams.get(CONVERSATION_ID_SEARCH_PARAM);
+  const questionInUrl = searchParams.get(QUESTION_SEARCH_PARAM) ?? undefined;
   // Opening a chat remounts the thread; the first message of a new chat only updates the URL.
   const [openedChat, setOpenedChat] = useState<OpenedChat>(() => ({
     key: conversationIdInUrl ?? NEW_CHAT_THREAD_KEY,
@@ -46,6 +47,7 @@ export const ChatView = () => {
           <ChatConversationLoader
             key={openedChat.key}
             openedConversationId={openedChat.conversationId}
+            initialInputText={openedChat.conversationId ? undefined : questionInUrl}
             onConversationStarted={showStartedConversation}
           />
         </section>

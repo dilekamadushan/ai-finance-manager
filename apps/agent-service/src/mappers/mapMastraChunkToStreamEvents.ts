@@ -1,26 +1,23 @@
 import type { AgentStreamEvent } from "@spiich/shared";
-import { ASK_USER_TOOL, CREATE_DRAFT_ENTRY_TOOL, SEARCH_TRANSACTIONS_TOOL } from "../agent/tools/constants.ts";
+import { ASK_USER_TOOL, CREATE_DRAFT_ENTRY_TOOL } from "../agent/tools/constants.ts";
 import { HIDDEN_TOOLS } from "../agent/constants.ts";
 import { readAgentQuestion } from "./readAgentQuestion.ts";
 import { readDraftEntry } from "./readDraftEntry.ts";
-import { readTransactionsResult } from "./readTransactionsResult.ts";
+import { readToolFailure } from "./readToolFailure.ts";
+import { readToolResult } from "./readToolResult.ts";
 import type { ChunkLike } from "../agent/types.ts";
 
-/** The data a tool returned that the UI shows: a saved draft, or the entries a search found. */
+/** The data a tool returned that the UI shows: a saved draft, the entries a search found, or a report. */
 const readToolData = (toolName: string, result: unknown): AgentStreamEvent | null => {
   if (toolName === CREATE_DRAFT_ENTRY_TOOL) {
-    const entry = readDraftEntry(result);
+    const draftEntry = readDraftEntry(result);
 
-    return entry ? { type: "draft", entry } : null;
+    return draftEntry ? { type: "draft", entry: draftEntry } : null;
   }
 
-  if (toolName === SEARCH_TRANSACTIONS_TOOL) {
-    const found = readTransactionsResult(result);
+  const toolResult = readToolResult(toolName, result);
 
-    return found ? { type: "result", result: found } : null;
-  }
-
-  return null;
+  return toolResult ? { type: "result", result: toolResult } : null;
 };
 
 const translateToolResult = (toolName: string, result: unknown): AgentStreamEvent[] => {
@@ -31,7 +28,8 @@ const translateToolResult = (toolName: string, result: unknown): AgentStreamEven
 };
 
 /** One Mastra stream chunk → the events our API streams (AgentStreamEvent); chunks the UI doesn't need become none. */
-export const mapMastraChunkToStreamEvents = ({ type, payload = {} }: ChunkLike): AgentStreamEvent[] => {
+export const mapMastraChunkToStreamEvents = (chunk: ChunkLike): AgentStreamEvent[] => {
+  const { type, payload = {} } = chunk;
   const toolName = String(payload.toolName ?? "");
 
   if (type === "text-delta") return [{ type: "text", delta: String(payload.text ?? "") }];
@@ -44,9 +42,9 @@ export const mapMastraChunkToStreamEvents = ({ type, payload = {} }: ChunkLike):
 
   if (type === "tool-call") return [{ type: "tool", name: toolName, status: "started" }];
 
-  if (type === "tool-result" && payload.isError !== true) return translateToolResult(toolName, payload.result);
+  if (readToolFailure(chunk)) return [{ type: "tool", name: toolName, status: "failed" }];
 
-  if (type === "tool-result" || type === "tool-error") return [{ type: "tool", name: toolName, status: "failed" }];
+  if (type === "tool-result") return translateToolResult(toolName, payload.result);
 
   return [];
 };

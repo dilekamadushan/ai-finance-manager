@@ -2,6 +2,9 @@ import type { z } from "zod";
 import type { createAccountRequestSchema } from "./schemas/createAccountRequestSchema.ts";
 import type { createEntryRequestSchema } from "./schemas/createEntryRequestSchema.ts";
 import type { listEntriesQuerySchema } from "./schemas/listEntriesQuerySchema.ts";
+import type { accountLedgerQuerySchema } from "./schemas/accountLedgerQuerySchema.ts";
+import type { reportAsOfQuerySchema } from "./schemas/reportAsOfQuerySchema.ts";
+import type { reportPeriodQuerySchema } from "./schemas/reportPeriodQuerySchema.ts";
 import type { CONVERSATION_TYPES } from "./constants.ts";
 
 export type AccountType = "asset" | "liability" | "equity" | "revenue" | "expense";
@@ -82,7 +85,14 @@ export type Conversation = {
 export type AgentQuestion = { question: string; options: string[] };
 
 /** Data a tool found, shown under the AI's answer: the numbers come from the API, not from the model. */
-export type AgentResult = { kind: "transactions"; entries: JournalEntry[]; total: number };
+export type AgentResult =
+  | { kind: "transactions"; entries: JournalEntry[]; total: number }
+  | { kind: "trialBalance"; report: TrialBalance }
+  | { kind: "incomeStatement"; report: IncomeStatement }
+  | { kind: "balanceSheet"; report: BalanceSheet }
+  | { kind: "accountLedger"; report: AccountLedger };
+
+export type ReportResultKind = Exclude<AgentResult["kind"], "transactions">;
 
 /** One message of a conversation as the chat shows it; stored history and streamed replies use the same shape. */
 export type ChatMessage = {
@@ -106,3 +116,80 @@ export type AgentStreamEvent =
   | { type: "result"; result: AgentResult }
   | { type: "error"; message: string; correlationId: string | null }
   | { type: "done"; end: AgentReplyEnd };
+
+/** The account a report line is about. */
+export type ReportAccount = { accountId: string; code: string; name: string; type: AccountType };
+
+/** One account in the trial balance: its balance in the debit or the credit column, the other is zero. */
+export type TrialBalanceRow = ReportAccount & { debit: Money; credit: Money };
+
+/** Every account with a balance on `asOf`, in the base currency; total debits equal total credits. */
+export type TrialBalance = {
+  asOf: string;
+  currency: CurrencyCode;
+  rows: TrialBalanceRow[];
+  totalDebits: Money;
+  totalCredits: Money;
+  difference: Money;
+};
+
+/** An account's balance in a report, on its normal side (positive when it holds what it normally holds). */
+export type ReportLine = ReportAccount & { amount: Money };
+
+export type ReportSection = { lines: ReportLine[]; total: Money };
+
+/** Revenue minus expenses for a period (P&L). */
+export type IncomeStatement = {
+  from: string;
+  to: string;
+  currency: CurrencyCode;
+  revenue: ReportSection;
+  expenses: ReportSection;
+  netIncome: Money;
+};
+
+/** What the business owns and owes on `asOf`. Profit not yet closed shows as current earnings in equity. */
+export type BalanceSheet = {
+  asOf: string;
+  currency: CurrencyCode;
+  assets: ReportSection;
+  liabilities: ReportSection;
+  equity: ReportSection;
+  currentEarnings: Money;
+  totalEquity: Money;
+  totalLiabilitiesAndEquity: Money;
+  difference: Money;
+};
+
+/** One posted line on an account, with the account's balance after it. */
+export type AccountLedgerLine = {
+  entryId: string;
+  entryNumber: string;
+  date: string;
+  description: string;
+  side: EntrySide;
+  amount: Money;
+  balance: Money;
+};
+
+/** An account's posted lines in a period with a running balance; the balances are correct on every page. */
+export type AccountLedger = {
+  account: ReportAccount;
+  from: string;
+  to: string;
+  currency: CurrencyCode;
+  openingBalance: Money;
+  closingBalance: Money;
+  periodDebits: Money;
+  periodCredits: Money;
+  lines: AccountLedgerLine[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+
+export type ReportAsOfQuery = z.output<typeof reportAsOfQuerySchema>;
+
+export type ReportPeriodQuery = z.output<typeof reportPeriodQuerySchema>;
+
+export type AccountLedgerQuery = z.output<typeof accountLedgerQuerySchema>;

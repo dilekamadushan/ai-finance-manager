@@ -74,6 +74,13 @@ src/
   invalidates them for every mutation, so hooks never call `useQueryClient` for that.
 - Import another feature only through its `index.ts`.
 - Mutation hooks live in `api/<domain>/hooks/`, feature logic hooks in `features/<f>/hooks/`, generic hooks in `src/hooks/`.
+- **Reports:** `features/reports`: an overview of tiles with each report's key figure (`/reports`), then one page per
+  report (`/reports/trial-balance`, `/income-statement`, `/balance-sheet`, `/ledger/:accountId`) with breadcrumbs, dates
+  in the URL, quick ranges and a side panel ("Ask about this report" opens Ask AI with the question filled in). An
+  account opens its ledger keeping the report in the breadcrumb (`?via=`). The report tables are pure and reused by the
+  chat's report card. Components are grouped per report (`overview/`, `trialBalance/`, `incomeStatement/`,
+  `balanceSheet/`, `ledger/`) plus shared `layout/` and `table/`. Left-out dates fall back to the API's defaults (today;
+  the 1st of this month for a period) and the date fields show the dates the report used. A period can't end before it starts: the To field's calendar starts at From, picking a From after To moves To along, and the API refuses a backwards period (400 when both dates are given, 422 when a left-out date's default makes it backwards).
 - **AI chat:** `features/agent-chat` holds the chat both AI screens use (`ChatThread`, `useAgentChat`, streamed event
   handling, the found-entries card) and the Ask AI page. Add with AI keeps its messages in the entries store and adds
   the draft-to-form step; Ask AI keeps the open chat in the URL (`/chat?conversationId=<id>`) and loads its history. AI answers
@@ -89,9 +96,12 @@ src/
 ## accounting-api (`apps/accounting-api`)
 
 Express 5, organised by layer (see Code structure). `app/createIdempotencyStore.ts` backs the shared idempotency middleware with `ledger.idempotency_keys`, `errors/` maps
-ledger constraints to 409/422 (`handlePgError`, called by `services/runInTransaction`). Entries: `POST /api/entries` creates and posts (the usual case), `POST /api/entries/drafts` saves a draft,
+ledger constraints to 409/422 (`handleDbError`, called by `runDatabaseQuery` and, through `handleTransactionError`, by `runInTransaction`). Entries: `POST /api/entries` creates and posts (the usual case), `POST /api/entries/drafts` saves a draft,
 `POST /api/entries/:id/post` posts a draft, `POST /api/entries/:id/reverse` reverses a posted entry, `GET /api/entries`,
-`GET /api/entries/:id`. Writes require `Idempotency-Key` (428 without). Known constraint and trigger names map to 409/422 in
+`GET /api/entries/:id`. Reports (posted entries only, in the base currency, computed from lines in Postgres `NUMERIC`):
+`GET /api/reports/trial-balance?asOf=`, `GET /api/reports/income-statement?from=&to=`, `GET /api/reports/balance-sheet?asOf=`
+(profit not yet closed shows as current earnings in equity, so assets = liabilities + equity) and
+`GET /api/accounts/:id/ledger?from=&to=&page=` (running balance from a window function, right on every page). Writes require `Idempotency-Key` (428 without). Known constraint and trigger names map to 409/422 in
 `errors/constants.ts`, applied in the service layer. The database itself is created by Postgres (`POSTGRES_DB`, plus
 `infra/postgres/init/` for `accounting_test`). Everything inside it, including reference data and the demo user, is a
 Drizzle migration. The API container runs `drizzle-kit migrate` and then starts the server.
@@ -103,14 +113,15 @@ Drizzle migration. The API container runs `drizzle-kit migrate` and then starts 
 - **Current user:** `createAuthMiddleware` (`@spiich/middleware`) reads `Authorization: Bearer <token>`, or uses
   `DEMO_AUTH_TOKEN` (shared) when there is none, decodes `sub` as the user id, sets `req.userId` and adds `userId` to
   every log line. The signature is not checked yet; add verification in that middleware when a real login exists. Use
-  `getCurrentUserId(request)` in routes.
+  `request.userId` in routes.
 - **Rate limits:** per IP, all requests and a stricter write limit; 429 with `Retry-After`.
 - Server-side shared code:
   - `packages/logger`: logger, correlation-id store, `addCorrelationIdHeader` for outgoing calls
   - `packages/errors`: `DomainError` and helpers (`createValidationError`, `createNotFoundError`, …),
-    `buildProblemDetails`, `parseRequest`; not tied to Express
-  - `packages/middleware`: Express middleware only (correlation id, auth, rate limits, request logging, time limit,
-    idempotency with an injected `IdempotencyStore`, error handler, not-found) and `getCurrentUserId`
+    `buildProblemDetails`; not tied to Express
+  - `packages/middleware`: Express middleware (correlation id, auth, rate limits, request logging, time limit,
+    idempotency with an injected `IdempotencyStore`, error handler, not-found) and the route helper
+    `parseRequest` (validates body, query or params with Zod; a failure is a 400)
   - `packages/db`: pool, health pool, health check, Postgres errors
   - `packages/shared` stays browser-safe: API contract, `HTTP_STATUS`, `DEMO_AUTH_TOKEN`
 - Set `TEST_LOG_LEVEL=error` to see server logs while tests run.
@@ -125,12 +136,14 @@ agent-service and by any MCP client (Claude Desktop/Code, ChatGPT). Same layout 
 src/
   routes/   createMcpRouter.ts (one McpServer + transport per request), createHealthRouter.ts
   mcp/      createMcpServer.ts: registers the tools
-  tools/    register<Name>Tool.ts: one file per tool (schema, description, handler), runTool, buildToolResult
+  tools/    accounts/, transactions/, reports/: one register<Name>Tool.ts per tool (schema, description, handler)
+            and the group's list (REPORT_TOOLS…); runTool and buildToolResult shared by all
   clients/  createAccountingApiClient.ts: typed HTTP calls to accounting-api (the only way to the ledger)
   config/  app/
 ```
 
-- **Tools:** `list_accounts`, `search_transactions`, `get_transaction` (read only), `create_draft_entry` (draft only).
+- **Tools:** `list_accounts`, `search_transactions`, `get_transaction`, `get_trial_balance`, `get_income_statement`,
+  `get_balance_sheet`, `get_account_ledger` (read only), `create_draft_entry` (draft only).
   No tool posts, reverses or changes accounts; posting always takes a user's click in Tally.
 - Input schemas reuse `@spiich/shared` (e.g. `createEntryRequestSchema`), so the tool and the API validate the same way.
 - Every call forwards the caller's `Authorization` and `X-Correlation-Id`; `create_draft_entry` sends an
@@ -149,12 +162,19 @@ src/
   routes/         createConversationsRouter.ts (list, start, GET :id/messages history, POST :id/messages streams the
                   reply), health
   agent/
-    setup/        createAgentRuntime (builds the agent: model, memory, all tools), buildInstructions, createAgentMemory
+    setup/        createAgentRuntime (builds the agent: model, memory, all tools), createAgentMemory,
+                  workingMemorySchema
+    prompts/      buildEntryInstructions (Add with AI), buildChatInstructions (Ask AI), sharedRules, buildInstructions
+                  (picks one by the conversation type)
     reply/        runAgentReply (the loop and its limits), shouldStopAfterQuestion, prepareToolCallChoiceForLastStep
-    verify/       verifyAnswerFigures, findUnsupportedFigures: flags figures the evidence doesn't support; evidence is
+                  readPlainTextQuestion (an Add with AI reply that asks in plain text, not ask_user, still ends as
+                  asked)
+    verify/       verifyAnswerFigures, findUnsupportedFigures: splits the answer into words and flags number words
+                  (3+ digits, never one with a letter like "Q4") the evidence doesn't support; evidence is
                   this reply's tool results plus the conversation's recent user messages and tool results
                   (loadConversationEvidence), never the agent's own earlier answers
-    tools/        askUserTool, createMcpToolLoader (accounting-mcp, forwards token + correlation id)
+    tools/        askUserTool, calculateTool (exact arithmetic with big.js: calculate), createMcpToolLoader
+                  (accounting-mcp, forwards token + correlation id)
   conversations/  conversationsService: start, list, history, check it belongs to the caller, title it
   mappers/        mapMastraChunkToStreamEvents (Mastra stream → our AgentStreamEvents), mapChatMessages (stored
                   history → ChatMessage), mapConversation, readDraftEntry, readTransactionsResult
@@ -170,8 +190,10 @@ src/
   opens and answer normally; after that, failures are an `error` event with a clear message and the correlation id.
 - **Loop limits:** `AGENT_MAX_STEPS` model calls per reply (always set with the `ask_user` stop rule; `stopWhen` alone
   drops the step limit), `AGENT_MAX_OUTPUT_TOKENS`, `AGENT_TIMEOUT_MS`; a closed connection stops the reply.
-- **Tools:** accounting-mcp's (read + draft) and `ask_user`, which ends the turn. A failing tool becomes a result the
-  model explains. The agent never posts. Data a tool returns that the UI shows (a saved draft, the entries a search
+- **Tools:** accounting-mcp's (read + draft), `ask_user`, which ends the turn, and `calculate`, which does every sum,
+  difference, % change, average or split (the model never does arithmetic itself, so the figures check can back the
+  result). A failing tool (it threw, or Mastra rejected its input) becomes a result the model explains; it is logged
+  once at warn (`tool call failed`, with the tool and reason, never its input) and doesn't count as evidence. The agent never posts. Data a tool returns that the UI shows (a saved draft, the entries a search
   found) is sent as its own event, so those numbers come from the API, not from the model's text.
 - **Model:** `ANTHROPIC_API_KEY` is required: the service won't start without it. Locally it comes from the repo-root
   `.env` (git-ignored), in CI from the `ANTHROPIC_API_KEY` repository secret.
@@ -210,8 +232,9 @@ src/
   routes/        createAccountsRouter.ts, …: HTTP only (parse input with Zod, call a service, respond)
   services/      accountsService.ts, entriesService.ts, draftsService.ts, reversalsService.ts: the operations; own the
                  database transaction; know nothing about req/res
-  validators/    accountValidator.ts, entryValidator.ts: business rules (balanced, account active and owned, currency
-                 allowed); may read through repositories; throw 422/404
+  validators/    accountValidator.ts, entryValidator.ts: business rules (found and owned, balanced, can post or
+                 reverse, account active, currency allowed); pure: they check data the service read and never touch
+                 the database; throw 404/409/422
   mappers/       accountMapper.ts, entryMapper.ts: pure conversion between rows and API shapes; no database
   repositories/  accountsRepository.ts, entriesRepository.ts, …: SQL only; take a DatabaseExecutor (database or
                  transaction); no rules
@@ -219,12 +242,21 @@ src/
   errors/  config/  app/
 ```
 
-- Routes call services. Services call validators, mappers and repositories. Validators may call repositories and
-  mappers. Never call upward.
+- A route handler is plain steps: parse the input into a variable named for what it is (`parsedEntryBody`,
+  `parsedLedgerQuery`, never `body` or `query`), `const userId = request.userId`, call the service into a
+  named variable (`const entries = await listEntries(…)`), then respond (`response.json(entries)`). Never `await`
+  inside `response.json(…)` or read `request.userId` inline in the service arguments.
+- Routes call services. Services call repositories, then validators and mappers. Validators are pure (they may use
+  mappers, never repositories). Never call upward.
+- Reads: only repository calls go inside `runDatabaseQuery`; checks (e.g. `assertAccountFound`) and mapping run after.
+  Writes: checks that must see the locked rows run inside `runInTransaction`, between the read and the write, so two
+  requests can't race; a check that needs no database (e.g. `assertBalanced`) runs before the transaction opens.
 - Input shape (types, required fields, formats) is a Zod schema: shared ones in `@spiich/shared`, route params next to
   the router. Business rules go in `validators/`.
-- Services run writes through `runInTransaction` and reads through `runDatabaseQuery`; `handlePgError` logs every database failure once (info for a known
-  constraint, warn for a trigger, error otherwise) and throws a `DomainError` (409/422) or a `DatabaseError` (500).
+- Services run writes through `runInTransaction` and reads through `runDatabaseQuery`, each naming its `operation` (the
+  service function, e.g. `getTrialBalance`). `handleDbError` turns a known constraint into its 409/422 (logged by the
+  request line) and logs anything else once at error, with the operation, as a `DatabaseError` (500).
+  `handleTransactionError` first passes on a rule's `DomainError` thrown inside the transaction (it was rolled back).
   Repositories don't catch. The central error handler maps `DomainError` to its status, answers `DatabaseError` with a
   500 without logging again, and logs anything else once, with the correlation id. Catch locally only where the code handles the
   error and carries on (e.g. per item in a background job).
@@ -264,9 +296,12 @@ Conventions:
   `logger.child({ feature: "accounts" })`. Log fields, not sentences: `logger.info({ accountId }, "account created")`.
   Every line carries `service` and the `correlationId` automatically. Credentials and emails are redacted.
   - **error**: something broke we must fix (unhandled exception, failed migration, lost idempotent response)
-  - **warn**: unusual but handled (rate limit hit, database unreachable, a ledger trigger caught what the API missed)
+  - **warn**: unusual but handled (rate limit hit, database unreachable, a ledger trigger caught what the API missed,
+    and the request line of every refused request: a 4xx with its method, URL, status, correlation id and `problem`,
+    the reason from the thrown `DomainError`, e.g. "Account not found")
   - **info**: one line per business event (account created, entry posted or reversed, server started, replayed request)
-  - **debug**: troubleshooting detail, off by default. Don't log ordinary 4xx validation errors or request bodies.
+  - **debug**: troubleshooting detail, off by default. Don't log 4xx validation errors again or request bodies: the request line already shows the refusal. A 5xx
+    request line stays info, because the failure itself is logged once at error where it happened.
   - `LOG_FORMAT=pretty` (used by `npm run dev`) prints readable lines; Docker and production stay JSON.
 
 ## Configuration

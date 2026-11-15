@@ -7,3 +7,5 @@ export type HealthDependencies = { pool: DatabasePool; logger: Logger };
 export type AccountsDependencies = { database: Database; logger: Logger };
 
 export type EntriesDependencies = { database: Database; logger: Logger };
+
+export type ReportsDependencies = { database: Database; logger: Logger };

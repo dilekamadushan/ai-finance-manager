@@ -1,4 +1,4 @@
-import type { AccountType } from "@spiich/shared";
+import type { AccountType, EntrySide } from "@spiich/shared";
 
 export type CurrencyRef = { id: string; code: string };
 
@@ -50,6 +50,9 @@ export type NewLines = { entryId: string; lines: NewLine[] };
 
 export type EntryRef = { userId: string; entryId: string };
 
+/** A draft's new date, description and currency; its lines are replaced separately. */
+export type EntryHeaderUpdate = Omit<NewEntry, "userId" | "reversesId"> & { entryId: string };
+
 export type EntryHeader = {
   id: string;
   number: number;
@@ -94,4 +97,43 @@ export type IdempotencyRecord = {
   status: "in_progress" | "completed";
   responseStatus: number | null;
   responseBody: unknown;
+};
+
+/** Posted lines up to `to` (and from `from`, when set). */
+export type AccountTotalsFilter = { userId: string; from: string | null; to: string };
+
+/** One account's posted debits and credits in the base currency, unrounded. */
+export type AccountTotalsRow = {
+  accountId: string;
+  code: string;
+  name: string;
+  type: AccountType;
+  debits: string;
+  credits: string;
+};
+
+export type AccountSummary = { accountId: string; code: string; name: string; type: AccountType };
+
+export type LedgerRange = { userId: string; accountId: string; normalSide: EntrySide; from: string | null; to: string };
+
+export type LedgerPageFilter = LedgerRange & { limit: number; offset: number };
+
+/** One posted line on the account; `balance` is the account's balance after it, on its normal side. */
+export type LedgerLineRow = {
+  entryId: string;
+  number: string;
+  entryDate: string;
+  description: string;
+  side: EntrySide;
+  amount: string;
+  balance: string;
+};
+
+/** Balances before and at the end of the period, and the period's debits, credits and number of lines. */
+export type LedgerSummaryRow = {
+  openingBalance: string;
+  closingBalance: string;
+  periodDebits: string;
+  periodCredits: string;
+  lineCount: number;
 };

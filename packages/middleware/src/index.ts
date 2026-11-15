@@ -7,8 +7,8 @@ export { createRateLimiters } from "./createRateLimiters.ts";
 export { createRequestLogger } from "./createRequestLogger.ts";
 export { createRequestTimeLimit } from "./createRequestTimeLimit.ts";
 export { decodeTokenSubject } from "./decodeTokenSubject.ts";
-export { getCurrentUserId } from "./getCurrentUserId.ts";
 export { handleNotFound } from "./handleNotFound.ts";
+export { parseRequest } from "./parseRequest.ts";
 export { hashRequest } from "./hashRequest.ts";
 export { requireIdempotencyKey } from "./requireIdempotencyKey.ts";
 export type {

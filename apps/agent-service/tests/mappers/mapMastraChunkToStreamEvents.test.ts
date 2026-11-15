@@ -60,6 +60,13 @@ describe("mapMastraChunkToStreamEvents", () => {
     expect(
       mapMastraChunkToStreamEvents({ type: "tool-error", payload: { toolName: "create_draft_entry", error: "boom" } })
     ).toEqual([{ type: "tool", name: "create_draft_entry", status: "failed" }]);
+
+    expect(
+      mapMastraChunkToStreamEvents({
+        type: "tool-result",
+        payload: { toolName: "calculate", result: { error: true, message: "Tool input validation failed" } },
+      })
+    ).toEqual([{ type: "tool", name: "calculate", status: "failed" }]);
   });
 
   it("hides Mastra's internal working-memory tool and other chunk types", () => {

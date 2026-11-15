@@ -1,12 +1,16 @@
-import { createUnprocessableError } from "@spiich/errors";
-import { findAccount } from "../repositories/accountsRepository.ts";
-import { findCurrencyByCode } from "../repositories/currenciesRepository.ts";
-import { findUserBaseCurrency } from "../repositories/usersRepository.ts";
-import type { CurrencyChoice, ParentCheck } from "./types.ts";
+import { createNotFoundError, createUnprocessableError } from "@spiich/errors";
+import type { AccountLookup, AccountSummary, CurrencyRef } from "../repositories/types.ts";
+import { ACCOUNT_NOT_FOUND } from "./constants.ts";
+import type { ParentCheck } from "./types.ts";
 
-export const assertValidParent = async ({ databaseExecutor, userId, parentId, type }: ParentCheck) => {
-  const parent = await findAccount(databaseExecutor, { userId, accountId: parentId });
+/** The account the service looked up; another user's account was not found either, so both answer 404. */
+export const assertAccountFound = (account: AccountSummary | null): AccountSummary => {
+  if (!account) throw createNotFoundError(ACCOUNT_NOT_FOUND);
 
+  return account;
+};
+
+export const assertValidParent = (parent: AccountLookup | null, { type }: ParentCheck) => {
   if (!parent) {
     throw createUnprocessableError("Parent account not found", [
       { field: "parentId", message: "Choose one of your accounts" },
@@ -26,11 +30,7 @@ export const assertValidParent = async ({ databaseExecutor, userId, parentId, ty
   }
 };
 
-export const resolveAccountCurrency = async ({ databaseExecutor, userId, currencyCode }: CurrencyChoice) => {
-  const currency = currencyCode
-    ? await findCurrencyByCode(databaseExecutor, currencyCode)
-    : await findUserBaseCurrency(databaseExecutor, userId);
-
+export const assertCurrencyFound = (currency: CurrencyRef | null): CurrencyRef => {
   if (!currency) {
     throw createUnprocessableError("Unknown currency", [
       { field: "currency", message: "Use a supported currency, e.g. SEK" },

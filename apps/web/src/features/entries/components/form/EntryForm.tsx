@@ -16,7 +16,11 @@ export const EntryForm = ({ initialValues, accounts, suggestedByAi }: EntryFormP
     resolver: zodResolver(entryFormSchema),
     defaultValues: initialValues,
   });
-  const { saveEntry, isSaving } = useSaveEntry({ handleSubmit, isDirty: formState.isDirty, setError });
+  const { saveEntry, isSaving, savedDraftNumber } = useSaveEntry({
+    handleSubmit,
+    isDirty: formState.isDirty,
+    setError,
+  });
   const totals = useEntryTotals(control);
   const form = { control, register, errors: formState.errors };
 
@@ -34,6 +38,7 @@ export const EntryForm = ({ initialValues, accounts, suggestedByAi }: EntryFormP
       <EntryFormActions
         isSaving={isSaving}
         canPost={totals.isBalanced}
+        savedDraftNumber={savedDraftNumber}
         onSaveDraft={(event) => void saveEntry(false)(event)}
       />
     </form>

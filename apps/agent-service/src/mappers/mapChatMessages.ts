@@ -1,8 +1,8 @@
 import type { AgentResult, ChatMessage } from "@spiich/shared";
-import { ASK_USER_TOOL, SEARCH_TRANSACTIONS_TOOL } from "../agent/tools/constants.ts";
+import { ASK_USER_TOOL } from "../agent/tools/constants.ts";
 import type { StoredMessage, StoredMessagePart, StoredToolInvocation } from "../conversations/types.ts";
 import { readAgentQuestion } from "./readAgentQuestion.ts";
-import { readTransactionsResult } from "./readTransactionsResult.ts";
+import { readToolResult } from "./readToolResult.ts";
 
 const isChatRole = (message: StoredMessage) => message.role === "user" || message.role === "assistant";
 
@@ -19,8 +19,8 @@ const readQuestion = (invocations: StoredToolInvocation[]) => {
 
 const readResults = (invocations: StoredToolInvocation[]) =>
   invocations
-    .filter((invocation) => invocation.toolName === SEARCH_TRANSACTIONS_TOOL && invocation.state === "result")
-    .map((invocation) => readTransactionsResult(invocation.result))
+    .filter((invocation) => invocation.state === "result")
+    .map((invocation) => readToolResult(invocation.toolName, invocation.result))
     .filter((result): result is AgentResult => result !== null);
 
 const mapStoredMessage = (message: StoredMessage): ChatMessage => {

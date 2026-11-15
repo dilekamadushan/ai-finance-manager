@@ -7,7 +7,6 @@ import {
   READ_ONLY_METHODS,
   SERVER_ERROR_MIN_STATUS,
 } from "./constants.ts";
-import { getCurrentUserId } from "./getCurrentUserId.ts";
 import { hashRequest } from "./hashRequest.ts";
 import type { IdempotencyOptions } from "./types.ts";
 
@@ -23,7 +22,7 @@ export const createIdempotencyMiddleware =
       throw createValidationError([{ field: IDEMPOTENCY_KEY_HEADER, message: "Use 8-128 letters, digits, - or _" }]);
     }
 
-    const userId = getCurrentUserId(request);
+    const userId = request.userId;
     const requestHash = hashRequest(request);
 
     const claimed = await store.claim({ userId, key, requestHash });

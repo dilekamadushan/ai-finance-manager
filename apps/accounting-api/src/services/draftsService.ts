@@ -1,62 +1,101 @@
 import { runInTransaction } from "../db/runInTransaction.ts";
-import { createConflictError, createNotFoundError } from "@spiich/errors";
+import { buildNewLines } from "../mappers/entryMapper.ts";
 import {
+  deleteEntryLines,
   findEntryForUpdate,
   findEntryHeader,
+  insertLines,
   markEntryPosted,
   selectEntryLines,
+  updateEntryHeader,
 } from "../repositories/entriesRepository.ts";
-import { loadEntry, saveNewEntry } from "./entriesService.ts";
-import { assertBalanced, assertLineAccounts, resolveEntryCurrency } from "../validators/entryValidator.ts";
-import type { CreateEntryOptions, EntryActionOptions } from "./types.ts";
+import { assertBalanced, assertCanPost, assertCanUpdateDraft } from "../validators/entryValidator.ts";
+import { checkLineAccounts, loadEntry, loadEntryCurrency, saveNewEntry } from "./entriesService.ts";
+import type { CreateEntryOptions, EntryActionOptions, UpdateDraftOptions } from "./types.ts";
 
 // Drafts may be unbalanced; the balance is checked when they are posted.
 export const createDraftEntry = async ({ database, logger, userId, request }: CreateEntryOptions) => {
-  const entry = await runInTransaction({ database, logger }, (transaction) =>
+  const draftEntry = await runInTransaction({ database, logger, operation: "createDraftEntry" }, (transaction) =>
     saveNewEntry({ databaseExecutor: transaction, userId, request, post: false })
   );
 
-  logger.info({ entryId: entry.id, number: entry.number }, "draft entry created");
+  logger.info({ entryId: draftEntry.id, number: draftEntry.number }, "draft entry created");
 
-  return entry;
+  return draftEntry;
 };
 
-// Accounts are re-checked: one may have been archived since the draft was saved.
+// Replaces a draft's date, description, currency and lines; it keeps its id and number. Drafts may be unbalanced.
+export const updateDraftEntry = async ({ database, logger, userId, entryId, request }: UpdateDraftOptions) => {
+  const entryRef = { userId, entryId };
+
+  const updatedDraft = await runInTransaction(
+    { database, logger, operation: "updateDraftEntry" },
+    async (transaction) => {
+      await findEntryForUpdate(transaction, entryRef);
+
+      const entryHeader = await findEntryHeader(transaction, entryRef);
+
+      assertCanUpdateDraft(entryHeader);
+
+      const entryCurrency = await loadEntryCurrency(transaction, {
+        userId,
+        currencyCode: request.currency,
+        exchangeRate: request.exchangeRate,
+      });
+
+      await checkLineAccounts(transaction, { userId, lines: request.lines, entryCurrency });
+
+      await updateEntryHeader(transaction, {
+        entryId,
+        entryDate: request.date,
+        description: request.description,
+        currencyId: entryCurrency.currency.id,
+        exchangeRate: entryCurrency.exchangeRate,
+      });
+
+      await deleteEntryLines(transaction, entryId);
+      await insertLines(transaction, { entryId, lines: buildNewLines(request.lines) });
+
+      return loadEntry(transaction, entryRef);
+    }
+  );
+
+  logger.info({ entryId: updatedDraft.id, number: updatedDraft.number }, "draft entry updated");
+
+  return updatedDraft;
+};
+
+// The checks run inside the transaction, on the locked entry, so two requests can't post it at once.
+// Accounts are checked again: one may have been archived since the draft was saved.
 export const postEntry = async ({ database, logger, userId, entryId }: EntryActionOptions) => {
-  const entry = await runInTransaction({ database, logger }, async (transaction) => {
-    const locked = await findEntryForUpdate(transaction, { userId, entryId });
+  const entryRef = { userId, entryId };
 
-    if (!locked) throw createNotFoundError("Journal entry not found");
+  const postedEntry = await runInTransaction({ database, logger, operation: "postEntry" }, async (transaction) => {
+    await findEntryForUpdate(transaction, entryRef);
 
-    if (locked.status === "posted") throw createConflictError("This entry is already posted");
+    const entryHeader = await findEntryHeader(transaction, entryRef);
+    const draft = assertCanPost(entryHeader);
+    const draftLines = await selectEntryLines(transaction, [entryId]);
 
-    const header = await findEntryHeader(transaction, { userId, entryId });
-    const lines = await selectEntryLines(transaction, [entryId]);
-    const { currency, base } = await resolveEntryCurrency({
-      databaseExecutor: transaction,
+    const entryCurrency = await loadEntryCurrency(transaction, {
       userId,
-      currencyCode: header!.currency,
-      exchangeRate: header!.exchangeRate,
+      currencyCode: draft.currency,
+      exchangeRate: draft.exchangeRate,
     });
 
-    await assertLineAccounts({
-      databaseExecutor: transaction,
-      userId,
-      lines,
-      allowedCurrencyIds: [currency.id, base.id],
-    });
+    await checkLineAccounts(transaction, { userId, lines: draftLines, entryCurrency });
 
-    assertBalanced(lines);
+    assertBalanced(draftLines);
 
     await markEntryPosted(transaction, entryId);
 
-    return loadEntry(transaction, { userId, entryId });
+    return loadEntry(transaction, entryRef);
   });
 
   logger.info(
-    { entryId: entry.id, number: entry.number, total: entry.total, currency: entry.currency },
+    { entryId: postedEntry.id, number: postedEntry.number, total: postedEntry.total, currency: postedEntry.currency },
     "entry posted"
   );
 
-  return entry;
+  return postedEntry;
 };

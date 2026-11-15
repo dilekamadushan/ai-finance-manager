@@ -1,9 +1,8 @@
 import { HTTP_STATUS } from "@spiich/shared";
+import type { ConstraintError } from "./types.ts";
 
-/** Constraints raised by the two ledger triggers; hitting one means an API check is missing. */
-export const TRIGGER_CONSTRAINTS: readonly string[] = ["journal_entry_balanced", "journal_entry_immutable"];
-
-export const CONSTRAINT_ERRORS: Record<string, { status: number; field?: string; message: string }> = {
+/** Database constraints and the two ledger triggers that answer a request with 409/422 instead of a 500. */
+export const CONSTRAINT_ERRORS: Record<string, ConstraintError> = {
   accounts_user_code_unique: {
     status: HTTP_STATUS.conflict,
     field: "code",

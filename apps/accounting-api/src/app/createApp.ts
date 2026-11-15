@@ -11,6 +11,7 @@ import { handleNotFound } from "@spiich/middleware";
 import { createAccountsRouter } from "../routes/createAccountsRouter.ts";
 import { createEntriesRouter } from "../routes/createEntriesRouter.ts";
 import { createHealthRouter } from "../routes/createHealthRouter.ts";
+import { createReportsRouter } from "../routes/createReportsRouter.ts";
 import { createIdempotencyStore } from "./createIdempotencyStore.ts";
 import type { AppDependencies } from "./types.ts";
 
@@ -42,6 +43,8 @@ export const createApp = ({ config, database, healthPool, logger }: AppDependenc
     createIdempotencyMiddleware({ store: idempotencyStore, logger: logger.child({ feature: "idempotency" }) }),
     createEntriesRouter({ database, logger })
   );
+
+  app.use(`${API_PREFIX}/reports`, createReportsRouter({ database, logger }));
 
   app.use(handleNotFound);
 

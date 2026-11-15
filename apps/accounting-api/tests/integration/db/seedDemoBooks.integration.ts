@@ -4,6 +4,11 @@ import { createTestContext } from "../../helpers/createTestContext.ts";
 import type { TestContext } from "../../helpers/types.ts";
 
 const SEEDED_ACCOUNT_CODES = ["1510", "1930", "1940", "2081", "2440", "2890", "3001", "3041", "5010", "5410"];
+const RENT_ACCOUNT_CODE = "5010";
+const GROCERIES_ACCOUNT_CODE = "7690";
+const HISTORY_MONTHS = 6;
+const MIN_DAYS_BETWEEN_RENTS = 15;
+const DAYS_PER_WEEK = 7;
 
 let context: TestContext;
 
@@ -40,5 +45,27 @@ describe("demo books seed migration", () => {
 
     expect(byStatus.posted).toMatchObject({ entries: "2", debits: "112000.0000", credits: "112000.0000" });
     expect(byStatus.draft).toMatchObject({ entries: "1" });
+  });
+
+  it("adds six months of history: rent each month, groceries each week, nothing recorded twice", async () => {
+    const result = await context.pool.query<{ code: string; entries: string; closestDays: number | null }>(
+      `SELECT a.code, count(*) AS entries,
+              min(next_date - entry_date) AS "closestDays"
+         FROM (SELECT l.account_id, e.entry_date,
+                      lead(e.entry_date) OVER (PARTITION BY l.account_id ORDER BY e.entry_date) AS next_date
+                 FROM ledger.journal_entries e
+                 JOIN ledger.journal_lines l ON l.entry_id = e.id AND l.side = 'debit'
+                WHERE e.user_id = $1 AND e.status = 'posted') AS debits
+         JOIN ledger.accounts a ON a.id = debits.account_id
+        WHERE a.code = ANY($2)
+        GROUP BY a.code`,
+      [DEMO_USER_ID, [RENT_ACCOUNT_CODE, GROCERIES_ACCOUNT_CODE]]
+    );
+    const byCode = Object.fromEntries(result.rows.map((row) => [row.code, row]));
+
+    expect(Number(byCode[RENT_ACCOUNT_CODE]?.entries)).toBeGreaterThanOrEqual(HISTORY_MONTHS);
+    expect(byCode[RENT_ACCOUNT_CODE]?.closestDays).toBeGreaterThanOrEqual(MIN_DAYS_BETWEEN_RENTS);
+    expect(Number(byCode[GROCERIES_ACCOUNT_CODE]?.entries)).toBeGreaterThanOrEqual(HISTORY_MONTHS * 4);
+    expect(byCode[GROCERIES_ACCOUNT_CODE]?.closestDays).toBe(DAYS_PER_WEEK);
   });
 });

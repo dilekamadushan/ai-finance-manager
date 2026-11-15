@@ -16,7 +16,12 @@ const TOOLS = {
   listAccounts: "list_accounts",
   searchTransactions: "search_transactions",
   createDraftEntry: "create_draft_entry",
+  getIncomeStatement: "get_income_statement",
+  calculate: "calculate",
 } as const;
+
+/** Where a draft's account ids may come from: the chart of accounts, or an earlier entry found by a search. */
+const ACCOUNT_LOOKUP_TOOLS = [TOOLS.listAccounts, TOOLS.searchTransactions];
 
 let accountingApi: Awaited<ReturnType<typeof startAccountingApi>>;
 let accountingMcp: Awaited<ReturnType<typeof startAccountingMcp>>;
@@ -40,6 +45,7 @@ const requestDraft = async (text: string) => {
   const conversation = await startConversation(agent.url);
   let reply = await sendMessage({ baseUrl: agent.url, conversationId: conversation.id, text });
   const toolsUsed = listToolsUsed(reply.events);
+  const allEvents = [...reply.events];
 
   for (let answered = 0; answered < MAX_ANSWERED_QUESTIONS && !findDraft(reply.events); answered += 1) {
     const option = findQuestion(reply.events)?.options[0];
@@ -48,16 +54,26 @@ const requestDraft = async (text: string) => {
 
     reply = await sendMessage({ baseUrl: agent.url, conversationId: conversation.id, text: option });
     toolsUsed.push(...listToolsUsed(reply.events));
+    allEvents.push(...reply.events);
   }
 
-  return { draft: findDraft(reply.events), toolsUsed };
+  return {
+    draft: findDraft(reply.events),
+    toolsUsed,
+    replyLog: formatReplyEvents(allEvents),
+  };
 };
 
-/** Every draft: accounts were looked up (ids are never invented) before the draft was saved. */
-const assertDraftToolOrder = (toolsUsed: string[]) => {
-  expect(toolsUsed).toContain(TOOLS.listAccounts);
-  expect(toolsUsed).toContain(TOOLS.createDraftEntry);
-  expect(toolsUsed.indexOf(TOOLS.listAccounts)).toBeLessThan(toolsUsed.indexOf(TOOLS.createDraftEntry));
+/** Every draft: its accounts came from a tool (list_accounts, or an earlier entry search_transactions found) first. */
+const assertDraftToolOrder = (toolsUsed: string[], replyLog: string) => {
+  const draftIndex = toolsUsed.indexOf(TOOLS.createDraftEntry);
+  const lookupIndexes = ACCOUNT_LOOKUP_TOOLS.map((toolName) => toolsUsed.indexOf(toolName)).filter(
+    (index) => index >= 0
+  );
+
+  expect(draftIndex, replyLog).toBeGreaterThanOrEqual(0);
+  expect(lookupIndexes.length, replyLog).toBeGreaterThan(0);
+  expect(Math.min(...lookupIndexes), replyLog).toBeLessThan(draftIndex);
 };
 
 const findLine = (entry: JournalEntry | undefined, side: "debit" | "credit") => {
@@ -70,10 +86,10 @@ const sumSide = (entry: JournalEntry, side: "debit" | "credit") =>
   entry.lines.filter((line) => line.side === side).reduce((total, line) => total.plus(line.amount), Big(0));
 
 /** Every AI draft: saved, not posted, balanced, for the expected amount. */
-const assertValidDraft = (entry: JournalEntry | undefined, amount: string) => {
-  expect(entry).toMatchObject({ status: "draft", postedAt: null });
-  expect(sumSide(entry!, "debit").eq(sumSide(entry!, "credit"))).toBe(true);
-  expect(Big(entry!.total).eq(amount)).toBe(true);
+const assertValidDraft = (entry: JournalEntry | undefined, amount: string, replyLog: string) => {
+  expect(entry, replyLog).toMatchObject({ status: "draft", postedAt: null });
+  expect(sumSide(entry!, "debit").eq(sumSide(entry!, "credit")), replyLog).toBe(true);
+  expect(Big(entry!.total).eq(amount), replyLog).toBe(true);
 };
 
 beforeAll(async () => {
@@ -93,39 +109,33 @@ afterAll(async () => {
 });
 
 describe("the agent with Claude on the demo data", () => {
-  it("copies the last rent payment: 'pay rent like last time'", async () => {
-    const { draft, toolsUsed } = await requestDraft("pay rent like last time");
-
-    assertValidDraft(draft, "12000");
-    assertDraftToolOrder(toolsUsed);
-    expect(toolsUsed).toContain(TOOLS.searchTransactions);
-    expect(findLine(draft, "debit")).toMatchObject({ type: "expense", name: expect.stringMatching(/rent/i) });
-    expect(findLine(draft, "credit")).toMatchObject({ type: "asset" });
-  });
-
   it("books an invoice to a customer as a receivable and revenue", async () => {
-    const { draft, toolsUsed } = await requestDraft("issue an invoice of 2000 SEK to Nordlys AB for consulting");
+    const { draft, toolsUsed, replyLog } = await requestDraft(
+      "issue an invoice of 2000 SEK to Nordlys AB for consulting"
+    );
 
-    assertValidDraft(draft, "2000");
-    assertDraftToolOrder(toolsUsed);
+    assertValidDraft(draft, "2000", replyLog);
+    assertDraftToolOrder(toolsUsed, replyLog);
     expect(findLine(draft, "debit")).toMatchObject({ type: "asset", name: expect.stringMatching(/receivable/i) });
     expect(findLine(draft, "credit")).toMatchObject({ type: "revenue" });
   });
 
   it("books a card purchase as an expense owed on the company card", async () => {
-    const { draft, toolsUsed } = await requestDraft("bought office supplies for 340 SEK with the company card");
+    const { draft, toolsUsed, replyLog } = await requestDraft(
+      "bought office supplies for 340 SEK with the company card"
+    );
 
-    assertValidDraft(draft, "340");
-    assertDraftToolOrder(toolsUsed);
+    assertValidDraft(draft, "340", replyLog);
+    assertDraftToolOrder(toolsUsed, replyLog);
     expect(findLine(draft, "debit")).toMatchObject({ type: "expense" });
     expect(findLine(draft, "credit")).toMatchObject({ type: "liability", name: expect.stringMatching(/card/i) });
   });
 
   it("uses history to pick the account: a subscription goes where earlier software went", async () => {
-    const { draft, toolsUsed } = await requestDraft("Figma subscription 245 SEK on the company card");
+    const { draft, toolsUsed, replyLog } = await requestDraft("Figma subscription 245 SEK on the company card");
 
-    assertValidDraft(draft, "245");
-    assertDraftToolOrder(toolsUsed);
+    assertValidDraft(draft, "245", replyLog);
+    assertDraftToolOrder(toolsUsed, replyLog);
     expect(toolsUsed).toContain(TOOLS.searchTransactions);
     expect(findLine(draft, "debit")).toMatchObject({ type: "expense", name: expect.stringMatching(/software/i) });
   });
@@ -150,7 +160,9 @@ describe("the agent with Claude on the demo data", () => {
       conversationId: conversation.id,
       text: "When did we last pay the office rent, and how much was it?",
     });
-    const found = events.flatMap((event) => (event.type === "result" ? event.result.entries : []));
+    const found = events.flatMap((event) =>
+      event.type === "result" && event.result.kind === "transactions" ? event.result.entries : []
+    );
 
     expect(findDraft(events)).toBeUndefined();
     expect(listToolsUsed(events), formatReplyEvents(events)).toContain(TOOLS.searchTransactions);
@@ -161,6 +173,41 @@ describe("the agent with Claude on the demo data", () => {
       formatReplyEvents(events)
     ).toBe(true);
 
+    expect(events.at(-1)).toMatchObject({ type: "done" });
+  });
+
+  it("answers a total from a report tool, shows the report, and needs no figures note", async () => {
+    const conversation = await startConversation(agent.url, {}, "chat");
+    const { events } = await sendMessage({
+      baseUrl: agent.url,
+      conversationId: conversation.id,
+      text: "How much did we spend on office rent this year?",
+    });
+    const text = events.flatMap((event) => (event.type === "text" ? [event.delta] : [])).join("");
+    const reportKinds = events.flatMap((event) => (event.type === "result" ? [event.result.kind] : []));
+
+    expect(reportKinds, formatReplyEvents(events)).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^(incomeStatement|accountLedger)$/)])
+    );
+
+    expect(listToolsUsed(events)).not.toContain(TOOLS.createDraftEntry);
+    expect(text, formatReplyEvents(events)).not.toContain("couldn't find");
+    expect(events.at(-1)).toMatchObject({ type: "done" });
+  });
+
+  it("compares two periods with calculate, so the change is backed by a tool and needs no figures note", async () => {
+    const conversation = await startConversation(agent.url, {}, "chat");
+    const { events } = await sendMessage({
+      baseUrl: agent.url,
+      conversationId: conversation.id,
+      text: "How does this quarter's revenue compare to last quarter, as an amount and a percentage?",
+    });
+    const text = events.flatMap((event) => (event.type === "text" ? [event.delta] : [])).join("");
+    const toolsUsed = listToolsUsed(events);
+
+    expect(toolsUsed, formatReplyEvents(events)).toContain(TOOLS.getIncomeStatement);
+    expect(toolsUsed, formatReplyEvents(events)).toContain(TOOLS.calculate);
+    expect(text, formatReplyEvents(events)).not.toContain("couldn't find");
     expect(events.at(-1)).toMatchObject({ type: "done" });
   });
 

@@ -16,7 +16,17 @@ describe("createMcpServer", () => {
     const { tools } = await connection.client.listTools();
     const names = tools.map((tool) => tool.name).sort();
 
-    expect(names).toEqual(["create_draft_entry", "get_transaction", "list_accounts", "search_transactions"]);
+    expect(names).toEqual([
+      "create_draft_entry",
+      "get_account_ledger",
+      "get_balance_sheet",
+      "get_income_statement",
+      "get_transaction",
+      "get_trial_balance",
+      "list_accounts",
+      "search_transactions",
+    ]);
+
     expect(names.some((name) => /post|reverse|delete|archive/.test(name))).toBe(false);
   });
 
@@ -26,6 +36,14 @@ describe("createMcpServer", () => {
     const { tools } = await connection.client.listTools();
     const readOnly = tools.filter((tool) => tool.annotations?.readOnlyHint).map((tool) => tool.name);
 
-    expect(readOnly.sort()).toEqual(["get_transaction", "list_accounts", "search_transactions"]);
+    expect(readOnly.sort()).toEqual([
+      "get_account_ledger",
+      "get_balance_sheet",
+      "get_income_statement",
+      "get_transaction",
+      "get_trial_balance",
+      "list_accounts",
+      "search_transactions",
+    ]);
   });
 });

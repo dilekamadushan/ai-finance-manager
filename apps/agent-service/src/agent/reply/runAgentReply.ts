@@ -1,12 +1,14 @@
 import type { AgentReplyEnd, AgentStreamEvent } from "@spiich/shared";
-import { getTodayIsoDate } from "../setup/buildInstructions.ts";
+import { getTodayIsoDate } from "../getTodayIsoDate.ts";
 import { readConversationType } from "../setup/readConversationType.ts";
 import { decideReplyEnd } from "./decideReplyEnd.ts";
+import { readPlainTextQuestion } from "./readPlainTextQuestion.ts";
 import { prepareToolCallChoiceForLastStep } from "./prepareToolCallChoiceForLastStep.ts";
 import { shouldStopAfterQuestion } from "./shouldStopAfterQuestion.ts";
 import { loadConversationEvidence } from "../verify/loadConversationEvidence.ts";
 import { verifyAnswerFigures } from "../verify/verifyAnswerFigures.ts";
 import { mapMastraChunkToStreamEvents } from "../../mappers/mapMastraChunkToStreamEvents.ts";
+import { readToolFailure } from "../../mappers/readToolFailure.ts";
 import type { AgentReplyRun, ChunkLike, ReplySummary, ReplyUsage } from "../types.ts";
 
 const summarizeUsage = ({ inputTokens, outputTokens, cachedInputTokens }: ReplyUsage) => ({
@@ -53,12 +55,31 @@ export const runAgentReply = async ({ agentRuntime, reply, emit }: AgentReplyRun
     // Mastra reports a failed model call as a chunk,
     if (chunk.type === "error") throw chunk.payload?.error;
 
-    if (chunk.type === "tool-result") summary.evidence.push(JSON.stringify(chunk.payload?.result ?? null));
+    const toolFailure = readToolFailure(chunk);
+
+    // Handled: the model sees the reason and carries on, so the reply still answers.
+    if (toolFailure) logger.warn({ conversationId: reply.conversationId, ...toolFailure }, "tool call failed");
+
+    // Only what a tool returned backs a figure; a failure's message echoes the model's own input.
+    if (chunk.type === "tool-result" && !toolFailure) {
+      summary.evidence.push(JSON.stringify(chunk.payload?.result ?? null));
+    }
 
     mapMastraChunkToStreamEvents(chunk).forEach((event) => {
       recordEvent(summary, event);
       emit(event);
     });
+  }
+
+  const conversationType = readConversationType(reply.requestContext);
+  const plainTextQuestion = readPlainTextQuestion(summary, conversationType);
+
+  // The prompt says every question goes through ask_user; when the model asks in plain text anyway, treat it as asked.
+  if (plainTextQuestion) {
+    logger.warn({ conversationId: reply.conversationId }, "agent asked in plain text instead of ask_user");
+
+    summary.asked = true;
+    emit({ type: "question", question: plainTextQuestion, options: [] });
   }
 
   const finishReason = await agentActivityStream.finishReason;
@@ -74,7 +95,7 @@ export const runAgentReply = async ({ agentRuntime, reply, emit }: AgentReplyRun
   verifyAnswerFigures({
     answer: summary.answer,
     evidence: [...summary.evidence, ...conversationEvidence],
-    conversationType: readConversationType(reply.requestContext),
+    conversationType,
     conversationId: reply.conversationId,
     logger,
     emit,

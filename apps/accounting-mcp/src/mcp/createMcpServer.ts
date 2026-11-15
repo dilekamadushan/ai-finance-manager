@@ -1,19 +1,13 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { SERVICE_NAME, SERVICE_VERSION } from "../config/constants.ts";
-import { registerCreateDraftEntryTool } from "../tools/registerCreateDraftEntryTool.ts";
-import { registerGetTransactionTool } from "../tools/registerGetTransactionTool.ts";
-import { registerListAccountsTool } from "../tools/registerListAccountsTool.ts";
-import { registerSearchTransactionsTool } from "../tools/registerSearchTransactionsTool.ts";
+import { ACCOUNT_TOOLS } from "../tools/accounts/accountTools.ts";
+import { REPORT_TOOLS } from "../tools/reports/reportTools.ts";
+import { TRANSACTION_TOOLS } from "../tools/transactions/transactionTools.ts";
 import type { McpServerDependencies } from "./types.ts";
 
-const TOOLS = [
-  registerListAccountsTool,
-  registerSearchTransactionsTool,
-  registerGetTransactionTool,
-  registerCreateDraftEntryTool,
-];
-
 /** Read and draft tools only: no tool can post, reverse or change accounts. */
+const TOOLS = [...ACCOUNT_TOOLS, ...TRANSACTION_TOOLS, ...REPORT_TOOLS];
+
 export const createMcpServer = (dependencies: McpServerDependencies) => {
   const server = new McpServer({ name: SERVICE_NAME, version: SERVICE_VERSION });
 

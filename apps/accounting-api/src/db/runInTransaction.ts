@@ -1,13 +1,13 @@
 import type { DatabaseContext, Transaction } from "./types.ts";
-import { handlePgError } from "../errors/handlePgError.ts";
+import { handleTransactionError } from "../errors/handleTransactionError.ts";
 
 export const runInTransaction = async <T>(
-  { database, logger }: DatabaseContext,
+  { database, logger, operation }: DatabaseContext,
   work: (transaction: Transaction) => Promise<T>
 ) => {
   try {
     return await database.transaction(work);
   } catch (error) {
-    return handlePgError(error, logger);
+    return handleTransactionError(error, { logger, operation });
   }
 };

@@ -1,18 +1,28 @@
 import { addCorrelationIdHeader } from "@spiich/logger";
-import type { Account, JournalEntry, JournalEntryPage, ProblemDetails } from "@spiich/shared";
+import type {
+  Account,
+  AccountLedger,
+  BalanceSheet,
+  IncomeStatement,
+  JournalEntry,
+  JournalEntryPage,
+  ProblemDetails,
+  TrialBalance,
+} from "@spiich/shared";
 import { AccountingApiError } from "./AccountingApiError.ts";
 import {
   ACCOUNTS_PATH,
   DRAFT_ENTRIES_PATH,
   ENTRIES_PATH,
   HEALTH_PATH,
+  REPORTS_PATH,
   IDEMPOTENCY_KEY_HEADER,
   INVALID_RESPONSE_STATUS,
   MILLISECONDS_PER_SECOND,
   TIMEOUT_ERROR_NAME,
   UNREACHABLE_STATUS,
 } from "./constants.ts";
-import type { AccountingApiClient, AccountingApiClientOptions, ApiCall, EntrySearch } from "./types.ts";
+import type { AccountingApiClient, AccountingApiClientOptions, ApiCall, QueryValues } from "./types.ts";
 
 const buildHeaders = ({ options, request }: ApiCall) => {
   const headers: Record<string, string> = { "content-type": "application/json" };
@@ -107,26 +117,41 @@ const requestApi = async <T>(call: ApiCall): Promise<T> => {
   throw error;
 };
 
-const buildSearchPath = (search: EntrySearch) => {
-  const query = new URLSearchParams();
+const buildQueryPath = (path: string, values: QueryValues) => {
+  const searchParams = new URLSearchParams();
 
-  Object.entries(search).forEach(([key, value]) => {
-    if (value !== undefined && value !== "") query.set(key, String(value));
+  Object.entries(values).forEach(([key, value]) => {
+    if (value !== undefined && value !== "") searchParams.set(key, String(value));
   });
 
-  return query.size > 0 ? `${ENTRIES_PATH}?${query.toString()}` : ENTRIES_PATH;
+  return searchParams.size > 0 ? `${path}?${searchParams.toString()}` : path;
 };
 
 /** Typed calls to accounting-api. accounting-mcp never touches the database; every rule stays in the API. */
 export const createAccountingApiClient = (options: AccountingApiClientOptions): AccountingApiClient => ({
   listAccounts: () => requestApi<Account[]>({ options, request: { path: ACCOUNTS_PATH } }),
-  searchEntries: (search) => requestApi<JournalEntryPage>({ options, request: { path: buildSearchPath(search) } }),
+  searchEntries: (search) =>
+    requestApi<JournalEntryPage>({ options, request: { path: buildQueryPath(ENTRIES_PATH, search) } }),
   getEntry: (entryId) =>
     requestApi<JournalEntry>({ options, request: { path: `${ENTRIES_PATH}/${encodeURIComponent(entryId)}` } }),
   createDraftEntry: (body, idempotencyKey) =>
     requestApi<JournalEntry>({
       options,
       request: { path: DRAFT_ENTRIES_PATH, method: "POST", body, idempotencyKey },
+    }),
+  getTrialBalance: (query) =>
+    requestApi<TrialBalance>({ options, request: { path: buildQueryPath(`${REPORTS_PATH}/trial-balance`, query) } }),
+  getIncomeStatement: (query) =>
+    requestApi<IncomeStatement>({
+      options,
+      request: { path: buildQueryPath(`${REPORTS_PATH}/income-statement`, query) },
+    }),
+  getBalanceSheet: (query) =>
+    requestApi<BalanceSheet>({ options, request: { path: buildQueryPath(`${REPORTS_PATH}/balance-sheet`, query) } }),
+  getAccountLedger: (accountId, search) =>
+    requestApi<AccountLedger>({
+      options,
+      request: { path: buildQueryPath(`${ACCOUNTS_PATH}/${encodeURIComponent(accountId)}/ledger`, search) },
     }),
   checkHealth: () =>
     requestApi({ options, request: { path: HEALTH_PATH } }).then(

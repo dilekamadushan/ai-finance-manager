@@ -8,6 +8,7 @@ import { ChatThread } from "./ChatThread.tsx";
 export const ChatConversation = ({
   openedConversationId,
   initialMessages,
+  initialInputText,
   onConversationStarted,
 }: ChatConversationProps) => {
   // Null for a new chat until its first message starts the conversation.
@@ -33,6 +34,7 @@ export const ChatConversation = ({
   return (
     <ChatThread
       messages={messages}
+      initialInputText={initialInputText}
       emptyHint="Ask about your finances, e.g. “When did we last pay rent?” or “Show this month’s software costs.”"
       inputLabel="Ask about your finances"
       inputPlaceholder="Ask about your finances…"

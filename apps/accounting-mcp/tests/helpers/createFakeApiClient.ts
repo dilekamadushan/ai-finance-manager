@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 import type { AccountingApiClient } from "../../src/clients/types.ts";
 import { buildEntry } from "./buildEntry.ts";
+import { buildAccountLedger, buildBalanceSheet, buildIncomeStatement, buildTrialBalance } from "./buildReports.ts";
 
 /** Answers like accounting-api with fixed data; override one method to test a failure. */
 export const createFakeApiClient = (overrides: Partial<AccountingApiClient> = {}): AccountingApiClient => ({
@@ -8,6 +9,10 @@ export const createFakeApiClient = (overrides: Partial<AccountingApiClient> = {}
   searchEntries: vi.fn(async () => ({ items: [buildEntry()], total: 1, page: 1, pageSize: 25 })),
   getEntry: vi.fn(async () => buildEntry()),
   createDraftEntry: vi.fn(async () => buildEntry()),
+  getTrialBalance: vi.fn(async () => buildTrialBalance()),
+  getIncomeStatement: vi.fn(async () => buildIncomeStatement()),
+  getBalanceSheet: vi.fn(async () => buildBalanceSheet()),
+  getAccountLedger: vi.fn(async () => buildAccountLedger()),
   checkHealth: vi.fn(async () => true),
   ...overrides,
 });
