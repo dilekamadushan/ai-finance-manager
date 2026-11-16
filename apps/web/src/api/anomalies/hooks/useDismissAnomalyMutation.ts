@@ -3,4 +3,4 @@ import { anomalyQueries } from "../anomalyQueries.ts";
 import { dismissAnomaly } from "../requests/dismissAnomaly.ts";
 
 export const useDismissAnomalyMutation = () =>
-  useMutation({ mutationFn: dismissAnomaly, meta: { invalidates: anomalyQueries.all() } });
+  useMutation({ mutationFn: dismissAnomaly, meta: { invalidates: [anomalyQueries.all()] } });

@@ -53,6 +53,13 @@ const fillDescription = async (user: ReturnType<typeof userEvent.setup>, descrip
 };
 
 describe("Add with AI", () => {
+  it("starts with the description it was opened with (e.g. from the dashboard), ready to send", async () => {
+    mockAiDraft();
+    renderWithProviders(<NewEntryView />, { route: "/entries/new?mode=ai&description=Paid+2%2C400+rent" });
+
+    expect(await screen.findByLabelText("Describe a transaction")).toHaveValue("Paid 2,400 rent");
+  });
+
   it("streams the reply, puts the AI's draft in the form, and posting posts that same draft", async () => {
     const user = userEvent.setup();
     const requests = mockFetch([

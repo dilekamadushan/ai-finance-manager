@@ -11,11 +11,11 @@ const invalidateAfterMutation = (
   mutation: Mutation<unknown, unknown, unknown, unknown>,
   context: MutationFunctionContext
 ) => {
-  const queryKey = mutation.meta?.invalidates;
+  const queryKeys = mutation.meta?.invalidates;
 
-  if (!queryKey) return;
+  if (!queryKeys) return;
 
-  return context.client.invalidateQueries({ queryKey });
+  return Promise.all(queryKeys.map((queryKey) => context.client.invalidateQueries({ queryKey })));
 };
 /* eslint-enable max-params */
 

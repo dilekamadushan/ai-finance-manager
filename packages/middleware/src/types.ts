@@ -46,3 +46,14 @@ declare module "express-serve-static-core" {
     userId: string;
   }
 }
+
+/** Any event sent over SSE: its type names the event, the rest is its data. */
+export type SseEvent = { type: string };
+
+/** What a change stream needs from a change listener (e.g. @spiich/db's ChangeListener). */
+export type ChangeSource = {
+  subscribe: (userId: string, onChange: () => void) => void;
+  unsubscribe: (userId: string, onChange: () => void) => void;
+};
+
+export type ChangeStreamOptions = { changeSource: ChangeSource; event: SseEvent };

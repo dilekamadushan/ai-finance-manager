@@ -2,6 +2,7 @@ import { createHealthPool, createPool } from "@spiich/db";
 import { pino } from "pino";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
+import { SILENT_CHANGE_SOURCE } from "../helpers/constants.ts";
 import { createApp } from "../../src/app/createApp.ts";
 import { loadConfig } from "../../src/config/loadConfig.ts";
 import { createDrizzleClient } from "../../src/db/createDrizzleClient.ts";
@@ -19,6 +20,7 @@ describe("GET /api/health when the database is unreachable", () => {
       dbClient: createDrizzleClient(pool),
       pool,
       healthPool,
+      ledgerChanges: SILENT_CHANGE_SOURCE,
       logger,
     });
 

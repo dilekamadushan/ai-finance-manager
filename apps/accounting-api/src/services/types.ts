@@ -2,6 +2,7 @@ import type { Logger } from "@spiich/logger";
 import type {
   AccountLedgerQuery,
   CreateAccountRequest,
+  DashboardTrendsQuery,
   ListEntriesQuery,
   ReportAsOfQuery,
   ReportPeriodQuery,
@@ -57,3 +58,10 @@ export type AccountLedgerOptions = {
 export type EntryCurrencyRequest = { userId: string; currencyCode?: string; exchangeRate?: string };
 
 export type LineAccountsRequest = { userId: string; lines: LineInput[]; entryCurrency: EntryCurrency };
+
+export type DashboardTrendsOptions = {
+  dbClient: DbClient;
+  logger: Logger;
+  userId: string;
+  query: DashboardTrendsQuery;
+};

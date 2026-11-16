@@ -5,6 +5,7 @@ import type { listEntriesQuerySchema } from "./schemas/listEntriesQuerySchema.ts
 import type { accountLedgerQuerySchema } from "./schemas/accountLedgerQuerySchema.ts";
 import type { reportAsOfQuerySchema } from "./schemas/reportAsOfQuerySchema.ts";
 import type { reportPeriodQuerySchema } from "./schemas/reportPeriodQuerySchema.ts";
+import type { dashboardTrendsQuerySchema } from "./schemas/dashboardTrendsQuerySchema.ts";
 import type { dismissAnomalyRequestSchema } from "./schemas/dismissAnomalyRequestSchema.ts";
 import type { listAnomaliesQuerySchema } from "./schemas/listAnomaliesQuerySchema.ts";
 import type {
@@ -13,6 +14,7 @@ import type {
   ANOMALY_STATUS_FILTERS,
   ANOMALY_STATUSES,
   CONVERSATION_TYPES,
+  LIVE_UPDATE_EVENTS,
 } from "./constants.ts";
 
 export type AccountType = "asset" | "liability" | "equity" | "revenue" | "expense";
@@ -238,7 +240,81 @@ export type DismissAnomalyRequest = z.output<typeof dismissAnomalyRequestSchema>
 export type ListAnomaliesQuery = z.output<typeof listAnomaliesQuerySchema>;
 
 /** What starting a check answers: "started", or "running" when one is already going for this user. */
-export type AnomalyCheckStart = { status: "started" | "running" };
+export type AnomalyDetectionStart = { status: "started" | "running" };
 
 /** `lastCheckFailed`: the latest check stopped with an error, so its results are missing. */
-export type AnomalyCheckStatus = { running: boolean; lastCheckFailed: boolean };
+export type AnomalyDetectionStatus = { running: boolean; lastCheckFailed: boolean };
+
+export type DashboardTrendsQuery = z.output<typeof dashboardTrendsQuerySchema>;
+
+/** A figure now and in the period it is compared with; `changePercent` is null when the earlier figure was zero. */
+export type DashboardFigure = { amount: Money; previous: Money; change: Money; changePercent: string | null };
+
+/** This month so far (`from`–`to`) against the same days of last month (`compareFrom`–`compareTo`). */
+export type DashboardPeriod = { from: string; to: string; compareFrom: string; compareTo: string };
+
+/** One account's figure this month so far against the same days of last month. */
+export type DashboardAccountChange = ReportAccount & DashboardFigure;
+
+/** Cash is the 19xx bank accounts: its `previous` is the balance at the end of last month. */
+export type DashboardKeyFigures = {
+  cash: DashboardFigure;
+  revenue: DashboardFigure;
+  expenses: DashboardFigure;
+  netIncome: DashboardFigure;
+};
+
+/** Over the last whole months: `averageMonthlyNet` and the margin; `runwayMonths` only when cash is shrinking. */
+export type DashboardHealth = {
+  averageMonthlyNet: Money;
+  profitMarginPercent: string | null;
+  runwayMonths: string | null;
+  owedToYou: Money;
+  youOwe: Money;
+  draftCount: number;
+};
+
+export type DashboardYearToDate = { from: string; to: string; revenue: Money; expenses: Money; netIncome: Money };
+
+export type DashboardSummary = {
+  period: DashboardPeriod;
+  keyFigures: DashboardKeyFigures;
+  health: DashboardHealth;
+  /** The revenue or expense account that moved most against the same days of last month. */
+  biggestChange: DashboardAccountChange | null;
+  yearToDate: DashboardYearToDate;
+};
+
+export type DashboardExpenseAmount = ReportAccount & { amount: Money };
+
+/** One month of the trends; the last month is the current one so far. */
+export type DashboardMonth = {
+  month: string;
+  from: string;
+  to: string;
+  revenue: Money;
+  expenses: Money;
+  netIncome: Money;
+  cashIn: Money;
+  cashOut: Money;
+  cashAtEnd: Money;
+  expensesByAccount: DashboardExpenseAmount[];
+};
+
+export type DashboardTrends = { months: DashboardMonth[] };
+
+/** An account's balance today and how much it moved since the month began. */
+export type DashboardAccountBalance = ReportAccount & { balance: Money; change: Money };
+
+export type DashboardAccounts = {
+  asOf: string;
+  assets: DashboardAccountBalance[];
+  liabilities: DashboardAccountBalance[];
+  equity: DashboardAccountBalance[];
+  /** All profit so far, as the balance sheet shows it in equity; `change` is this month's net income. */
+  profitSoFar: { balance: Money; change: Money };
+  /** The biggest expense accounts this month so far against the same days of last month. */
+  topExpenses: DashboardAccountChange[];
+};
+
+export type LiveUpdateEvent = { type: (typeof LIVE_UPDATE_EVENTS)[keyof typeof LIVE_UPDATE_EVENTS] };

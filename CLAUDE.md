@@ -161,15 +161,15 @@ layer), plus `agents/` for the agents themselves:
 ```
 src/
   routes/         createConversationsRouter.ts (list, start, GET :id/messages history, POST :id/messages streams the
-                  reply), createAnomaliesRouter.ts (list, dismiss, POST checks = "Check now", GET checks/current),
+                  reply), createAnomaliesRouter.ts (list, dismiss, POST detection-runs = "Check now", GET detection-runs/current),
                   health
   services/       conversationsService, anomaliesService (list, dismiss, record a run's alerts, resolve reversed),
-                  checkRunsService (start a run, fail it, status, "already checked today")
-  repositories/   anomaliesRepository, checkRunsRepository: SQL only, on agent-service's own tables
+                  anomalyDetectionRunsService (start a run, fail it, status, "already checked today")
+  repositories/   anomaliesRepository, anomalyDetectionRunsRepository: SQL only, on agent-service's own tables
   mappers/        mapMastraChunkToStreamEvents (Mastra stream → our AgentStreamEvents), mapChatMessages (stored
                   history → ChatMessage), mapConversation, anomalyMapper, readDraftEntry, readTransactionsResult
-  db/             schema/ (anomalies, anomaly_check_runs), migrations/, dbClient (pool + Drizzle client)
-  schedules/      startSchedules (every timer job the config turns on), scheduleDailyAnomalyChecks
+  db/             schema/ (anomalies, anomaly_detection_runs), migrations/, dbClient (pool + Drizzle client)
+  schedules/      startSchedules (every timer job the config turns on), scheduleDailyAnomalyDetection
   agents/
     shared/       what every agent uses: tools/ (createMcpToolLoader: accounting-mcp, forwards token + correlation
                   id; selectTools: the allowlist by name; calculateTool: exact arithmetic with big.js),

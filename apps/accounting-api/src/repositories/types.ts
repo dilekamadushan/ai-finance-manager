@@ -114,6 +114,9 @@ export type AccountTotalsRow = {
   credits: string;
 };
 
+/** One account's posted debits and credits in one month (`month` like "2026-11"). */
+export type MonthlyAccountTotalsRow = AccountTotalsRow & { month: string };
+
 export type AccountSummary = { accountId: string; code: string; name: string; type: AccountType };
 
 export type LedgerRange = { userId: string; accountId: string; normalSide: EntrySide; from: string | null; to: string };

@@ -18,6 +18,11 @@ export const entryQueries = {
       },
       placeholderData: keepPreviousData,
     }),
+  recent: (count: number) =>
+    queryOptions({
+      queryKey: [...entryQueries.all(), "recent", count] as const,
+      queryFn: () => fetchEntries({ search: "", status: "all", page: 1, pageSize: count }),
+    }),
   detail: (entryId: string) =>
     queryOptions({
       queryKey: [...entryQueries.all(), "detail", entryId] as const,

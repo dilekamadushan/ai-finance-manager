@@ -34,6 +34,7 @@ const FUNCTION_VERBS = [
   "fetch",
   "fill",
   "find",
+  "finish",
   "format",
   "forward",
   "get",

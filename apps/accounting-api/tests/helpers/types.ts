@@ -1,7 +1,7 @@
 import type { DatabasePool } from "@spiich/db";
 import type { Express } from "express";
 import type request from "supertest";
-import type { RateLimitConfig } from "@spiich/middleware";
+import type { ChangeSource, RateLimitConfig } from "@spiich/middleware";
 import type { DbClient } from "../../src/db/types.ts";
 
 export type TestContext = {
@@ -13,4 +13,5 @@ export type TestContext = {
   close: () => Promise<void>;
 };
 
-export type TestContextOptions = { rateLimit?: RateLimitConfig };
+/** `ledgerChanges` is silent unless a test checks live updates with a real listener. */
+export type TestContextOptions = { rateLimit?: RateLimitConfig; ledgerChanges?: ChangeSource };

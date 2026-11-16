@@ -19,9 +19,9 @@ const requestAs = (userId: string, path: string, init: RequestInit = {}) =>
 
 const readStatusWhenCheckEnds = async (userId: string) => {
   for (let attempt = 0; attempt < POLL_LIMIT; attempt += 1) {
-    const checkStatus = await (await requestAs(userId, "/agent/anomalies/checks/current")).json();
+    const detectionStatus = await (await requestAs(userId, "/agent/anomalies/detection-runs/current")).json();
 
-    if (!checkStatus.running) return checkStatus;
+    if (!detectionStatus.running) return detectionStatus;
 
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
   }
@@ -50,7 +50,7 @@ describe("anomalies routes", () => {
 
   it("starts a check with Check now, and says when the last check didn't finish", async () => {
     const userId = randomUUID();
-    const response = await requestAs(userId, "/agent/anomalies/checks", { method: "POST" });
+    const response = await requestAs(userId, "/agent/anomalies/detection-runs", { method: "POST" });
 
     expect(response.status).toBe(202);
     expect(await response.json()).toEqual({ status: "started" });

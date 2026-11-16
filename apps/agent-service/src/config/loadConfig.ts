@@ -24,9 +24,9 @@ export const loadConfig = (environment: NodeJS.ProcessEnv = process.env): Config
       modelMaxRetries: values.AGENT_MODEL_MAX_RETRIES,
       timeoutMs: values.AGENT_TIMEOUT_MS,
     },
-    anomalyChecks: {
-      scheduled: values.ANOMALY_CHECKS_ENABLED === "true",
-      hourUtc: values.ANOMALY_CHECK_HOUR_UTC,
+    anomalyDetection: {
+      scheduled: values.ANOMALY_DETECTION_ENABLED === "true",
+      hourUtc: values.ANOMALY_DETECTION_HOUR_UTC,
       limits: {
         maxSteps: values.ANOMALY_MAX_STEPS,
         maxOutputTokens: values.ANOMALY_MAX_OUTPUT_TOKENS,

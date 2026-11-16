@@ -1,4 +1,18 @@
 export type {
+  DashboardAccountBalance,
+  DashboardAccountChange,
+  DashboardAccounts,
+  DashboardExpenseAmount,
+  DashboardFigure,
+  DashboardHealth,
+  DashboardKeyFigures,
+  DashboardMonth,
+  DashboardPeriod,
+  DashboardSummary,
+  DashboardTrends,
+  DashboardTrendsQuery,
+  DashboardYearToDate,
+  LiveUpdateEvent,
   Anomaly,
   AnomalyEntry,
   AnomalyType,
@@ -6,8 +20,8 @@ export type {
   AnomalySeverity,
   AnomalyStatus,
   AnomalyStatusFilter,
-  AnomalyCheckStart,
-  AnomalyCheckStatus,
+  AnomalyDetectionStart,
+  AnomalyDetectionStatus,
   DismissedAnomaly,
   DismissAnomalyRequest,
   ListAnomaliesQuery,
@@ -50,6 +64,9 @@ export type {
 } from "./types.ts";
 export {
   ACCOUNT_CODE_PATTERN,
+  DEFAULT_TREND_MONTHS,
+  LIVE_UPDATE_EVENTS,
+  MAX_TREND_MONTHS,
   ANOMALY_NOTE_MAX_LENGTH,
   ANOMALY_REASON_MAX_LENGTH,
   ANOMALY_TITLE_MAX_LENGTH,
@@ -92,3 +109,4 @@ export { reportPeriodQuerySchema } from "./schemas/reportPeriodQuerySchema.ts";
 export { getNormalSide } from "./getNormalSide.ts";
 export { dismissAnomalyRequestSchema } from "./schemas/dismissAnomalyRequestSchema.ts";
 export { listAnomaliesQuerySchema } from "./schemas/listAnomaliesQuerySchema.ts";
+export { dashboardTrendsQuerySchema } from "./schemas/dashboardTrendsQuerySchema.ts";

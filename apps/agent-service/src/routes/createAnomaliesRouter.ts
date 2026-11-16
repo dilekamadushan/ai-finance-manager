@@ -1,16 +1,26 @@
 import { randomUUID } from "node:crypto";
 import { getCorrelationId } from "@spiich/logger";
-import { parseRequest } from "@spiich/middleware";
-import { dismissAnomalyRequestSchema, HTTP_STATUS, listAnomaliesQuerySchema } from "@spiich/shared";
-import type { AnomalyCheckStart, AnomalyCheckStatus } from "@spiich/shared";
+import { createChangeStreamHandler, parseRequest } from "@spiich/middleware";
+import { dismissAnomalyRequestSchema, HTTP_STATUS, LIVE_UPDATE_EVENTS, listAnomaliesQuerySchema } from "@spiich/shared";
+import type { AnomalyDetectionStart, AnomalyDetectionStatus } from "@spiich/shared";
 import { Router } from "express";
 import { dismissAnomaly, listAnomalies } from "../services/anomaliesService.ts";
 import { anomalyParamsSchema } from "./anomalyParamsSchema.ts";
 import type { AnomaliesRouterDependencies } from "./types.ts";
 
 /** The caller's alerts, "Not an anomaly", and "Check now" (a check runs in the background). */
-export const createAnomaliesRouter = ({ dbClient, anomalyCheckRunner }: AnomaliesRouterDependencies) => {
+export const createAnomaliesRouter = ({
+  dbClient,
+  anomalyChanges,
+  anomalyDetectionRunner,
+}: AnomaliesRouterDependencies) => {
   const router = Router();
+
+  // Stays open: an event each time the user's alerts or checks change, so the bell and alerts refetch.
+  router.get(
+    "/events",
+    createChangeStreamHandler({ changeSource: anomalyChanges, event: { type: LIVE_UPDATE_EVENTS.anomaliesChanged } })
+  );
 
   router.get("/", async (request, response) => {
     const parsedAnomaliesQuery = parseRequest(listAnomaliesQuerySchema, request.query);
@@ -34,23 +44,23 @@ export const createAnomaliesRouter = ({ dbClient, anomalyCheckRunner }: Anomalie
     response.json(dismissedAnomaly);
   });
 
-  router.post("/checks", async (request, response) => {
+  router.post("/detection-runs", async (request, response) => {
     const identity = {
       userId: request.userId,
       authorization: request.header("authorization") ?? "",
       correlationId: getCorrelationId() ?? randomUUID(),
     };
-    const { status } = await anomalyCheckRunner.startCheck(identity, "manual");
-    const checkStart: AnomalyCheckStart = { status };
+    const { status } = await anomalyDetectionRunner.startDetection(identity, "manual");
+    const checkStart: AnomalyDetectionStart = { status };
 
     response.status(HTTP_STATUS.accepted).json(checkStart);
   });
 
-  router.get("/checks/current", async (request, response) => {
+  router.get("/detection-runs/current", async (request, response) => {
     const userId = request.userId;
-    const checkStatus: AnomalyCheckStatus = await anomalyCheckRunner.readStatus(userId);
+    const detectionStatus: AnomalyDetectionStatus = await anomalyDetectionRunner.readStatus(userId);
 
-    response.json(checkStatus);
+    response.json(detectionStatus);
   });
 
   return router;

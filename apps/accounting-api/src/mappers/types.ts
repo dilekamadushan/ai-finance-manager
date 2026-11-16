@@ -1,8 +1,9 @@
-import type { JournalLine, ReportSection } from "@spiich/shared";
+import type { DashboardPeriod, JournalLine, ReportSection } from "@spiich/shared";
 import type Big from "big.js";
 import type {
   AccountSummary,
   AccountTotalsRow,
+  MonthlyAccountTotalsRow,
   EntryHeader,
   LedgerLineRow,
   LedgerSummaryRow,
@@ -30,3 +31,38 @@ export type AccountLedgerInput = {
 export type ExactSection = { section: ReportSection; total: Big };
 
 export type ReversalEntryInput = { userId: string; original: EntryHeader; currencyId: string; entryDate: string };
+
+/** Account totals over a period, with the period's first and last day. */
+export type PeriodTotals = { from: string; to: string; rows: AccountTotalsRow[] };
+
+export type DashboardSummaryInput = {
+  period: DashboardPeriod;
+  balancesNow: AccountTotalsRow[];
+  balancesAtLastMonthEnd: AccountTotalsRow[];
+  monthTotals: AccountTotalsRow[];
+  compareTotals: AccountTotalsRow[];
+  healthTotals: AccountTotalsRow[];
+  healthMonthCount: number;
+  yearToDate: PeriodTotals;
+  draftCount: number;
+};
+
+/** One month of the trends window: "2026-11" and its first and last day (today for the current month). */
+export type TrendMonth = { month: string; from: string; to: string };
+
+export type DashboardTrendsInput = {
+  months: TrendMonth[];
+  monthlyTotals: MonthlyAccountTotalsRow[];
+  openingTotals: AccountTotalsRow[];
+};
+
+export type DashboardAccountsInput = {
+  asOf: string;
+  balancesNow: AccountTotalsRow[];
+  balancesBeforeMonth: AccountTotalsRow[];
+  monthTotals: AccountTotalsRow[];
+  compareTotals: AccountTotalsRow[];
+};
+
+/** An account with its amount now and in the period compared with. */
+export type AccountComparison = { account: AccountTotalsRow; amount: Big; previous: Big };

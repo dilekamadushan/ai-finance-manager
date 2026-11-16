@@ -2,20 +2,20 @@ import { randomUUID } from "node:crypto";
 import { createPool } from "@spiich/db";
 import { afterAll, describe, expect, it } from "vitest";
 import { createDrizzleClient } from "../../../src/db/createDrizzleClient.ts";
-import type { ConfirmedAnomaly } from "../../../src/mappers/types.ts";
 import {
   dismissAnomaly,
   listAnomalies,
-  recordCheckRun,
+  finishAnomalyDetectionRun,
   resolveAnomalies,
 } from "../../../src/services/anomaliesService.ts";
 import {
-  hasFinishedRunOn,
-  markCheckRunFailed,
-  readCheckStatus,
-  startCheckRun,
-} from "../../../src/services/checkRunsService.ts";
+  hasFinishedAnomalyDetectionOn,
+  markAnomalyDetectionRunFailed,
+  readAnomalyDetectionStatus,
+  startAnomalyDetectionRun,
+} from "../../../src/services/anomalyDetectionRunsService.ts";
 import { TEST_DATABASE_URL } from "../../helpers/constants.ts";
+import { buildConfirmedAnomaly, buildDetectedEntry } from "./helpers/buildConfirmedAnomaly.ts";
 
 // Each test works as its own new user, so the files can run in parallel on one agent_test.
 const pool = createPool({ connectionString: TEST_DATABASE_URL, applicationName: "anomaly-storage-tests" });
@@ -25,33 +25,21 @@ const RUN_DATE = "2026-11-16";
 const NO_STALE_RUNS = new Date(0);
 const COUNTS = { proposedCount: 2, verifiedCount: 2, confirmedCount: 2 };
 
-const buildEntry = (number: number) => ({
-  id: randomUUID(),
-  number: `JE-${number}`,
-  date: "2026-11-12",
-  description: "ICA groceries",
-  total: "412.5000",
-});
-
-const buildConfirmed = (overrides: Partial<ConfirmedAnomaly>): ConfirmedAnomaly => ({
-  type: "unusual_amount",
-  severity: "medium",
-  title: "Groceries ten times the usual",
-  reason: "4,125.00 against a usual 412.50.",
-  figuresChecked: true,
-  entry: buildEntry(1300),
-  relatedEntry: null,
-  ...overrides,
-});
-
 const startRun = (userId: string, trigger: "manual" | "scheduled" = "manual") =>
-  startCheckRun({ dbClient, userId, trigger, period: PERIOD, runDate: RUN_DATE, staleBefore: NO_STALE_RUNS });
+  startAnomalyDetectionRun({
+    dbClient,
+    userId,
+    trigger,
+    period: PERIOD,
+    runDate: RUN_DATE,
+    staleBefore: NO_STALE_RUNS,
+  });
 
 afterAll(async () => {
   await pool.end();
 });
 
-describe("anomaly check runs", () => {
+describe("anomaly detection runs", () => {
   it("allows one running check per user, whatever started it", async () => {
     const userId = randomUUID();
 
@@ -64,9 +52,15 @@ describe("anomaly check runs", () => {
     const userId = randomUUID();
     const scheduledRun = await startRun(userId, "scheduled");
 
-    await recordCheckRun({ dbClient, userId, runId: scheduledRun!.id, counts: COUNTS, confirmedAnomalies: [] });
+    await finishAnomalyDetectionRun({
+      dbClient,
+      userId,
+      runId: scheduledRun!.id,
+      counts: COUNTS,
+      confirmedAnomalies: [],
+    });
 
-    expect(await hasFinishedRunOn({ dbClient, userId, runDate: RUN_DATE })).toBe(true);
+    expect(await hasFinishedAnomalyDetectionOn({ dbClient, userId, runDate: RUN_DATE })).toBe(true);
     expect(await startRun(userId, "scheduled")).toBeNull();
     expect(await startRun(userId, "manual")).toEqual({ id: expect.any(String) });
   });
@@ -77,7 +71,7 @@ describe("anomaly check runs", () => {
     await startRun(userId);
 
     const staleBefore = new Date(Date.now() + 60_000);
-    const nextRun = await startCheckRun({
+    const nextRun = await startAnomalyDetectionRun({
       dbClient,
       userId,
       trigger: "manual",
@@ -93,14 +87,14 @@ describe("anomaly check runs", () => {
     const userId = randomUUID();
     const run = await startRun(userId);
 
-    expect(await readCheckStatus({ dbClient, userId, staleBefore: NO_STALE_RUNS })).toEqual({
+    expect(await readAnomalyDetectionStatus({ dbClient, userId, staleBefore: NO_STALE_RUNS })).toEqual({
       running: true,
       lastCheckFailed: false,
     });
 
-    await markCheckRunFailed({ dbClient, runId: run!.id, failure: "Your records couldn't be read" });
+    await markAnomalyDetectionRunFailed({ dbClient, userId, runId: run!.id, failure: "Your records couldn't be read" });
 
-    expect(await readCheckStatus({ dbClient, userId, staleBefore: NO_STALE_RUNS })).toEqual({
+    expect(await readAnomalyDetectionStatus({ dbClient, userId, staleBefore: NO_STALE_RUNS })).toEqual({
       running: false,
       lastCheckFailed: true,
     });
@@ -111,19 +105,19 @@ describe("alerts", () => {
   it("records a run's alerts against it, most serious first, and when the records were last checked", async () => {
     const userId = randomUUID();
     const run = await startRun(userId);
-    const duplicate = buildConfirmed({
+    const duplicate = buildConfirmedAnomaly({
       type: "duplicate",
       severity: "high",
-      entry: buildEntry(1225),
-      relatedEntry: buildEntry(1224),
+      entry: buildDetectedEntry(1225),
+      relatedEntry: buildDetectedEntry(1224),
     });
 
-    const { newAlertCount } = await recordCheckRun({
+    const { newAlertCount } = await finishAnomalyDetectionRun({
       dbClient,
       userId,
       runId: run!.id,
       counts: COUNTS,
-      confirmedAnomalies: [buildConfirmed({}), duplicate],
+      confirmedAnomalies: [buildConfirmedAnomaly({}), duplicate],
     });
     const anomalyList = await listAnomalies({ dbClient, userId, statusFilter: "open" });
 
@@ -140,15 +134,21 @@ describe("alerts", () => {
 
   it("never stores an alert twice: the same entry and type, or the same pair named the other way round", async () => {
     const userId = randomUUID();
-    const earlier = buildEntry(1224);
-    const later = buildEntry(1225);
+    const earlier = buildDetectedEntry(1224);
+    const later = buildDetectedEntry(1225);
     const firstRun = await startRun(userId);
-    const duplicate = buildConfirmed({ type: "duplicate", entry: later, relatedEntry: earlier });
+    const duplicate = buildConfirmedAnomaly({ type: "duplicate", entry: later, relatedEntry: earlier });
 
-    await recordCheckRun({ dbClient, userId, runId: firstRun!.id, counts: COUNTS, confirmedAnomalies: [duplicate] });
+    await finishAnomalyDetectionRun({
+      dbClient,
+      userId,
+      runId: firstRun!.id,
+      counts: COUNTS,
+      confirmedAnomalies: [duplicate],
+    });
 
     const secondRun = await startRun(userId);
-    const sameAgain = await recordCheckRun({
+    const sameAgain = await finishAnomalyDetectionRun({
       dbClient,
       userId,
       runId: secondRun!.id,
@@ -162,10 +162,16 @@ describe("alerts", () => {
 
   it("keeps a dismissal when the same thing is found again, and only the owner can dismiss", async () => {
     const userId = randomUUID();
-    const confirmed = buildConfirmed({});
+    const confirmed = buildConfirmedAnomaly({});
     const firstRun = await startRun(userId);
 
-    await recordCheckRun({ dbClient, userId, runId: firstRun!.id, counts: COUNTS, confirmedAnomalies: [confirmed] });
+    await finishAnomalyDetectionRun({
+      dbClient,
+      userId,
+      runId: firstRun!.id,
+      counts: COUNTS,
+      confirmedAnomalies: [confirmed],
+    });
 
     const [anomaly] = (await listAnomalies({ dbClient, userId, statusFilter: "open" })).items;
 
@@ -177,7 +183,13 @@ describe("alerts", () => {
 
     const secondRun = await startRun(userId);
 
-    await recordCheckRun({ dbClient, userId, runId: secondRun!.id, counts: COUNTS, confirmedAnomalies: [confirmed] });
+    await finishAnomalyDetectionRun({
+      dbClient,
+      userId,
+      runId: secondRun!.id,
+      counts: COUNTS,
+      confirmedAnomalies: [confirmed],
+    });
 
     expect((await listAnomalies({ dbClient, userId, statusFilter: "open" })).items).toEqual([]);
 
@@ -190,12 +202,15 @@ describe("alerts", () => {
     const userId = randomUUID();
     const run = await startRun(userId);
 
-    await recordCheckRun({
+    await finishAnomalyDetectionRun({
       dbClient,
       userId,
       runId: run!.id,
       counts: COUNTS,
-      confirmedAnomalies: [buildConfirmed({ entry: buildEntry(1301) }), buildConfirmed({ entry: buildEntry(1302) })],
+      confirmedAnomalies: [
+        buildConfirmedAnomaly({ entry: buildDetectedEntry(1301) }),
+        buildConfirmedAnomaly({ entry: buildDetectedEntry(1302) }),
+      ],
     });
 
     const [first, second] = (await listAnomalies({ dbClient, userId, statusFilter: "open" })).items;

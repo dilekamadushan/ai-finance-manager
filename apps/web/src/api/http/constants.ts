@@ -15,3 +15,10 @@ export const FALLBACK_ERROR_MESSAGE = "Something went wrong. Try again.";
 export const IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
 
 export const ABORT_ERROR_NAME = "AbortError";
+
+/** An SSE block is "event: <type>\ndata: <json>"; blocks end with a blank line. */
+export const SSE_EVENT_SEPARATOR = "\n\n";
+
+export const SSE_DATA_PREFIX = "data: ";
+
+export const SSE_LINE_SEPARATOR = "\n";

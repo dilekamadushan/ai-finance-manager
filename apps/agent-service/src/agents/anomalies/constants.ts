@@ -13,7 +13,7 @@ export const ANOMALY_TOOL_NAMES: readonly string[] = [
 ];
 
 /** A check looks at entries dated in the last 30 days (today included); older ones are history. */
-export const CHECK_PERIOD_DAYS = 30;
+export const ANOMALY_DETECTION_PERIOD_DAYS = 30;
 
 /** The judge sees this much of the flagged account's history before the entry. */
 export const JUDGE_HISTORY_DAYS = 120;

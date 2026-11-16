@@ -24,3 +24,6 @@ export const HEALTH_POOL_TIMEOUTS: PoolTimeouts = {
 };
 
 export const PG_ERROR_CODE_LENGTH = 5;
+
+/** After losing its connection, a change listener tries again this often. */
+export const LISTENER_RECONNECT_DELAY_MS = 5_000;

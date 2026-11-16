@@ -8,6 +8,7 @@ import type {
   LedgerPageFilter,
   LedgerRange,
   LedgerSummaryRow,
+  MonthlyAccountTotalsRow,
 } from "./types.ts";
 
 // A line in the base currency, unrounded: NUMERIC keeps it exact, so debits still equal credits after converting.
@@ -44,6 +45,31 @@ export const selectAccountTotals = (
     .where(buildPostedConditions(filter))
     .groupBy(accountsTable.id)
     .orderBy(asc(accountsTable.code));
+
+/** Each account's posted debits and credits per month ("2026-11") in the period; for the dashboard's trends. */
+export const selectMonthlyAccountTotals = (
+  databaseExecutor: DatabaseExecutor,
+  filter: AccountTotalsFilter
+): Promise<MonthlyAccountTotalsRow[]> => {
+  const month = sql<string>`to_char(${journalEntriesTable.entryDate}, 'YYYY-MM')`;
+
+  return databaseExecutor
+    .select({
+      month,
+      accountId: accountsTable.id,
+      code: accountsTable.code,
+      name: accountsTable.name,
+      type: accountsTable.type,
+      debits: sql<string>`coalesce(sum(${baseAmount}) FILTER (WHERE ${journalLinesTable.side} = 'debit'), 0)::text`,
+      credits: sql<string>`coalesce(sum(${baseAmount}) FILTER (WHERE ${journalLinesTable.side} = 'credit'), 0)::text`,
+    })
+    .from(journalLinesTable)
+    .innerJoin(journalEntriesTable, eq(journalLinesTable.entryId, journalEntriesTable.id))
+    .innerJoin(accountsTable, eq(journalLinesTable.accountId, accountsTable.id))
+    .where(buildPostedConditions(filter))
+    .groupBy(month, accountsTable.id)
+    .orderBy(asc(month), asc(accountsTable.code));
+};
 
 /** The balance before the period and at its end, plus the period's debits, credits and number of lines. */
 export const selectLedgerSummary = async (

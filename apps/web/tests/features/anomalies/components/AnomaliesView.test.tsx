@@ -7,7 +7,7 @@ import { mockFetch } from "../../../helpers/mockFetch.ts";
 import { renderWithProviders } from "../../../helpers/renderWithProviders.tsx";
 
 const ANOMALIES_PATH = "/agent/anomalies";
-const CHECKS_PATH = "/agent/anomalies/checks";
+const DETECTION_RUNS_PATH = "/agent/anomalies/detection-runs";
 const IDLE = { running: false, lastCheckFailed: false };
 
 describe("Alerts page", () => {
@@ -24,7 +24,7 @@ describe("Alerts page", () => {
 
     mockFetch([
       { method: "GET", path: ANOMALIES_PATH, body: buildAnomalyList([buildAnomaly(), unchecked]) },
-      { method: "GET", path: `${CHECKS_PATH}/current`, body: IDLE },
+      { method: "GET", path: `${DETECTION_RUNS_PATH}/current`, body: IDLE },
     ]);
 
     renderWithProviders(<AnomaliesView />, { route: "/alerts" });
@@ -53,7 +53,7 @@ describe("Alerts page", () => {
     const user = userEvent.setup();
     const requests = mockFetch([
       { method: "GET", path: ANOMALIES_PATH, body: buildAnomalyList() },
-      { method: "GET", path: `${CHECKS_PATH}/current`, body: IDLE },
+      { method: "GET", path: `${DETECTION_RUNS_PATH}/current`, body: IDLE },
       {
         method: "POST",
         path: `${ANOMALIES_PATH}/${buildAnomaly().id}/dismiss`,
@@ -74,8 +74,8 @@ describe("Alerts page", () => {
     const user = userEvent.setup();
     const requests = mockFetch([
       { method: "GET", path: ANOMALIES_PATH, body: buildAnomalyList([]) },
-      { method: "GET", path: `${CHECKS_PATH}/current`, body: { running: false, lastCheckFailed: true } },
-      { method: "POST", path: CHECKS_PATH, body: { status: "started" } },
+      { method: "GET", path: `${DETECTION_RUNS_PATH}/current`, body: { running: false, lastCheckFailed: true } },
+      { method: "POST", path: DETECTION_RUNS_PATH, body: { status: "started" } },
     ]);
 
     renderWithProviders(<AnomaliesView />, { route: "/alerts" });
@@ -85,6 +85,6 @@ describe("Alerts page", () => {
 
     await user.click(screen.getByRole("button", { name: "Check now" }));
 
-    expect(requests.some((request) => request.method === "POST" && request.url === CHECKS_PATH)).toBe(true);
+    expect(requests.some((request) => request.method === "POST" && request.url === DETECTION_RUNS_PATH)).toBe(true);
   });
 });

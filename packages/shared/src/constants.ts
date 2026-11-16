@@ -80,3 +80,11 @@ export const ANOMALY_TITLE_MAX_LENGTH = 120;
 export const ANOMALY_REASON_MAX_LENGTH = 1000;
 
 export const ANOMALY_NOTE_MAX_LENGTH = 300;
+
+/** The dashboard's trend charts cover this many months by default (the current month so far included). */
+export const DEFAULT_TREND_MONTHS = 6;
+
+export const MAX_TREND_MONTHS = 24;
+
+/** Live update events: a notice that data changed, never the data; the app refetches what it shows. */
+export const LIVE_UPDATE_EVENTS = { ledgerChanged: "ledger.changed", anomaliesChanged: "anomalies.changed" } as const;

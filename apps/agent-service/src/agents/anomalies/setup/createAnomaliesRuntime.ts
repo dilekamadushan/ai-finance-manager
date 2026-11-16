@@ -1,4 +1,4 @@
-import { createAnomalyCheckRunner } from "../check/createAnomalyCheckRunner.ts";
+import { createAnomalyDetectionRunner } from "../detection/createAnomalyDetectionRunner.ts";
 import type { AnomaliesRuntime, AnomaliesRuntimeOptions } from "../types.ts";
 import { createAnomaliesAgents } from "./createAnomaliesAgents.ts";
 
@@ -14,7 +14,7 @@ export const createAnomaliesRuntime = ({
 }: AnomaliesRuntimeOptions): AnomaliesRuntime => {
   const anomaliesLogger = logger.child({ feature: "anomalies" });
   const agents = createAnomaliesAgents({ config, toolLoader, finderModel, judgeModel });
-  const checkRunner = createAnomalyCheckRunner({ agents, dbClient, memory, config, logger: anomaliesLogger });
+  const detectionRunner = createAnomalyDetectionRunner({ agents, dbClient, memory, config, logger: anomaliesLogger });
 
-  return { checkRunner, logger: anomaliesLogger };
+  return { detectionRunner, logger: anomaliesLogger };
 };

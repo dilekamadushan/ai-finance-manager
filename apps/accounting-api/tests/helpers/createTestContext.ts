@@ -6,11 +6,12 @@ import { loadConfig } from "../../src/config/loadConfig.ts";
 import { createDrizzleClient } from "../../src/db/createDrizzleClient.ts";
 import { createTestToken } from "./createTestToken.ts";
 import { createTestUser } from "./createTestUser.ts";
-import { TEST_DATABASE_URL, TEST_RATE_LIMIT } from "./constants.ts";
+import { SILENT_CHANGE_SOURCE, TEST_DATABASE_URL, TEST_RATE_LIMIT } from "./constants.ts";
 import type { TestContext, TestContextOptions } from "./types.ts";
 
 export const createTestContext = async ({
   rateLimit = TEST_RATE_LIMIT,
+  ledgerChanges = SILENT_CHANGE_SOURCE,
 }: TestContextOptions = {}): Promise<TestContext> => {
   const config = { ...loadConfig({ DATABASE_URL: TEST_DATABASE_URL }), rateLimit };
   const pool = createPool({ connectionString: TEST_DATABASE_URL, applicationName: "accounting-api-tests" });
@@ -22,6 +23,7 @@ export const createTestContext = async ({
     dbClient,
     pool,
     healthPool,
+    ledgerChanges,
     logger: createLogger({ service: "accounting-api-tests", level: process.env.TEST_LOG_LEVEL ?? "silent" }),
   });
 

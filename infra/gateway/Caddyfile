@@ -4,8 +4,11 @@
 	@missingCorrelationId not header X-Correlation-Id *
 	request_header @missingCorrelationId X-Correlation-Id {http.request.uuid}
 
+	# The dashboard's live updates are server-sent events, so nothing is buffered.
 	handle /api/* {
-		reverse_proxy accounting-api:4000
+		reverse_proxy accounting-api:4000 {
+			flush_interval -1
+		}
 	}
 
 	# MCP over Streamable HTTP. Responses can be event streams, so nothing is buffered.

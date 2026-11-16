@@ -9,7 +9,7 @@ export const CONVERSATION_NOT_FOUND = "Conversation not found";
 export const ANOMALY_NOT_FOUND = "Alert not found";
 
 /** Why a run failed, as the run row keeps it: short and safe to show, never the raw error. */
-export const CHECK_RUN_FAILURES = {
+export const ANOMALY_DETECTION_FAILURES = {
   timedOut: "Took longer than the time limit",
   recordsUnreadable: "Your records couldn't be read",
   stopped: "Stopped before it finished",
