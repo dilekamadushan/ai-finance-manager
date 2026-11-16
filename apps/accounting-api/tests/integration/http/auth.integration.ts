@@ -24,7 +24,7 @@ describe("auth middleware", () => {
       .post("/api/accounts")
       .send({ code, name: `Demo account ${code}`, type: "asset" })
       .expect(201);
-    const [row] = await context.database
+    const [row] = await context.dbClient
       .select({ userId: accountsTable.userId })
       .from(accountsTable)
       .where(eq(accountsTable.id, created.body.id));
@@ -37,7 +37,7 @@ describe("auth middleware", () => {
       .post("/api/accounts")
       .send({ code: "1910", name: "Cash", type: "asset" })
       .expect(201);
-    const [row] = await context.database
+    const [row] = await context.dbClient
       .select({ userId: accountsTable.userId })
       .from(accountsTable)
       .where(eq(accountsTable.id, created.body.id));

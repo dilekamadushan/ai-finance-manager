@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type { AccountingApiClient } from "../../src/clients/types.ts";
+import type { AccountingApiClient } from "@spiich/accounting-client";
 import { buildEntry } from "./buildEntry.ts";
 import { buildAccountLedger, buildBalanceSheet, buildIncomeStatement, buildTrialBalance } from "./buildReports.ts";
 

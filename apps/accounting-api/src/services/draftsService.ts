@@ -14,8 +14,8 @@ import { checkLineAccounts, loadEntry, loadEntryCurrency, saveNewEntry } from ".
 import type { CreateEntryOptions, EntryActionOptions, UpdateDraftOptions } from "./types.ts";
 
 // Drafts may be unbalanced; the balance is checked when they are posted.
-export const createDraftEntry = async ({ database, logger, userId, request }: CreateEntryOptions) => {
-  const draftEntry = await runInTransaction({ database, logger, operation: "createDraftEntry" }, (transaction) =>
+export const createDraftEntry = async ({ dbClient, logger, userId, request }: CreateEntryOptions) => {
+  const draftEntry = await runInTransaction({ dbClient, logger, operation: "createDraftEntry" }, (transaction) =>
     saveNewEntry({ databaseExecutor: transaction, userId, request, post: false })
   );
 
@@ -25,11 +25,11 @@ export const createDraftEntry = async ({ database, logger, userId, request }: Cr
 };
 
 // Replaces a draft's date, description, currency and lines; it keeps its id and number. Drafts may be unbalanced.
-export const updateDraftEntry = async ({ database, logger, userId, entryId, request }: UpdateDraftOptions) => {
+export const updateDraftEntry = async ({ dbClient, logger, userId, entryId, request }: UpdateDraftOptions) => {
   const entryRef = { userId, entryId };
 
   const updatedDraft = await runInTransaction(
-    { database, logger, operation: "updateDraftEntry" },
+    { dbClient, logger, operation: "updateDraftEntry" },
     async (transaction) => {
       await findEntryForUpdate(transaction, entryRef);
 
@@ -67,10 +67,10 @@ export const updateDraftEntry = async ({ database, logger, userId, entryId, requ
 
 // The checks run inside the transaction, on the locked entry, so two requests can't post it at once.
 // Accounts are checked again: one may have been archived since the draft was saved.
-export const postEntry = async ({ database, logger, userId, entryId }: EntryActionOptions) => {
+export const postEntry = async ({ dbClient, logger, userId, entryId }: EntryActionOptions) => {
   const entryRef = { userId, entryId };
 
-  const postedEntry = await runInTransaction({ database, logger, operation: "postEntry" }, async (transaction) => {
+  const postedEntry = await runInTransaction({ dbClient, logger, operation: "postEntry" }, async (transaction) => {
     await findEntryForUpdate(transaction, entryRef);
 
     const entryHeader = await findEntryHeader(transaction, entryRef);

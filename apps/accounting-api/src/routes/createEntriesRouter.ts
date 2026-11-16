@@ -8,14 +8,14 @@ import { reverseEntry } from "../services/reversalsService.ts";
 import { entryParamsSchema } from "./entryParamsSchema.ts";
 import type { EntriesDependencies } from "./types.ts";
 
-export const createEntriesRouter = ({ database, logger }: EntriesDependencies) => {
+export const createEntriesRouter = ({ dbClient, logger }: EntriesDependencies) => {
   const router = Router();
   const entriesLogger = logger.child({ feature: "entries" });
 
   router.get("/", async (request, response) => {
     const parsedEntriesQuery = parseRequest(listEntriesQuerySchema, request.query);
     const userId = request.userId;
-    const entries = await listEntries({ database, logger: entriesLogger, userId, query: parsedEntriesQuery });
+    const entries = await listEntries({ dbClient, logger: entriesLogger, userId, query: parsedEntriesQuery });
 
     response.json(entries);
   });
@@ -23,7 +23,7 @@ export const createEntriesRouter = ({ database, logger }: EntriesDependencies) =
   router.get("/:entryId", async (request, response) => {
     const { entryId } = parseRequest(entryParamsSchema, request.params);
     const userId = request.userId;
-    const entry = await getEntry({ database, logger: entriesLogger, userId, entryId });
+    const entry = await getEntry({ dbClient, logger: entriesLogger, userId, entryId });
 
     response.json(entry);
   });
@@ -31,7 +31,7 @@ export const createEntriesRouter = ({ database, logger }: EntriesDependencies) =
   router.post("/", requireIdempotencyKey, async (request, response) => {
     const parsedEntryBody = parseRequest(createEntryRequestSchema, request.body);
     const userId = request.userId;
-    const postedEntry = await createPostedEntry({ database, logger: entriesLogger, userId, request: parsedEntryBody });
+    const postedEntry = await createPostedEntry({ dbClient, logger: entriesLogger, userId, request: parsedEntryBody });
 
     response.status(HTTP_STATUS.created).json(postedEntry);
   });
@@ -39,7 +39,7 @@ export const createEntriesRouter = ({ database, logger }: EntriesDependencies) =
   router.post("/drafts", requireIdempotencyKey, async (request, response) => {
     const parsedDraftBody = parseRequest(createEntryRequestSchema, request.body);
     const userId = request.userId;
-    const draft = await createDraftEntry({ database, logger: entriesLogger, userId, request: parsedDraftBody });
+    const draft = await createDraftEntry({ dbClient, logger: entriesLogger, userId, request: parsedDraftBody });
 
     response.status(HTTP_STATUS.created).json(draft);
   });
@@ -49,7 +49,7 @@ export const createEntriesRouter = ({ database, logger }: EntriesDependencies) =
     const parsedDraftBody = parseRequest(createEntryRequestSchema, request.body);
     const userId = request.userId;
     const updatedDraft = await updateDraftEntry({
-      database,
+      dbClient,
       logger: entriesLogger,
       userId,
       entryId,
@@ -62,7 +62,7 @@ export const createEntriesRouter = ({ database, logger }: EntriesDependencies) =
   router.post("/:entryId/post", requireIdempotencyKey, async (request, response) => {
     const { entryId } = parseRequest(entryParamsSchema, request.params);
     const userId = request.userId;
-    const postedEntry = await postEntry({ database, logger: entriesLogger, userId, entryId });
+    const postedEntry = await postEntry({ dbClient, logger: entriesLogger, userId, entryId });
 
     response.json(postedEntry);
   });
@@ -71,7 +71,7 @@ export const createEntriesRouter = ({ database, logger }: EntriesDependencies) =
     const { entryId } = parseRequest(entryParamsSchema, request.params);
     const { date } = parseRequest(reverseEntryRequestSchema, request.body ?? {});
     const userId = request.userId;
-    const reversal = await reverseEntry({ database, logger: entriesLogger, userId, entryId, date });
+    const reversal = await reverseEntry({ dbClient, logger: entriesLogger, userId, entryId, date });
 
     response.status(HTTP_STATUS.created).json(reversal);
   });

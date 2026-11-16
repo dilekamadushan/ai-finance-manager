@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mapChatMessages } from "../../src/mappers/mapChatMessages.ts";
-import type { StoredMessage } from "../../src/conversations/types.ts";
+import type { StoredMessage } from "../../src/mappers/types.ts";
 import { buildEntry } from "../helpers/buildEntry.ts";
 
 const buildStored = (role: string, parts: unknown[]) =>

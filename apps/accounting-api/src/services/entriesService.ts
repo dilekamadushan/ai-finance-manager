@@ -92,10 +92,10 @@ export const saveNewEntry = async ({ databaseExecutor, userId, request, post }: 
 };
 
 // The balance needs no database, so an unbalanced entry is refused before a transaction is opened.
-export const createPostedEntry = async ({ database, logger, userId, request }: CreateEntryOptions) => {
+export const createPostedEntry = async ({ dbClient, logger, userId, request }: CreateEntryOptions) => {
   assertBalanced(request.lines);
 
-  const postedEntry = await runInTransaction({ database, logger, operation: "createPostedEntry" }, (transaction) =>
+  const postedEntry = await runInTransaction({ dbClient, logger, operation: "createPostedEntry" }, (transaction) =>
     saveNewEntry({ databaseExecutor: transaction, userId, request, post: true })
   );
 
@@ -108,9 +108,9 @@ export const createPostedEntry = async ({ database, logger, userId, request }: C
 };
 
 /** Another user's entry is not found either, so both answer 404. */
-export const getEntry = async ({ database, logger, userId, entryId }: GetEntryOptions) => {
+export const getEntry = async ({ dbClient, logger, userId, entryId }: GetEntryOptions) => {
   const [entryHeader, entryLines] = await runDatabaseQuery(
-    { database, logger, operation: "getEntry" },
+    { dbClient, logger, operation: "getEntry" },
     (databaseExecutor) =>
       Promise.all([
         findEntryHeader(databaseExecutor, { userId, entryId }),
@@ -123,7 +123,7 @@ export const getEntry = async ({ database, logger, userId, entryId }: GetEntryOp
 };
 
 export const listEntries = async ({
-  database,
+  dbClient,
   logger,
   userId,
   query,
@@ -131,7 +131,7 @@ export const listEntries = async ({
   const entryListFilter = buildEntryListFilter(userId, query);
 
   const { entryRows, entryLines, total } = await runDatabaseQuery(
-    { database, logger, operation: "listEntries" },
+    { dbClient, logger, operation: "listEntries" },
     async (databaseExecutor) => {
       const { rows: matchingEntries, total: matchingTotal } = await selectEntries(databaseExecutor, entryListFilter);
       const matchingLines = await selectEntryLines(

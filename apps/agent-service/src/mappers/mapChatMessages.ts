@@ -1,6 +1,6 @@
 import type { AgentResult, ChatMessage } from "@spiich/shared";
-import { ASK_USER_TOOL } from "../agent/tools/constants.ts";
-import type { StoredMessage, StoredMessagePart, StoredToolInvocation } from "../conversations/types.ts";
+import { ASK_USER_TOOL } from "../agents/accounting/tools/constants.ts";
+import type { StoredMessage, StoredMessagePart, StoredToolInvocation } from "./types.ts";
 import { readAgentQuestion } from "./readAgentQuestion.ts";
 import { readToolResult } from "./readToolResult.ts";
 

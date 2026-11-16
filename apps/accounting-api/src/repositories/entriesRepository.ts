@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from "drizzle-orm";
 import { currenciesTable, journalEntriesTable, journalLinesTable } from "../db/schema/index.ts";
 import type { DatabaseExecutor } from "../db/types.ts";
 import type {
@@ -36,13 +36,15 @@ const headerColumns = {
 const buildStatusCondition = (status: EntryListFilter["status"]): SQL | undefined =>
   status === "all" ? undefined : eq(journalEntriesTable.status, status);
 
-const buildListConditions = ({ userId, status, search }: EntryListFilter) =>
+const buildListConditions = ({ userId, status, search, from, to }: EntryListFilter) =>
   and(
     eq(journalEntriesTable.userId, userId),
     buildStatusCondition(status),
     search
       ? or(ilike(journalEntriesTable.description, `%${search}%`), sql`${journalEntriesTable.number}::text = ${search}`)
-      : undefined
+      : undefined,
+    from ? gte(journalEntriesTable.entryDate, from) : undefined,
+    to ? lte(journalEntriesTable.entryDate, to) : undefined
   );
 
 export const insertEntry = async (databaseExecutor: DatabaseExecutor, entry: NewEntry) => {

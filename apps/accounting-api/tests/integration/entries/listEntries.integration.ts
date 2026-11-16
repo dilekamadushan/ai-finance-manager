@@ -101,6 +101,16 @@ describe("GET /api/entries", () => {
     expect(getIds(posted.body)).toEqual([entries.sales.id, entries.rent.id]);
   });
 
+  it("filters by entry date, both days included, and refuses a period that ends before it starts", async () => {
+    const fromSales = await context.api.get("/api/entries").query({ from: "2026-11-05", to: "2026-11-09" }).expect(200);
+    const untilRent = await context.api.get("/api/entries").query({ to: "2026-11-01" }).expect(200);
+
+    expect(getIds(fromSales.body)).toEqual([entries.sales.id]);
+    expect(getIds(untilRent.body)).toEqual([entries.rent.id]);
+
+    await context.api.get("/api/entries").query({ from: "2026-11-09", to: "2026-11-05" }).expect(400);
+  });
+
   it("pages through the results and reports the total", async () => {
     const secondPage = await context.api.get("/api/entries").query({ page: 2, pageSize: 2 }).expect(200);
 

@@ -1,5 +1,5 @@
 import { PROVIDED_ARGUMENTS_MARKER } from "./constants.ts";
-import type { ChunkLike } from "../agent/types.ts";
+import type { ChunkLike } from "../agents/shared/types.ts";
 import type { RejectedToolInput, ToolFailure } from "./types.ts";
 
 const readErrorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));

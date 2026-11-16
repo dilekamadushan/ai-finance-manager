@@ -80,6 +80,8 @@ export type EntryListFilter = {
   userId: string;
   status: "all" | "draft" | "posted";
   search: string;
+  from: string | null;
+  to: string | null;
   limit: number;
   offset: number;
 };

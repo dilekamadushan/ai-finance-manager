@@ -40,6 +40,7 @@ export const MAX_PAGE_SIZE = 100;
 export const HTTP_STATUS = {
   ok: 200,
   created: 201,
+  accepted: 202,
   badRequest: 400,
   unauthorized: 401,
   notFound: 404,
@@ -61,3 +62,21 @@ export const DEMO_AUTH_TOKEN =
 export const CONVERSATION_TYPES = ["entry", "chat"] as const;
 
 export const AGENT_MESSAGE_MAX_LENGTH = 2000;
+
+export const ANOMALY_TYPES = ["duplicate", "unusual_amount", "unusual_pattern"] as const;
+
+export const ANOMALY_SEVERITIES = ["high", "medium", "low"] as const;
+
+/** Resolved: the entry was reversed since the alert was raised (found by the next check). */
+export const ANOMALY_STATUSES = ["open", "dismissed", "resolved"] as const;
+
+export const ANOMALY_STATUS_FILTERS = ["open", "dismissed", "all"] as const;
+
+/** At most this many alerts are raised by one check, so a confused run can't flood them. */
+export const MAX_ANOMALY_FINDINGS = 10;
+
+export const ANOMALY_TITLE_MAX_LENGTH = 120;
+
+export const ANOMALY_REASON_MAX_LENGTH = 1000;
+
+export const ANOMALY_NOTE_MAX_LENGTH = 300;

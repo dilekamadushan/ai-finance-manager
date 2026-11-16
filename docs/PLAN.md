@@ -36,9 +36,9 @@ browser / Claude / ChatGPT
 | ------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **gateway**        | Single entry point; routing only (Caddy config, no custom code)               | Only published port. Must not buffer streams (SSE chat, MCP). Place for auth/rate limits later                                                                     |
 | **web**            | React UI                                                                      | Talks only to the gateway                                                                                                                                          |
-| **accounting-api** | Owns every accounting rule; the only service that touches the `ledger` schema | Works fully without AI. Also runs the anomaly rules and recurring generation                                                                                       |
+| **accounting-api** | Owns every accounting rule; the only service that touches the `ledger` schema | Works fully without AI. Also runs recurring generation                                                                                                                 |
 | **accounting-mcp** | MCP tool server over accounting-api (Streamable HTTP)                         | Read-only and draft-only tools; **no tool can post**. Calls accounting-api over HTTP, never the DB. Same server is used by our agent, Claude Desktop/Code, ChatGPT |
-| **agent-service**  | Mastra agent + Claude; serves HTTP to the web app                             | MCP client of accounting-mcp. No ledger DB access. Only service with the Claude API key                                                                            |
+| **agent-service**  | Mastra agent + Claude; serves HTTP to the web app                             | MCP client of accounting-mcp. No ledger DB access. Only service with the Claude API key. Also finds anomalies and keeps the alerts in its own database             |
 | **postgres**       | One instance, two schemas: `ledger` and `agent`                               | Each schema owned by one service                                                                                                                                   |
 
 - Internal calls go directly over the Docker network, not through the gateway.
@@ -72,12 +72,25 @@ browser / Claude / ChatGPT
 - **Results come from the API:** entries a search found and reports are sent as a `result` event and shown under the answer (a card linking to each entry, or the Reports page's own table with "Open in Reports"), so the numbers on screen are the API's. Answers render as Markdown. The chat never does arithmetic itself: totals come from the report tools, and any other sum, difference, % change or average from the agent's `calculate` tool (exact, big.js), so comparisons like "this quarter vs last" are backed by a tool result.
 - Drafts store `source_conversation_id` (audit trail; planned).
 
+### Anomaly detection
+
+- **Finder + judge, no rules:** whether a repeat is a mistake depends on what it is (rent monthly is normal, groceries twice on one day may not be), so Claude decides. The **finder** is an agent with read-only tools and `calculate`; code hands it every posted entry of the last 30 days, the chart of accounts, the dismissed alerts and the user's profile (read only). Its first step must call a tool and its last answers without tools. A second small call turns its answer into the findings schema.
+- **Verify (code):** a finding must name entries the finder was given or a tool showed; a duplicate must name its other copy. Invented entries never reach the judge.
+- **Judge:** one structured call per finding (`createStructuredCall`, no tools) with the entries and the account's history fetched by code; it confirms or rejects and writes the reason the user sees. A reason with figures not in its evidence is kept, marked ⚠ and made low severity.
+- **Storage (agent database):** one alert per entry and type; a duplicate pair is stored once whichever copy is named first; a dismissed alert stays dismissed; an alert whose entry is reversed is resolved at the next check. `anomaly_check_runs` keeps every check (trigger, status, counts per step, failure reason); the database allows one running check per user and one scheduled run per user per day.
+- **When:** nightly at `ANOMALY_CHECK_HOUR_UTC` (skipped if the day was already checked) and on "Check now". There is no login yet, so the schedule checks the demo user.
+- **Where:** a compact alerts card on the dashboard, the bell's open count, the Alerts page (filter, details, Not an anomaly) and Ask AI's `list_anomalies` (reads the stored alerts). Alerts are ordered most serious first, then newest.
+
 Endpoints:
 
 | Endpoint                                 | Purpose                            |
 | ---------------------------------------- | ---------------------------------- |
 | `POST /agent/conversations`              | Start a chat or entry thread       |
 | `GET /agent/conversations?type=`         | List the user's conversations      |
+| `GET /agent/anomalies?status=`           | The user's alerts                  |
+| `POST /agent/anomalies/:id/dismiss`      | Not an anomaly, with a note        |
+| `POST /agent/anomalies/checks`           | Check now                          |
+| `GET /agent/anomalies/checks/current`    | Running, or last check failed      |
 | `GET /agent/conversations/:id/messages`  | A conversation's history           |
 | `POST /agent/conversations/:id/messages` | Send a message, stream reply       |
 | `POST /agent/conversations/:id/confirm`  | Post a reviewed AI draft (planned) |
@@ -96,9 +109,8 @@ TypeScript everywhere · Express 5 · Zod · PostgreSQL · Mastra + Claude · MC
 | `journal_lines`       | entry, account, debit or credit, currency, exchange rate                      |
 | `recurring_templates` | lines, frequency (weekly/monthly/yearly), next run date                       |
 | `category_feedback`   | description → accounts the user picked (learning)                             |
-| `anomalies`           | entry, rule, score, dismissed                                                 |
 
-`agent` database (agent-service only): Mastra's thread, message and working-memory tables.
+`agent` database (agent-service only): Mastra's thread, message and working-memory tables, plus agent-service's own `anomalies` (alerts, with a snapshot of the entries they name) and `anomaly_check_runs` (one row per check), as Drizzle migrations.
 
 Rules enforced in Postgres:
 
@@ -142,10 +154,10 @@ Screens on the canvas:
 
 | Screen             | Contents                                                                                                                                                                                                                                                                                                                                                                                                |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dashboard          | "Add with AI" box, key figures, 6-month cash chart, alerts, recent activity                                                                                                                                                                                                                                                                                                                             |
+| Dashboard          | "Add with AI" box, key figures, 6-month cash chart, a compact alerts card (open count, top 3), recent activity                                                                                                                                                                                                                                                                                                                             |
 | New entry (AI)     | Conversation with clarifying question; editable draft with Balanced check, "Why these accounts", Confirm & post; out-of-balance state; "correction learned" state; AI/manual switch                                                                                                                                                                                                                     |
 | New entry (manual) | Foreign currency with exchange rate field, EUR and USD columns; empty-form behaviour                                                                                                                                                                                                                                                                                                                    |
-| Transactions       | Search, filters, status, pagination, detail panel with anomaly note and Reverse entry                                                                                                                                                                                                                                                                                                                   |
+| Transactions       | Search, filters, status, pagination, detail panel with Reverse entry (an anomaly note there is planned)                                                                                                                                                                                                                                                                                                                   |
 | Reports            | Overview of tiles with each report's key figure; one page per report (Trial balance, Income statement, Balance sheet, Account ledger) with breadcrumbs, quick ranges, date fields that show the dates the report used ("(default)" when not chosen) and never allow a period that ends before it starts, a side panel (balance check, ask AI) and drill-down from an account to its ledger to the entry |
 | Ask AI             | Past conversations, answers showing the tool used, links to entries                                                                                                                                                                                                                                                                                                                                     |
 | Accounts           | Grouped tree, Edit/Archive per row, add-account form                                                                                                                                                                                                                                                                                                                                                    |

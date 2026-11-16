@@ -4,6 +4,7 @@ import { loadConfig } from "../../src/config/loadConfig.ts";
 const REQUIRED = {
   DATABASE_URL: "postgres://agent_service:agent_service@localhost:5433/agent",
   ACCOUNTING_MCP_URL: "http://localhost:8080/mcp",
+  ACCOUNTING_API_URL: "http://localhost:8080",
 };
 
 describe("loadConfig", () => {

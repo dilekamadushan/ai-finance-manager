@@ -12,11 +12,13 @@ COPY packages/db/package.json packages/db/
 COPY packages/logger/package.json packages/logger/
 COPY packages/errors/package.json packages/errors/
 COPY packages/middleware/package.json packages/middleware/
+COPY packages/accounting-client/package.json packages/accounting-client/
 RUN npm ci --omit=dev --workspace=@spiich/accounting-mcp
 COPY packages/shared/src packages/shared/src
 COPY packages/logger/src packages/logger/src
 COPY packages/errors/src packages/errors/src
 COPY packages/middleware/src packages/middleware/src
+COPY packages/accounting-client/src packages/accounting-client/src
 COPY apps/accounting-mcp/src apps/accounting-mcp/src
 WORKDIR /repo/apps/accounting-mcp
 USER node

@@ -10,35 +10,36 @@ import {
 } from "@spiich/shared";
 import { type Request, Router } from "express";
 import { z } from "zod";
-import { runAgentReply } from "../agent/reply/runAgentReply.ts";
+import { runAgentReply } from "../agents/accounting/reply/runAgentReply.ts";
 import {
   createConversation,
   findConversation,
   listConversationMessages,
   listConversations,
   setTitleFromFirstMessage,
-} from "../conversations/conversationsService.ts";
+} from "../services/conversationsService.ts";
 import { openSseStream, sendSseEvent } from "../http/openSseStream.ts";
 import { handleReplyError } from "../errors/handleReplyError.ts";
-import { REQUEST_CONTEXT_KEYS } from "../agent/tools/constants.ts";
+import { REQUEST_CONTEXT_KEYS } from "../agents/shared/tools/constants.ts";
 import type { ConversationsDependencies } from "./types.ts";
 
 const conversationParamsSchema = z.object({ conversationId: z.uuid() });
 
-// Carries the caller's token and correlation id into tool calls, and the conversation type that picks the prompt and tools
+// Carries the caller's token, id and correlation id into tool calls, and the conversation type that picks the prompt and tools
 const buildRequestContext = (request: Request, conversationType: ConversationType) => {
   const context = new RequestContext();
 
   context.set(REQUEST_CONTEXT_KEYS.authorization, request.header("authorization") ?? "");
   context.set(REQUEST_CONTEXT_KEYS.correlationId, getCorrelationId() ?? "");
   context.set(REQUEST_CONTEXT_KEYS.conversationType, conversationType);
+  context.set(REQUEST_CONTEXT_KEYS.userId, request.userId);
 
   return context;
 };
 
-export const createConversationsRouter = ({ agentRuntime, limits, logger }: ConversationsDependencies) => {
+export const createConversationsRouter = ({ accountingAgentRuntime, limits, logger }: ConversationsDependencies) => {
   const router = Router();
-  const { memory } = agentRuntime;
+  const { memory } = accountingAgentRuntime;
 
   router.post("/", async (request, response) => {
     const { type } = parseRequest(createConversationRequestSchema, request.body ?? {});
@@ -85,7 +86,7 @@ export const createConversationsRouter = ({ agentRuntime, limits, logger }: Conv
 
     try {
       const agentReplyEnd = await runAgentReply({
-        agentRuntime,
+        accountingAgentRuntime,
         reply: {
           conversationId,
           userId,

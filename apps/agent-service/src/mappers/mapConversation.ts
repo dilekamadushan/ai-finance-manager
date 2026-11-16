@@ -1,5 +1,5 @@
 import type { Conversation, ConversationType } from "@spiich/shared";
-import type { StoredThread } from "../conversations/types.ts";
+import type { StoredThread } from "./types.ts";
 
 export const mapConversation = (thread: StoredThread): Conversation => ({
   id: thread.id,

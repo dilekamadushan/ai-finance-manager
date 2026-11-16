@@ -7,8 +7,8 @@ import { findUserBaseCurrency } from "../repositories/usersRepository.ts";
 import { assertCurrencyFound, assertValidParent } from "../validators/accountValidator.ts";
 import type { CreateAccountOptions, ListAccountsOptions } from "./types.ts";
 
-export const listAccounts = async ({ database, logger, userId, includeArchived }: ListAccountsOptions) => {
-  const accountRows = await runDatabaseQuery({ database, logger, operation: "listAccounts" }, (databaseExecutor) =>
+export const listAccounts = async ({ dbClient, logger, userId, includeArchived }: ListAccountsOptions) => {
+  const accountRows = await runDatabaseQuery({ dbClient, logger, operation: "listAccounts" }, (databaseExecutor) =>
     selectAccounts(databaseExecutor, { userId, includeArchived })
   );
 
@@ -16,11 +16,11 @@ export const listAccounts = async ({ database, logger, userId, includeArchived }
 };
 
 // The parent and currency are checked inside the transaction, so they can't change before the account is saved.
-export const createAccount = async ({ database, logger, userId, request }: CreateAccountOptions) => {
+export const createAccount = async ({ dbClient, logger, userId, request }: CreateAccountOptions) => {
   const parentId = request.parentId ?? null;
 
   const { insertedAccount, accountCurrency } = await runInTransaction(
-    { database, logger, operation: "createAccount" },
+    { dbClient, logger, operation: "createAccount" },
     async (transaction) => {
       if (parentId) {
         const parentAccount = await findAccount(transaction, { userId, accountId: parentId });

@@ -31,7 +31,7 @@ describe("Idempotency-Key", () => {
     expect(retry.headers["idempotent-replayed"]).toBe("true");
     expect(retry.body.id).toBe(first.body.id);
 
-    const rows = await context.database
+    const rows = await context.dbClient
       .select()
       .from(accountsTable)
       .where(and(eq(accountsTable.userId, context.userId), eq(accountsTable.code, "1510")));

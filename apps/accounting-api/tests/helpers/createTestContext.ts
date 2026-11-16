@@ -3,7 +3,7 @@ import { createLogger } from "@spiich/logger";
 import request from "supertest";
 import { createApp } from "../../src/app/createApp.ts";
 import { loadConfig } from "../../src/config/loadConfig.ts";
-import { createDatabase } from "../../src/db/createDatabase.ts";
+import { createDrizzleClient } from "../../src/db/createDrizzleClient.ts";
 import { createTestToken } from "./createTestToken.ts";
 import { createTestUser } from "./createTestUser.ts";
 import { TEST_DATABASE_URL, TEST_RATE_LIMIT } from "./constants.ts";
@@ -15,11 +15,11 @@ export const createTestContext = async ({
   const config = { ...loadConfig({ DATABASE_URL: TEST_DATABASE_URL }), rateLimit };
   const pool = createPool({ connectionString: TEST_DATABASE_URL, applicationName: "accounting-api-tests" });
   const healthPool = createHealthPool(TEST_DATABASE_URL, "accounting-api-tests");
-  const database = createDatabase(pool);
-  const userId = await createTestUser(database);
+  const dbClient = createDrizzleClient(pool);
+  const userId = await createTestUser(dbClient);
   const app = createApp({
     config,
-    database,
+    dbClient,
     pool,
     healthPool,
     logger: createLogger({ service: "accounting-api-tests", level: process.env.TEST_LOG_LEVEL ?? "silent" }),
@@ -30,7 +30,7 @@ export const createTestContext = async ({
   return {
     app,
     api,
-    database,
+    dbClient,
     pool,
     userId,
     close: async () => {

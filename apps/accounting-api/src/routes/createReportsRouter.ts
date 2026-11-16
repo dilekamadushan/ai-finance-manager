@@ -4,7 +4,7 @@ import { Router } from "express";
 import { getBalanceSheet, getIncomeStatement, getTrialBalance } from "../services/reportsService.ts";
 import type { ReportsDependencies } from "./types.ts";
 
-export const createReportsRouter = ({ database, logger }: ReportsDependencies) => {
+export const createReportsRouter = ({ dbClient, logger }: ReportsDependencies) => {
   const router = Router();
   const reportsLogger = logger.child({ feature: "reports" });
 
@@ -13,7 +13,7 @@ export const createReportsRouter = ({ database, logger }: ReportsDependencies) =
 
     const userId = request.userId;
     const trialBalance = await getTrialBalance({
-      database,
+      dbClient,
       logger: reportsLogger,
       userId,
       query: parsedTrialBalanceQuery,
@@ -27,7 +27,7 @@ export const createReportsRouter = ({ database, logger }: ReportsDependencies) =
 
     const userId = request.userId;
     const incomeStatement = await getIncomeStatement({
-      database,
+      dbClient,
       logger: reportsLogger,
       userId,
       query: parsedIncomeStatementQuery,
@@ -42,7 +42,7 @@ export const createReportsRouter = ({ database, logger }: ReportsDependencies) =
     const userId = request.userId;
 
     const balanceSheet = await getBalanceSheet({
-      database,
+      dbClient,
       logger: reportsLogger,
       userId,
       query: parsedBalanceSheetQuery,

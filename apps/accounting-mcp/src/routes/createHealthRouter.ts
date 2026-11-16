@@ -1,6 +1,6 @@
 import { HTTP_STATUS } from "@spiich/shared";
 import { Router } from "express";
-import { createAccountingApiClient } from "../clients/createAccountingApiClient.ts";
+import { createAccountingApiClient } from "@spiich/accounting-client";
 import { HEALTH_CHECK_TIMEOUT_MS } from "./constants.ts";
 import type { HealthDependencies } from "./types.ts";
 

@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@spiich/accounting-client": "^0.0.0",
     "@spiich/errors": "^0.0.0",
     "@spiich/logger": "^0.0.0",
     "@spiich/middleware": "^0.0.0",

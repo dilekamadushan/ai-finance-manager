@@ -1,11 +1,11 @@
 import type { AgentStreamEvent } from "@spiich/shared";
-import { ASK_USER_TOOL, CREATE_DRAFT_ENTRY_TOOL } from "../agent/tools/constants.ts";
-import { HIDDEN_TOOLS } from "../agent/constants.ts";
+import { ASK_USER_TOOL, CREATE_DRAFT_ENTRY_TOOL } from "../agents/accounting/tools/constants.ts";
+import { HIDDEN_TOOLS } from "../agents/accounting/constants.ts";
 import { readAgentQuestion } from "./readAgentQuestion.ts";
 import { readDraftEntry } from "./readDraftEntry.ts";
 import { readToolFailure } from "./readToolFailure.ts";
 import { readToolResult } from "./readToolResult.ts";
-import type { ChunkLike } from "../agent/types.ts";
+import type { ChunkLike } from "../agents/shared/types.ts";
 
 /** The data a tool returned that the UI shows: a saved draft, the entries a search found, or a report. */
 const readToolData = (toolName: string, result: unknown): AgentStreamEvent | null => {

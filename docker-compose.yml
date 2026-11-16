@@ -74,6 +74,8 @@ services:
       # Its own database and login; it can't open the accounting databases (infra/postgres/init/02-...).
       DATABASE_URL: postgres://agent_service:agent_service@postgres:5432/agent
       ACCOUNTING_MCP_URL: http://accounting-mcp:4100/mcp
+      # The anomalies agent records alerts and reads judge evidence straight from accounting-api.
+      ACCOUNTING_API_URL: http://accounting-api:4000
       PORT: "4200"
       # Required; from the repo-root .env (git-ignored) or the CI secret.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}

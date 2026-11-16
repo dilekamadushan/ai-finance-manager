@@ -50,6 +50,13 @@
       "when": 1794749126569,
       "tag": "0006_seed_demo_history",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794814050077,
+      "tag": "0007_seed_demo_anomalies",
+      "breakpoints": true
     }
   ]
 }

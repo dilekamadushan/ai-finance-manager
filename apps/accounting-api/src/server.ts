@@ -2,7 +2,7 @@ import { checkDatabase } from "@spiich/db";
 import { createApp } from "./app/createApp.ts";
 import { config } from "./config/config.ts";
 import { EXIT_CODE_FAILURE } from "./config/constants.ts";
-import { database, healthPool, pool } from "./db/database.ts";
+import { dbClient, healthPool, pool } from "./db/dbClient.ts";
 import { logger } from "./logger.ts";
 
 process.on("unhandledRejection", (error) => {
@@ -22,7 +22,7 @@ if (!databaseStatus.up) {
   process.exit(EXIT_CODE_FAILURE);
 }
 
-const app = createApp({ config, database, pool, healthPool, logger });
+const app = createApp({ config, dbClient, pool, healthPool, logger });
 const server = app.listen(config.port);
 
 server.on("listening", () => logger.info({ port: config.port }, "listening"));

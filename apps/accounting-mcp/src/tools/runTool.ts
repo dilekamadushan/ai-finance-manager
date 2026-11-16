@@ -1,5 +1,5 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { AccountingApiError } from "../clients/AccountingApiError.ts";
+import { AccountingApiError } from "@spiich/accounting-client";
 import { UNEXPECTED_TOOL_ERROR } from "./constants.ts";
 import type { ToolRun } from "./types.ts";
 

@@ -4,7 +4,7 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../../src/app/createApp.ts";
 import { loadConfig } from "../../src/config/loadConfig.ts";
-import { createDatabase } from "../../src/db/createDatabase.ts";
+import { createDrizzleClient } from "../../src/db/createDrizzleClient.ts";
 
 const UNREACHABLE_DATABASE_URL = "postgres://postgres:wrong@localhost:1/nowhere";
 
@@ -16,7 +16,7 @@ describe("GET /api/health when the database is unreachable", () => {
     const healthPool = createHealthPool(UNREACHABLE_DATABASE_URL, "health-down-test");
     const app = createApp({
       config: loadConfig({ DATABASE_URL: UNREACHABLE_DATABASE_URL }),
-      database: createDatabase(pool),
+      dbClient: createDrizzleClient(pool),
       pool,
       healthPool,
       logger,
