@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router";
 import { FILTER_KEYS } from "../constants.ts";
 import { parseListParams } from "../utils/parseListParams.ts";
@@ -8,11 +8,18 @@ import type { FilterKey } from "../types.ts";
 export const useTransactionFilters = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const params = parseListParams(searchParams);
+  // Writes start from the URL as it is now: a delayed write (debounced search, a finished reversal) must not undo another.
+  const latestSearchParams = useRef(searchParams);
+
+  useEffect(() => {
+    latestSearchParams.current = searchParams;
+  }, [searchParams]);
+
   const setFilter = useCallback(
     (key: FilterKey, value: string) =>
       setSearchParams(
-        (current) => {
-          const next = new URLSearchParams(current);
+        () => {
+          const next = new URLSearchParams(latestSearchParams.current);
 
           if (value) next.set(key, value);
           else next.delete(key);
@@ -29,8 +36,8 @@ export const useTransactionFilters = () => {
   const clearFilters = useCallback(
     () =>
       setSearchParams(
-        (current) => {
-          const next = new URLSearchParams(current);
+        () => {
+          const next = new URLSearchParams(latestSearchParams.current);
 
           FILTER_KEYS.forEach((key) => next.delete(key));
 
