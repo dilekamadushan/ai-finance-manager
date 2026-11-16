@@ -1,4 +1,16 @@
 export type {
+  Anomaly,
+  AnomalyEntry,
+  AnomalyType,
+  AnomalyList,
+  AnomalySeverity,
+  AnomalyStatus,
+  AnomalyStatusFilter,
+  AnomalyCheckStart,
+  AnomalyCheckStatus,
+  DismissedAnomaly,
+  DismissAnomalyRequest,
+  ListAnomaliesQuery,
   Account,
   AgentQuestion,
   AgentReplyEnd,
@@ -38,6 +50,14 @@ export type {
 } from "./types.ts";
 export {
   ACCOUNT_CODE_PATTERN,
+  ANOMALY_NOTE_MAX_LENGTH,
+  ANOMALY_REASON_MAX_LENGTH,
+  ANOMALY_TITLE_MAX_LENGTH,
+  ANOMALY_SEVERITIES,
+  ANOMALY_TYPES,
+  ANOMALY_STATUSES,
+  ANOMALY_STATUS_FILTERS,
+  MAX_ANOMALY_FINDINGS,
   AGENT_MESSAGE_MAX_LENGTH,
   CONVERSATION_TYPES,
   ACCOUNT_NAME_MAX_LENGTH,
@@ -70,3 +90,5 @@ export { accountLedgerQuerySchema } from "./schemas/accountLedgerQuerySchema.ts"
 export { reportAsOfQuerySchema } from "./schemas/reportAsOfQuerySchema.ts";
 export { reportPeriodQuerySchema } from "./schemas/reportPeriodQuerySchema.ts";
 export { getNormalSide } from "./getNormalSide.ts";
+export { dismissAnomalyRequestSchema } from "./schemas/dismissAnomalyRequestSchema.ts";
+export { listAnomaliesQuerySchema } from "./schemas/listAnomaliesQuerySchema.ts";

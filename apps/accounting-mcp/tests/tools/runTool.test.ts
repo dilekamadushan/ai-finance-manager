@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AccountingApiError } from "../../src/clients/AccountingApiError.ts";
+import { AccountingApiError } from "@spiich/accounting-client";
 import { runTool } from "../../src/tools/runTool.ts";
 import { LOG_LEVEL } from "../helpers/constants.ts";
 import { createCapturingLogger } from "../helpers/createCapturingLogger.ts";

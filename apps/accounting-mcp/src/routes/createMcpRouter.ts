@@ -1,6 +1,6 @@
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { type Request, type Response, Router } from "express";
-import { createAccountingApiClient } from "../clients/createAccountingApiClient.ts";
+import { createAccountingApiClient } from "@spiich/accounting-client";
 import { createMcpServer } from "../mcp/createMcpServer.ts";
 import { JSON_RPC_SERVER_ERROR, METHOD_NOT_ALLOWED_STATUS } from "./constants.ts";
 import type { McpRouterDependencies } from "./types.ts";

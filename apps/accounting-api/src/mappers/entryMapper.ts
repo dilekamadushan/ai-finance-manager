@@ -45,6 +45,8 @@ export const buildEntryListFilter = (userId: string, query: ListEntriesQuery): E
   userId,
   status: query.status,
   search: query.search,
+  from: query.from ?? null,
+  to: query.to ?? null,
   limit: query.pageSize,
   offset: (query.page - 1) * query.pageSize,
 });

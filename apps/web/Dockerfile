@@ -11,6 +11,7 @@ COPY packages/db/package.json packages/db/
 COPY packages/logger/package.json packages/logger/
 COPY packages/errors/package.json packages/errors/
 COPY packages/middleware/package.json packages/middleware/
+COPY packages/accounting-client/package.json packages/accounting-client/
 RUN npm ci
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared

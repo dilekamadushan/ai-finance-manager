@@ -16,9 +16,9 @@ import { createIdempotencyStore } from "./createIdempotencyStore.ts";
 import type { AppDependencies } from "./types.ts";
 
 // Middleware order matters: correlation id first, error handler last.
-export const createApp = ({ config, database, healthPool, logger }: AppDependencies) => {
+export const createApp = ({ config, dbClient, healthPool, logger }: AppDependencies) => {
   const app = express();
-  const idempotencyStore = createIdempotencyStore(database);
+  const idempotencyStore = createIdempotencyStore(dbClient);
   const limiters = createRateLimiters({ limits: config.rateLimit, logger: logger.child({ feature: "rate-limit" }) });
 
   app.disable("x-powered-by");
@@ -35,16 +35,16 @@ export const createApp = ({ config, database, healthPool, logger }: AppDependenc
   app.use(
     `${API_PREFIX}/accounts`,
     createIdempotencyMiddleware({ store: idempotencyStore, logger: logger.child({ feature: "idempotency" }) }),
-    createAccountsRouter({ database, logger })
+    createAccountsRouter({ dbClient, logger })
   );
 
   app.use(
     `${API_PREFIX}/entries`,
     createIdempotencyMiddleware({ store: idempotencyStore, logger: logger.child({ feature: "idempotency" }) }),
-    createEntriesRouter({ database, logger })
+    createEntriesRouter({ dbClient, logger })
   );
 
-  app.use(`${API_PREFIX}/reports`, createReportsRouter({ database, logger }));
+  app.use(`${API_PREFIX}/reports`, createReportsRouter({ dbClient, logger }));
 
   app.use(handleNotFound);
 

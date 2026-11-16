@@ -1,0 +1,62 @@
+import { Agent } from "@mastra/core/agent";
+import { getTodayIsoDate } from "../../shared/getTodayIsoDate.ts";
+import { buildInstructions } from "../prompts/buildInstructions.ts";
+import { readConversationType } from "./readConversationType.ts";
+import { AGENT_ID, AGENT_NAME } from "../constants.ts";
+import type { AccountingAgentRuntime, RuntimeOptions } from "../types.ts";
+import { askUserTool } from "../tools/askUserTool.ts";
+import { calculateTool } from "../../shared/tools/calculateTool.ts";
+import { ASK_USER_TOOL, LIST_ANOMALIES_TOOL } from "../tools/constants.ts";
+import { createListAnomaliesTool } from "../tools/createListAnomaliesTool.ts";
+import { CALCULATE_TOOL } from "../../shared/tools/constants.ts";
+import { selectToolsForConversationType } from "../tools/selectToolsForConversationType.ts";
+import { createChatModel } from "../../../llm/createChatModel.ts";
+
+/** The chat agent behind Add with AI and Ask AI: model, memory and its tools (accounting-mcp's come in shared). */
+export const createAccountingAgentRuntime = ({
+  config,
+  logger,
+  dbClient,
+  toolLoader,
+  memory,
+  model,
+}: RuntimeOptions): AccountingAgentRuntime => {
+  const agentLogger = logger.child({ feature: "agent" });
+  const listAnomaliesTool = createListAnomaliesTool(dbClient);
+
+  const agent = new Agent({
+    id: AGENT_ID,
+    name: AGENT_NAME,
+    // Cached by Anthropic: tools and these instructions come first and rarely change.
+    instructions: ({ requestContext }) => [
+      {
+        role: "system",
+        content: buildInstructions({
+          today: getTodayIsoDate(),
+          conversationType: readConversationType(requestContext),
+        }),
+        providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } },
+      },
+    ],
+    model: model ?? createChatModel(config.llm),
+    memory,
+    // accounting-mcp's tools load on first use
+    tools: async ({ requestContext }) => {
+      const conversationType = readConversationType(requestContext);
+      const mcpTools = await toolLoader.loadTools();
+      const ownTools = { [ASK_USER_TOOL]: askUserTool, [CALCULATE_TOOL]: calculateTool };
+
+      if (conversationType === "chat") {
+        return {
+          ...ownTools,
+          [LIST_ANOMALIES_TOOL]: listAnomaliesTool,
+          ...selectToolsForConversationType(mcpTools, conversationType),
+        };
+      }
+
+      return { ...ownTools, ...selectToolsForConversationType(mcpTools, conversationType) };
+    },
+  });
+
+  return { agent, memory, limits: config.agentLimits, logger: agentLogger };
+};

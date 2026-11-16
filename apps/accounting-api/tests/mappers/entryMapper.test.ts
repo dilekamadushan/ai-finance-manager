@@ -64,11 +64,13 @@ describe("buildNewLines and buildReversalLines", () => {
 });
 
 describe("buildEntryListFilter", () => {
-  it("turns page and page size into limit and offset", () => {
+  it("turns page and page size into limit and offset, and a left-out date into no limit", () => {
     expect(buildEntryListFilter("user-1", { status: "draft", search: "rent", page: 3, pageSize: 10 })).toEqual({
       userId: "user-1",
       status: "draft",
       search: "rent",
+      from: null,
+      to: null,
       limit: 10,
       offset: 20,
     });

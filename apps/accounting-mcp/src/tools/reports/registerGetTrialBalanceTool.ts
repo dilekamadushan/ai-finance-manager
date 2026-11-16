@@ -1,10 +1,10 @@
 import { buildToolResult } from "../buildToolResult.ts";
 import { TOOL_NAMES } from "../constants.ts";
-import { buildReportDateInput } from "./reportInputSchemas.ts";
+import { buildDateInput } from "../buildDateInput.ts";
 import { runTool } from "../runTool.ts";
 import type { RegisterTool } from "../types.ts";
 
-const inputSchema = { asOf: buildReportDateInput("The day to report, YYYY-MM-DD; leave out for today") };
+const inputSchema = { asOf: buildDateInput("The day to report, YYYY-MM-DD; leave out for today") };
 
 export const registerGetTrialBalanceTool: RegisterTool = (server, { apiClient, logger }) => {
   server.registerTool(

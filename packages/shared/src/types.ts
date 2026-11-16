@@ -5,7 +5,15 @@ import type { listEntriesQuerySchema } from "./schemas/listEntriesQuerySchema.ts
 import type { accountLedgerQuerySchema } from "./schemas/accountLedgerQuerySchema.ts";
 import type { reportAsOfQuerySchema } from "./schemas/reportAsOfQuerySchema.ts";
 import type { reportPeriodQuerySchema } from "./schemas/reportPeriodQuerySchema.ts";
-import type { CONVERSATION_TYPES } from "./constants.ts";
+import type { dismissAnomalyRequestSchema } from "./schemas/dismissAnomalyRequestSchema.ts";
+import type { listAnomaliesQuerySchema } from "./schemas/listAnomaliesQuerySchema.ts";
+import type {
+  ANOMALY_SEVERITIES,
+  ANOMALY_TYPES,
+  ANOMALY_STATUS_FILTERS,
+  ANOMALY_STATUSES,
+  CONVERSATION_TYPES,
+} from "./constants.ts";
 
 export type AccountType = "asset" | "liability" | "equity" | "revenue" | "expense";
 
@@ -193,3 +201,44 @@ export type ReportAsOfQuery = z.output<typeof reportAsOfQuerySchema>;
 export type ReportPeriodQuery = z.output<typeof reportPeriodQuerySchema>;
 
 export type AccountLedgerQuery = z.output<typeof accountLedgerQuerySchema>;
+
+export type AnomalyType = (typeof ANOMALY_TYPES)[number];
+
+export type AnomalySeverity = (typeof ANOMALY_SEVERITIES)[number];
+
+export type AnomalyStatus = (typeof ANOMALY_STATUSES)[number];
+
+export type AnomalyStatusFilter = (typeof ANOMALY_STATUS_FILTERS)[number];
+
+export type DismissedAnomaly = { id: string; status: "dismissed" };
+
+/** The entry an alert is about, as the alert list and detail show it. */
+export type AnomalyEntry = { id: string; number: string; date: string; description: string; total: Money };
+
+/** One alert: its type, why (the judge's reason), and the entries involved; `relatedEntry` is the other copy of a duplicate. */
+export type Anomaly = {
+  id: string;
+  type: AnomalyType;
+  severity: AnomalySeverity;
+  title: string;
+  reason: string;
+  /** False when some figures in the reason couldn't be checked against the records; the alert is then low severity. */
+  figuresChecked: boolean;
+  status: AnomalyStatus;
+  dismissNote: string | null;
+  foundAt: string;
+  entry: AnomalyEntry;
+  relatedEntry: AnomalyEntry | null;
+};
+
+export type AnomalyList = { items: Anomaly[]; lastCheckedAt: string | null };
+
+export type DismissAnomalyRequest = z.output<typeof dismissAnomalyRequestSchema>;
+
+export type ListAnomaliesQuery = z.output<typeof listAnomaliesQuerySchema>;
+
+/** What starting a check answers: "started", or "running" when one is already going for this user. */
+export type AnomalyCheckStart = { status: "started" | "running" };
+
+/** `lastCheckFailed`: the latest check stopped with an error, so its results are missing. */
+export type AnomalyCheckStatus = { running: boolean; lastCheckFailed: boolean };

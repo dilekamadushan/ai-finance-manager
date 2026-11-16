@@ -10,6 +10,7 @@ import {
 import { DEMO_AUTH_TOKEN } from "@spiich/shared";
 import express from "express";
 import helmet from "helmet";
+import { createAnomaliesRouter } from "../routes/createAnomaliesRouter.ts";
 import { createConversationsRouter } from "../routes/createConversationsRouter.ts";
 import { createHealthRouter } from "../routes/createHealthRouter.ts";
 import {
@@ -22,7 +23,14 @@ import {
 import type { AppDependencies } from "./types.ts";
 
 // Middleware order matters: correlation id first, error handler last.
-export const createApp = ({ config, logger, agentRuntime, healthPool }: AppDependencies) => {
+export const createApp = ({
+  config,
+  logger,
+  accountingAgentRuntime,
+  anomaliesRuntime,
+  dbClient,
+  healthPool,
+}: AppDependencies) => {
   const app = express();
   const limiters = createRateLimiters({ limits: config.rateLimit, logger: logger.child({ feature: "rate-limit" }) });
   const httpLogger = logger.child({ feature: "http" });
@@ -56,10 +64,18 @@ export const createApp = ({ config, logger, agentRuntime, healthPool }: AppDepen
     limiters.writes,
     createAuthMiddleware({ defaultToken: DEMO_AUTH_TOKEN }),
     createConversationsRouter({
-      agentRuntime,
+      accountingAgentRuntime,
       limits: config.agentLimits,
       logger: logger.child({ feature: "conversations" }),
     })
+  );
+
+  app.use(
+    `${AGENT_PREFIX}/anomalies`,
+    limiters.allRequests,
+    limiters.writes,
+    createAuthMiddleware({ defaultToken: DEMO_AUTH_TOKEN }),
+    createAnomaliesRouter({ dbClient, anomalyCheckRunner: anomaliesRuntime.checkRunner })
   );
 
   app.use(handleNotFound);

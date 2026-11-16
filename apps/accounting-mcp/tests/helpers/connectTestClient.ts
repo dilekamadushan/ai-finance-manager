@@ -1,7 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { pino } from "pino";
-import type { AccountingApiClient } from "../../src/clients/types.ts";
+import type { AccountingApiClient } from "@spiich/accounting-client";
 import { createMcpServer } from "../../src/mcp/createMcpServer.ts";
 import type { TestClient } from "./types.ts";
 

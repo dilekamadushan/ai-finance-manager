@@ -1,16 +1,16 @@
 import { z } from "zod";
 import { buildToolResult } from "../buildToolResult.ts";
 import { LEDGER_MAX_PAGE_SIZE, TOOL_NAMES } from "../constants.ts";
-import { buildReportDateInput } from "./reportInputSchemas.ts";
+import { buildDateInput } from "../buildDateInput.ts";
 import { runTool } from "../runTool.ts";
 import type { RegisterTool } from "../types.ts";
 
 const inputSchema = {
   accountId: z.uuid().describe("The account's id, from list_accounts"),
-  from: buildReportDateInput(
+  from: buildDateInput(
     "First day, YYYY-MM-DD; leave out for the 1st of this month (the opening balance covers everything before)"
   ),
-  to: buildReportDateInput("Last day, YYYY-MM-DD; leave out for today"),
+  to: buildDateInput("Last day, YYYY-MM-DD; leave out for today"),
   page: z.number().int().positive().optional().describe("Page number, from 1"),
   pageSize: z.number().int().positive().max(LEDGER_MAX_PAGE_SIZE).optional().describe("Lines per page"),
 };

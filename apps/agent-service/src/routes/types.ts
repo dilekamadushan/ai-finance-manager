@@ -1,8 +1,16 @@
+import type { DbClient } from "../db/types.ts";
+import type { AnomalyCheckRunner } from "../agents/anomalies/types.ts";
 import type { DatabasePool } from "@spiich/db";
 import type { Logger } from "@spiich/logger";
-import type { AgentRuntime } from "../agent/types.ts";
+import type { AccountingAgentRuntime } from "../agents/accounting/types.ts";
 import type { AgentLimits } from "../config/types.ts";
 
-export type ConversationsDependencies = { agentRuntime: AgentRuntime; limits: AgentLimits; logger: Logger };
+export type ConversationsDependencies = {
+  accountingAgentRuntime: AccountingAgentRuntime;
+  limits: AgentLimits;
+  logger: Logger;
+};
 
 export type HealthDependencies = { pool: DatabasePool; logger: Logger };
+
+export type AnomaliesRouterDependencies = { dbClient: DbClient; anomalyCheckRunner: AnomalyCheckRunner };

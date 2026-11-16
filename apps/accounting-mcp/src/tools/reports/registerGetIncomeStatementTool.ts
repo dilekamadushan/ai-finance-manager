@@ -1,12 +1,12 @@
 import { buildToolResult } from "../buildToolResult.ts";
 import { TOOL_NAMES } from "../constants.ts";
-import { buildReportDateInput } from "./reportInputSchemas.ts";
+import { buildDateInput } from "../buildDateInput.ts";
 import { runTool } from "../runTool.ts";
 import type { RegisterTool } from "../types.ts";
 
 const inputSchema = {
-  from: buildReportDateInput("First day, YYYY-MM-DD; leave out for the 1st of this month"),
-  to: buildReportDateInput("Last day, YYYY-MM-DD; leave out for today"),
+  from: buildDateInput("First day, YYYY-MM-DD; leave out for the 1st of this month"),
+  to: buildDateInput("Last day, YYYY-MM-DD; leave out for today"),
 };
 
 export const registerGetIncomeStatementTool: RegisterTool = (server, { apiClient, logger }) => {

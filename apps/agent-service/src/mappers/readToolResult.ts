@@ -1,5 +1,5 @@
 import type { AgentResult } from "@spiich/shared";
-import { REPORT_RESULT_KINDS, SEARCH_TRANSACTIONS_TOOL } from "../agent/tools/constants.ts";
+import { REPORT_RESULT_KINDS, SEARCH_TRANSACTIONS_TOOL } from "../agents/accounting/tools/constants.ts";
 import { readReportResult } from "./readReportResult.ts";
 import { readTransactionsResult } from "./readTransactionsResult.ts";
 

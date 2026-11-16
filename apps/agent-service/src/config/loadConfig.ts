@@ -16,12 +16,23 @@ export const loadConfig = (environment: NodeJS.ProcessEnv = process.env): Config
     port: values.PORT,
     databaseUrl: values.DATABASE_URL,
     accountingMcp: { url: values.ACCOUNTING_MCP_URL, timeoutMs: values.MCP_TIMEOUT_MS },
+    accountingApi: { url: values.ACCOUNTING_API_URL, timeoutMs: values.MCP_TIMEOUT_MS },
     llm: { apiKey: values.ANTHROPIC_API_KEY, model: values.AGENT_MODEL },
     agentLimits: {
       maxSteps: values.AGENT_MAX_STEPS,
       maxOutputTokens: values.AGENT_MAX_OUTPUT_TOKENS,
       modelMaxRetries: values.AGENT_MODEL_MAX_RETRIES,
       timeoutMs: values.AGENT_TIMEOUT_MS,
+    },
+    anomalyChecks: {
+      scheduled: values.ANOMALY_CHECKS_ENABLED === "true",
+      hourUtc: values.ANOMALY_CHECK_HOUR_UTC,
+      limits: {
+        maxSteps: values.ANOMALY_MAX_STEPS,
+        maxOutputTokens: values.ANOMALY_MAX_OUTPUT_TOKENS,
+        modelMaxRetries: values.AGENT_MODEL_MAX_RETRIES,
+        timeoutMs: values.ANOMALY_TIMEOUT_MS,
+      },
     },
     logLevel: values.LOG_LEVEL,
     rateLimit: {

@@ -8,14 +8,14 @@ import type {
 } from "@spiich/shared";
 import type { createEntryRequestSchema } from "@spiich/shared";
 import type { z } from "zod";
-import type { Database, DatabaseExecutor } from "../db/types.ts";
+import type { DbClient, DatabaseExecutor } from "../db/types.ts";
 import type { LineInput } from "../mappers/types.ts";
 import type { EntryCurrency } from "../validators/types.ts";
 
-export type ListAccountsOptions = { database: Database; logger: Logger; userId: string; includeArchived: boolean };
+export type ListAccountsOptions = { dbClient: DbClient; logger: Logger; userId: string; includeArchived: boolean };
 
 export type CreateAccountOptions = {
-  database: Database;
+  dbClient: DbClient;
   logger: Logger;
   userId: string;
   request: CreateAccountRequest;
@@ -23,7 +23,7 @@ export type CreateAccountOptions = {
 
 export type CreateEntryInput = z.output<typeof createEntryRequestSchema>;
 
-export type CreateEntryOptions = { database: Database; logger: Logger; userId: string; request: CreateEntryInput };
+export type CreateEntryOptions = { dbClient: DbClient; logger: Logger; userId: string; request: CreateEntryInput };
 
 export type SaveNewEntryOptions = {
   databaseExecutor: DatabaseExecutor;
@@ -32,22 +32,22 @@ export type SaveNewEntryOptions = {
   post: boolean;
 };
 
-export type EntryActionOptions = { database: Database; logger: Logger; userId: string; entryId: string };
+export type EntryActionOptions = { dbClient: DbClient; logger: Logger; userId: string; entryId: string };
 
 export type ReverseEntryOptions = EntryActionOptions & { date: string | undefined };
 
 export type UpdateDraftOptions = EntryActionOptions & { request: CreateEntryInput };
 
-export type GetEntryOptions = { database: Database; logger: Logger; userId: string; entryId: string };
+export type GetEntryOptions = { dbClient: DbClient; logger: Logger; userId: string; entryId: string };
 
-export type ListEntriesOptions = { database: Database; logger: Logger; userId: string; query: ListEntriesQuery };
+export type ListEntriesOptions = { dbClient: DbClient; logger: Logger; userId: string; query: ListEntriesQuery };
 
-export type ReportAsOfOptions = { database: Database; logger: Logger; userId: string; query: ReportAsOfQuery };
+export type ReportAsOfOptions = { dbClient: DbClient; logger: Logger; userId: string; query: ReportAsOfQuery };
 
-export type ReportPeriodOptions = { database: Database; logger: Logger; userId: string; query: ReportPeriodQuery };
+export type ReportPeriodOptions = { dbClient: DbClient; logger: Logger; userId: string; query: ReportPeriodQuery };
 
 export type AccountLedgerOptions = {
-  database: Database;
+  dbClient: DbClient;
   logger: Logger;
   userId: string;
   accountId: string;

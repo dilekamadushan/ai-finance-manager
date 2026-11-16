@@ -155,29 +155,39 @@ src/
 
 ## agent-service (`apps/agent-service`)
 
-Mastra agent behind the gateway at `/agent`. Same layout and shared middleware as the other services:
+Mastra agents behind the gateway at `/agent`, organised by layer like accounting-api (one file per feature in each
+layer), plus `agents/` for the agents themselves:
 
 ```
 src/
   routes/         createConversationsRouter.ts (list, start, GET :id/messages history, POST :id/messages streams the
-                  reply), health
-  agent/
-    setup/        createAgentRuntime (builds the agent: model, memory, all tools), createAgentMemory,
-                  workingMemorySchema
-    prompts/      buildEntryInstructions (Add with AI), buildChatInstructions (Ask AI), sharedRules, buildInstructions
-                  (picks one by the conversation type)
-    reply/        runAgentReply (the loop and its limits), shouldStopAfterQuestion, prepareToolCallChoiceForLastStep
-                  readPlainTextQuestion (an Add with AI reply that asks in plain text, not ask_user, still ends as
-                  asked)
-    verify/       verifyAnswerFigures, findUnsupportedFigures: splits the answer into words and flags number words
-                  (3+ digits, never one with a letter like "Q4") the evidence doesn't support; evidence is
-                  this reply's tool results plus the conversation's recent user messages and tool results
-                  (loadConversationEvidence), never the agent's own earlier answers
-    tools/        askUserTool, calculateTool (exact arithmetic with big.js: calculate), createMcpToolLoader
-                  (accounting-mcp, forwards token + correlation id)
-  conversations/  conversationsService: start, list, history, check it belongs to the caller, title it
+                  reply), createAnomaliesRouter.ts (list, dismiss, POST checks = "Check now", GET checks/current),
+                  health
+  services/       conversationsService, anomaliesService (list, dismiss, record a run's alerts, resolve reversed),
+                  checkRunsService (start a run, fail it, status, "already checked today")
+  repositories/   anomaliesRepository, checkRunsRepository: SQL only, on agent-service's own tables
   mappers/        mapMastraChunkToStreamEvents (Mastra stream → our AgentStreamEvents), mapChatMessages (stored
-                  history → ChatMessage), mapConversation, readDraftEntry, readTransactionsResult
+                  history → ChatMessage), mapConversation, anomalyMapper, readDraftEntry, readTransactionsResult
+  db/             schema/ (anomalies, anomaly_check_runs), migrations/, dbClient (pool + Drizzle client)
+  schedules/      startSchedules (every timer job the config turns on), scheduleDailyAnomalyChecks
+  agents/
+    shared/       what every agent uses: tools/ (createMcpToolLoader: accounting-mcp, forwards token + correlation
+                  id; selectTools: the allowlist by name; calculateTool: exact arithmetic with big.js),
+                  llm/createStructuredCall (one model call that answers with data: no tools, memory or loop),
+                  verify/findUnsupportedFigures (splits an answer into words and flags number words, 3+ digits,
+                  never one with a letter like "Q4", that the evidence doesn't support), limits/, getTodayIsoDate
+    accounting/   the conversation agent behind Add with AI and Ask AI
+      setup/      createAccountingAgentRuntime (model, memory, all tools), createAgentMemory, workingMemorySchema
+      prompts/    buildEntryInstructions (Add with AI), buildChatInstructions (Ask AI), sharedRules,
+                  buildInstructions (picks one by the conversation type)
+      reply/      runAgentReply (the loop and its limits), shouldStopAfterQuestion, readPlainTextQuestion (an Add
+                  with AI reply that asks in plain text, not ask_user, still ends as asked)
+      verify/     verifyAnswerFigures; evidence is this reply's tool results plus the conversation's recent user
+                  messages and tool results (loadConversationEvidence), never the agent's own earlier answers
+      tools/      askUserTool, createListAnomaliesTool (Ask AI), selectToolsForConversationType
+    anomalies/    finds unusual transactions: find (the finder agent, read-only tools, handed the whole period) →
+                  verify (code: entries and figures must be in the evidence) → judge (a structured call per finding)
+                  → record; the user's profile is read, never written
   llm/            createChatModel: the model is chosen only here
   errors/         handleReplyError: logs a failed reply once and returns the error event (classifyReplyError)
   http/  config/  app/

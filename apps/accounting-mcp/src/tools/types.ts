@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Logger } from "@spiich/logger";
-import type { AccountingApiClient } from "../clients/types.ts";
+import type { AccountingApiClient } from "@spiich/accounting-client";
 
 export type ToolDependencies = { apiClient: AccountingApiClient; logger: Logger };
 

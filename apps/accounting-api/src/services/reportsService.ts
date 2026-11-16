@@ -18,48 +18,48 @@ const getTodayIsoDate = () => new Date().toISOString().slice(0, ISO_DATE_LENGTH)
 
 const getMonthStart = (isoDate: string) => `${isoDate.slice(0, YEAR_MONTH_LENGTH)}${MONTH_START_DAY}`;
 
-export const getTrialBalance = async ({ database, logger, userId, query }: ReportAsOfOptions) => {
+export const getTrialBalance = async ({ dbClient, logger, userId, query }: ReportAsOfOptions) => {
   const asOfDate = query.asOf ?? getTodayIsoDate();
 
-  const accountTotals = await runDatabaseQuery({ database, logger, operation: "getTrialBalance" }, (databaseExecutor) =>
+  const accountTotals = await runDatabaseQuery({ dbClient, logger, operation: "getTrialBalance" }, (databaseExecutor) =>
     selectAccountTotals(databaseExecutor, { userId, from: null, to: asOfDate })
   );
 
   return buildTrialBalance({ asOf: asOfDate, rows: accountTotals });
 };
 
-export const getIncomeStatement = async ({ database, logger, userId, query }: ReportPeriodOptions) => {
+export const getIncomeStatement = async ({ dbClient, logger, userId, query }: ReportPeriodOptions) => {
   const toDate = query.to ?? getTodayIsoDate();
   const fromDate = query.from ?? getMonthStart(toDate);
 
   assertValidPeriod({ from: fromDate, to: toDate });
 
   const accountTotals = await runDatabaseQuery(
-    { database, logger, operation: "getIncomeStatement" },
+    { dbClient, logger, operation: "getIncomeStatement" },
     (databaseExecutor) => selectAccountTotals(databaseExecutor, { userId, from: fromDate, to: toDate })
   );
 
   return buildIncomeStatement({ from: fromDate, to: toDate, rows: accountTotals });
 };
 
-export const getBalanceSheet = async ({ database, logger, userId, query }: ReportAsOfOptions) => {
+export const getBalanceSheet = async ({ dbClient, logger, userId, query }: ReportAsOfOptions) => {
   const asOfDate = query.asOf ?? getTodayIsoDate();
 
-  const accountTotals = await runDatabaseQuery({ database, logger, operation: "getBalanceSheet" }, (databaseExecutor) =>
+  const accountTotals = await runDatabaseQuery({ dbClient, logger, operation: "getBalanceSheet" }, (databaseExecutor) =>
     selectAccountTotals(databaseExecutor, { userId, from: null, to: asOfDate })
   );
 
   return buildBalanceSheet({ asOf: asOfDate, rows: accountTotals });
 };
 
-export const getAccountLedger = async ({ database, logger, userId, accountId, query }: AccountLedgerOptions) => {
+export const getAccountLedger = async ({ dbClient, logger, userId, accountId, query }: AccountLedgerOptions) => {
   const toDate = query.to ?? getTodayIsoDate();
   const fromDate = query.from ?? getMonthStart(toDate);
 
   assertValidPeriod({ from: fromDate, to: toDate });
 
   const accountSummary = await runDatabaseQuery(
-    { database, logger, operation: "getAccountLedger" },
+    { dbClient, logger, operation: "getAccountLedger" },
     (databaseExecutor) => findAccountSummary(databaseExecutor, { userId, accountId })
   );
   const account = assertAccountFound(accountSummary);
@@ -68,7 +68,7 @@ export const getAccountLedger = async ({ database, logger, userId, accountId, qu
   const pageRange = { limit: query.pageSize, offset: (query.page - 1) * query.pageSize };
 
   const [ledgerSummary, ledgerLines] = await runDatabaseQuery(
-    { database, logger, operation: "getAccountLedger" },
+    { dbClient, logger, operation: "getAccountLedger" },
     (databaseExecutor) =>
       // Independent reads
       Promise.all([

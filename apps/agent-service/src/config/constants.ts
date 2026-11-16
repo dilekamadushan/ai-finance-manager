@@ -19,6 +19,21 @@ export const DEFAULT_AGENT_MODEL_MAX_RETRIES = 2;
 /** A whole reply (all model calls and tool calls) is stopped after this. */
 export const DEFAULT_AGENT_TIMEOUT_MS = 60_000;
 
+/** The last hour of a day, for ANOMALY_CHECK_HOUR_UTC. */
+export const MAX_HOUR_UTC = 23;
+
+/** Anomaly checks run every day at this hour (UTC); the records rarely change at night. */
+export const DEFAULT_ANOMALY_CHECK_HOUR_UTC = 2;
+
+/** Model calls for one anomaly check: it searches the period, then looks up history for anything odd. */
+export const DEFAULT_ANOMALY_MAX_STEPS = 12;
+
+/** The finder's answer is a list of findings, longer than a chat reply. */
+export const DEFAULT_ANOMALY_MAX_OUTPUT_TOKENS = 4000;
+
+/** A whole anomaly check (finding and judging) is stopped after this. */
+export const DEFAULT_ANOMALY_TIMEOUT_MS = 180_000;
+
 /** One accounting-mcp tool call gives up after this. */
 export const DEFAULT_MCP_TIMEOUT_MS = 20_000;
 

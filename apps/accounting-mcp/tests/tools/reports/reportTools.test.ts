@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AccountingApiError } from "../../../src/clients/AccountingApiError.ts";
+import { AccountingApiError } from "@spiich/accounting-client";
 import { buildAccountLedger, buildIncomeStatement, buildTrialBalance } from "../../helpers/buildReports.ts";
 import { connectTestClient } from "../../helpers/connectTestClient.ts";
 import { createFakeApiClient } from "../../helpers/createFakeApiClient.ts";

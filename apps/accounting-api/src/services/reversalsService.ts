@@ -15,11 +15,11 @@ import { loadEntry } from "./entriesService.ts";
 import type { ReverseEntryOptions } from "./types.ts";
 
 // The checks run inside the transaction, on the locked entry, so two requests can't reverse it at once.
-export const reverseEntry = async ({ database, logger, userId, entryId, date }: ReverseEntryOptions) => {
+export const reverseEntry = async ({ dbClient, logger, userId, entryId, date }: ReverseEntryOptions) => {
   const entryRef = { userId, entryId };
   const reversalDate = date ?? getTodayIsoDate();
 
-  const reversal = await runInTransaction({ database, logger, operation: "reverseEntry" }, async (transaction) => {
+  const reversal = await runInTransaction({ dbClient, logger, operation: "reverseEntry" }, async (transaction) => {
     await findEntryForUpdate(transaction, entryRef);
 
     const entryHeader = await findEntryHeader(transaction, entryRef);

@@ -8,7 +8,7 @@ import { getAccountLedger } from "../services/reportsService.ts";
 import { accountParamsSchema } from "./accountParamsSchema.ts";
 import type { AccountsDependencies } from "./types.ts";
 
-export const createAccountsRouter = ({ database, logger }: AccountsDependencies) => {
+export const createAccountsRouter = ({ dbClient, logger }: AccountsDependencies) => {
   const router = Router();
   const accountsLogger = logger.child({ feature: "accounts" });
   const reportsLogger = logger.child({ feature: "reports" });
@@ -16,7 +16,7 @@ export const createAccountsRouter = ({ database, logger }: AccountsDependencies)
   router.get("/", async (request, response) => {
     const includeArchived = request.query.includeArchived === "true";
     const userId = request.userId;
-    const accounts = await listAccounts({ database, logger: accountsLogger, userId, includeArchived });
+    const accounts = await listAccounts({ dbClient, logger: accountsLogger, userId, includeArchived });
 
     response.json(accounts);
   });
@@ -24,7 +24,7 @@ export const createAccountsRouter = ({ database, logger }: AccountsDependencies)
   router.post("/", async (request, response) => {
     const parsedAccountsBody = parseRequest(createAccountRequestSchema, request.body);
     const userId = request.userId;
-    const account = await createAccount({ database, logger: accountsLogger, userId, request: parsedAccountsBody });
+    const account = await createAccount({ dbClient, logger: accountsLogger, userId, request: parsedAccountsBody });
 
     response.status(HTTP_STATUS.created).json(account);
   });
@@ -35,7 +35,7 @@ export const createAccountsRouter = ({ database, logger }: AccountsDependencies)
     const parsedLedgerQuery = parseRequest(accountLedgerQuerySchema, request.query);
     const userId = request.userId;
     const ledger = await getAccountLedger({
-      database,
+      dbClient,
       logger: reportsLogger,
       userId,
       accountId,
