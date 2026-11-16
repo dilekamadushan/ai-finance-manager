@@ -2,8 +2,8 @@ import type { RateLimitConfig } from "@spiich/middleware";
 
 export type AgentLimits = { maxSteps: number; maxOutputTokens: number; modelMaxRetries: number; timeoutMs: number };
 
-/** The daily anomaly check: whether it runs on its own, when, and the limits of one check. */
-export type AnomalyCheckSettings = { scheduled: boolean; hourUtc: number; limits: AgentLimits };
+/** The daily anomaly detection: whether it runs on its own, when, and the limits of one check. */
+export type AnomalyDetectionSettings = { scheduled: boolean; hourUtc: number; limits: AgentLimits };
 
 export type Config = {
   port: number;
@@ -12,7 +12,7 @@ export type Config = {
   accountingApi: { url: string; timeoutMs: number };
   llm: { apiKey: string; model: string };
   agentLimits: AgentLimits;
-  anomalyChecks: AnomalyCheckSettings;
+  anomalyDetection: AnomalyDetectionSettings;
   logLevel: string;
   rateLimit: RateLimitConfig;
 };

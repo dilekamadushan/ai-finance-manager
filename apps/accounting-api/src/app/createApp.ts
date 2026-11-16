@@ -12,11 +12,12 @@ import { createAccountsRouter } from "../routes/createAccountsRouter.ts";
 import { createEntriesRouter } from "../routes/createEntriesRouter.ts";
 import { createHealthRouter } from "../routes/createHealthRouter.ts";
 import { createReportsRouter } from "../routes/createReportsRouter.ts";
+import { createDashboardRouter } from "../routes/createDashboardRouter.ts";
 import { createIdempotencyStore } from "./createIdempotencyStore.ts";
 import type { AppDependencies } from "./types.ts";
 
 // Middleware order matters: correlation id first, error handler last.
-export const createApp = ({ config, dbClient, healthPool, logger }: AppDependencies) => {
+export const createApp = ({ config, dbClient, healthPool, ledgerChanges, logger }: AppDependencies) => {
   const app = express();
   const idempotencyStore = createIdempotencyStore(dbClient);
   const limiters = createRateLimiters({ limits: config.rateLimit, logger: logger.child({ feature: "rate-limit" }) });
@@ -45,6 +46,7 @@ export const createApp = ({ config, dbClient, healthPool, logger }: AppDependenc
   );
 
   app.use(`${API_PREFIX}/reports`, createReportsRouter({ dbClient, logger }));
+  app.use(`${API_PREFIX}/dashboard`, createDashboardRouter({ dbClient, ledgerChanges, logger }));
 
   app.use(handleNotFound);
 

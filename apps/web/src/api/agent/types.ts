@@ -6,5 +6,3 @@ export type AgentReplyOptions = {
   onAgentEvent: (event: AgentStreamEvent) => void;
   abortSignal?: AbortSignal;
 };
-
-export type ParsedEvents = { events: AgentStreamEvent[]; incompleteBlock: string };

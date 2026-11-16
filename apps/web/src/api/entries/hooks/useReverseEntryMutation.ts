@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
-import { entryQueries } from "../entryQueries.ts";
+import { LEDGER_CHANGE_KEYS } from "../ledgerChangeKeys.ts";
 import { reverseEntry } from "../requests/reverseEntry.ts";
 
 export const useReverseEntryMutation = () =>
-  useMutation({ mutationFn: reverseEntry, meta: { invalidates: entryQueries.all() } });
+  useMutation({ mutationFn: reverseEntry, meta: { invalidates: LEDGER_CHANGE_KEYS } });

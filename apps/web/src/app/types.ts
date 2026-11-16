@@ -3,7 +3,7 @@ import type { QueryKey } from "@tanstack/react-query";
 declare module "@tanstack/react-query" {
   interface Register {
     /** A mutation lists the queries its success makes stale; app/queryClient.ts invalidates them. */
-    mutationMeta: { invalidates?: QueryKey };
+    mutationMeta: { invalidates?: readonly QueryKey[] };
   }
 }
 

@@ -28,6 +28,7 @@ export const createApp = ({
   logger,
   accountingAgentRuntime,
   anomaliesRuntime,
+  anomalyChanges,
   dbClient,
   healthPool,
 }: AppDependencies) => {
@@ -75,7 +76,7 @@ export const createApp = ({
     limiters.allRequests,
     limiters.writes,
     createAuthMiddleware({ defaultToken: DEMO_AUTH_TOKEN }),
-    createAnomaliesRouter({ dbClient, anomalyCheckRunner: anomaliesRuntime.checkRunner })
+    createAnomaliesRouter({ dbClient, anomalyChanges, anomalyDetectionRunner: anomaliesRuntime.detectionRunner })
   );
 
   app.use(handleNotFound);

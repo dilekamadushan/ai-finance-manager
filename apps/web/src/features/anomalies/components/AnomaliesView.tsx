@@ -5,9 +5,8 @@ import { ErrorState } from "@/components/common/ErrorState.tsx";
 import { PageHeader } from "@/components/common/PageHeader.tsx";
 import { SkeletonLayout } from "@/components/common/SkeletonLayout.tsx";
 import { ALERTS_SKELETON_ROWS } from "../constants.ts";
-import { useAnomalyCheck } from "../hooks/useAnomalyCheck.ts";
+import { useAnomalyDetection } from "../hooks/useAnomalyDetection.ts";
 import { useAnomalyFilters } from "../hooks/useAnomalyFilters.ts";
-import { useRefetchWhenCheckEnds } from "../hooks/useRefetchWhenCheckEnds.ts";
 import { AnomalyItem } from "./AnomalyItem.tsx";
 import { CheckNowButton } from "./CheckNowButton.tsx";
 import { LastChecked } from "./LastChecked.tsx";
@@ -17,16 +16,14 @@ import { StatusFilter } from "./StatusFilter.tsx";
 export const AnomaliesView = () => {
   const { status, selectedId, setStatus } = useAnomalyFilters();
   const { data: anomalyList, isPending, isError, error, refetch } = useQuery(anomalyQueries.list(status));
-  const { isChecking, lastCheckFailed, startCheck, startError } = useAnomalyCheck();
-
-  useRefetchWhenCheckEnds(isChecking, refetch);
+  const { isChecking, lastCheckFailed, startDetection, startError } = useAnomalyDetection();
 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Alerts"
         description="Transactions the AI thinks you should look at: possible duplicates, unusual amounts and patterns."
-        actions={<CheckNowButton isChecking={isChecking} onCheck={startCheck} />}
+        actions={<CheckNowButton isChecking={isChecking} onCheck={startDetection} />}
       />
       {startError ? (
         <p role="alert" className="text-sm text-danger">

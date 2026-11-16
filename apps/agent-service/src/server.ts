@@ -6,7 +6,7 @@ import { createMcpToolLoader } from "./agents/shared/tools/createMcpToolLoader.t
 import { createApp } from "./app/createApp.ts";
 import { config } from "./config/config.ts";
 import { EXIT_CODE_FAILURE } from "./config/constants.ts";
-import { dbClient, healthPool } from "./db/dbClient.ts";
+import { anomalyChanges, dbClient, healthPool } from "./db/dbClient.ts";
 import { logger } from "./logger.ts";
 import { startSchedules } from "./schedules/startSchedules.ts";
 
@@ -18,7 +18,17 @@ const anomaliesRuntime = createAnomaliesRuntime({ config, logger, dbClient, tool
 
 startSchedules({ config, dbClient, anomaliesRuntime });
 
-const app = createApp({ config, logger, accountingAgentRuntime, anomaliesRuntime, dbClient, healthPool });
+await anomalyChanges.start();
+
+const app = createApp({
+  config,
+  logger,
+  accountingAgentRuntime,
+  anomaliesRuntime,
+  anomalyChanges,
+  dbClient,
+  healthPool,
+});
 const server = app.listen(config.port);
 
 server.on("listening", () => logger.info({ port: config.port, model: config.llm.model }, "listening"));

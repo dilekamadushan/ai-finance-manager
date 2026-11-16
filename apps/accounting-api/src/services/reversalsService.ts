@@ -1,4 +1,5 @@
 import { runInTransaction } from "../db/runInTransaction.ts";
+import { sendLedgerChange } from "../repositories/changesRepository.ts";
 import { buildReversalEntry, buildReversalLines, getTodayIsoDate } from "../mappers/entryMapper.ts";
 import { findCurrencyByCode } from "../repositories/currenciesRepository.ts";
 import {
@@ -35,6 +36,7 @@ export const reverseEntry = async ({ dbClient, logger, userId, entryId, date }: 
 
     await insertLines(transaction, { entryId: reversalId, lines: buildReversalLines(originalLines) });
     await markEntryPosted(transaction, reversalId);
+    await sendLedgerChange(transaction, userId);
 
     return loadEntry(transaction, { userId, entryId: reversalId });
   });

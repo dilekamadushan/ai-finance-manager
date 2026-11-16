@@ -1,7 +1,8 @@
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { Sparkles } from "lucide-react";
 import { AiUnavailableNotice, ChatThread } from "@/features/agent-chat/index.ts";
 import { Button } from "@/components/ui/Button.tsx";
+import { DESCRIPTION_SEARCH_PARAM } from "../../constants.ts";
 import { useAgentEntryChat } from "../../hooks/useAgentEntryChat.ts";
 
 const MANUAL_FORM_LINK = (
@@ -12,6 +13,7 @@ const MANUAL_FORM_LINK = (
 
 export const AiEntryPanel = () => {
   const { messages, submitMessage, agentStatus, errorMessage, isAiUnavailable, isSending } = useAgentEntryChat();
+  const [searchParams] = useSearchParams();
 
   return (
     <section aria-label="Add with AI" className="flex flex-col rounded-2xl border border-border bg-surface">
@@ -21,6 +23,7 @@ export const AiEntryPanel = () => {
       </div>
       <ChatThread
         messages={messages}
+        initialInputText={searchParams.get(DESCRIPTION_SEARCH_PARAM) ?? undefined}
         emptyHint="Describe a transaction, e.g. “Paid 12,000 kr office rent for December”."
         inputLabel="Describe a transaction"
         inputPlaceholder="Describe a transaction…"

@@ -6,13 +6,14 @@ import {
   markAnomalyDismissed,
   selectAnomalies,
 } from "../repositories/anomaliesRepository.ts";
-import { findLatestFinishedRun, markRunFinished } from "../repositories/checkRunsRepository.ts";
+import { sendAnomaliesChange } from "../repositories/changesRepository.ts";
+import { findLatestFinishedRun, markRunFinished } from "../repositories/anomalyDetectionRunsRepository.ts";
 import { buildNewAnomalyRow, mapAnomaly } from "../mappers/anomalyMapper.ts";
 import { ANOMALY_NOT_FOUND } from "./constants.ts";
 import type {
   DismissAnomalyOptions,
   ListAnomaliesOptions,
-  RecordCheckRunOptions,
+  FinishAnomalyDetectionRunOptions,
   ResolveAnomaliesOptions,
 } from "./types.ts";
 
@@ -37,17 +38,19 @@ export const dismissAnomaly = async ({
 
   if (!dismissed) throw createNotFoundError(ANOMALY_NOT_FOUND);
 
+  await sendAnomaliesChange(dbClient, userId);
+
   return { id: dismissed.id, status: "dismissed" };
 };
 
 /** Finishes a run: its new alerts (a repeat of a stored one is skipped) and its counts, together. */
-export const recordCheckRun = async ({
+export const finishAnomalyDetectionRun = async ({
   dbClient,
   userId,
   runId,
   counts,
   confirmedAnomalies,
-}: RecordCheckRunOptions) => {
+}: FinishAnomalyDetectionRunOptions) => {
   const anomalyRows = confirmedAnomalies.map((confirmedAnomaly) => buildNewAnomalyRow(userId, runId, confirmedAnomaly));
 
   return dbClient.transaction(async (transaction) => {
@@ -55,6 +58,7 @@ export const recordCheckRun = async ({
     const newAlertCount = insertedAlerts.length;
 
     await markRunFinished(transaction, { runId, counts: { ...counts, newAlertCount } });
+    await sendAnomaliesChange(transaction, userId);
 
     return { newAlertCount };
   });
@@ -64,4 +68,5 @@ export const resolveAnomalies = async ({ dbClient, userId, anomalyIds }: Resolve
   if (anomalyIds.length === 0) return;
 
   await markAnomaliesResolved(dbClient, userId, anomalyIds);
+  await sendAnomaliesChange(dbClient, userId);
 };

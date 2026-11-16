@@ -2,7 +2,7 @@ import type { Memory } from "@mastra/memory";
 import type { AnomalyStatusFilter, ConversationType } from "@spiich/shared";
 import type { DbClient } from "../db/types.ts";
 import type { ConfirmedAnomaly, StoredThread } from "../mappers/types.ts";
-import type { CheckRunCounts, NewCheckRunRow } from "../repositories/types.ts";
+import type { AnomalyDetectionCounts, NewAnomalyDetectionRunRow } from "../repositories/types.ts";
 
 export type ListAnomaliesOptions = { dbClient: DbClient; userId: string; statusFilter: AnomalyStatusFilter };
 
@@ -10,33 +10,33 @@ export type DismissAnomalyOptions = { dbClient: DbClient; userId: string; anomal
 
 export type ResolveAnomaliesOptions = { dbClient: DbClient; userId: string; anomalyIds: string[] };
 
-export type CheckRunTrigger = NonNullable<NewCheckRunRow["trigger"]>;
+export type AnomalyDetectionTrigger = NonNullable<NewAnomalyDetectionRunRow["trigger"]>;
 
 /** The entry dates a check covers, both days included. */
-export type CheckPeriod = { from: string; to: string };
+export type AnomalyDetectionPeriod = { from: string; to: string };
 
-export type StartCheckRunOptions = {
+export type StartAnomalyDetectionRunOptions = {
   dbClient: DbClient;
   userId: string;
-  trigger: CheckRunTrigger;
-  period: CheckPeriod;
+  trigger: AnomalyDetectionTrigger;
+  period: AnomalyDetectionPeriod;
   runDate: string;
   staleBefore: Date;
 };
 
-export type RecordCheckRunOptions = {
+export type FinishAnomalyDetectionRunOptions = {
   dbClient: DbClient;
   userId: string;
   runId: string;
-  counts: CheckRunCounts;
+  counts: AnomalyDetectionCounts;
   confirmedAnomalies: ConfirmedAnomaly[];
 };
 
-export type FailCheckRunOptions = { dbClient: DbClient; runId: string; failure: string };
+export type FailAnomalyDetectionRunOptions = { dbClient: DbClient; userId: string; runId: string; failure: string };
 
-export type CheckStatusOptions = { dbClient: DbClient; userId: string; staleBefore: Date };
+export type AnomalyDetectionStatusOptions = { dbClient: DbClient; userId: string; staleBefore: Date };
 
-export type FinishedRunOptions = { dbClient: DbClient; userId: string; runDate: string };
+export type FinishedAnomalyDetectionOptions = { dbClient: DbClient; userId: string; runDate: string };
 
 export type ConversationRef = { memory: Memory; userId: string; conversationId: string };
 

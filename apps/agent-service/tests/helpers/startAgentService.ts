@@ -7,6 +7,7 @@ import { createAccountingAgentRuntime } from "../../src/agents/accounting/setup/
 import { createAgentMemory } from "../../src/agents/accounting/setup/createAgentMemory.ts";
 import { createAnomaliesRuntime } from "../../src/agents/anomalies/setup/createAnomaliesRuntime.ts";
 import { createMcpToolLoader } from "../../src/agents/shared/tools/createMcpToolLoader.ts";
+import { SILENT_CHANGE_SOURCE } from "./constants.ts";
 import { createApp } from "../../src/app/createApp.ts";
 import { loadConfig } from "../../src/config/loadConfig.ts";
 import { createDrizzleClient } from "../../src/db/createDrizzleClient.ts";
@@ -20,7 +21,7 @@ export const startAgentService = async ({ mcpUrl, model, maxSteps, logger: testL
     ACCOUNTING_MCP_URL: mcpUrl,
     ANTHROPIC_API_KEY: "test-key-unused",
     ACCOUNTING_API_URL: UNUSED_ACCOUNTING_API_URL,
-    ANOMALY_CHECKS_ENABLED: "false",
+    ANOMALY_DETECTION_ENABLED: "false",
     ...(maxSteps ? { AGENT_MAX_STEPS: String(maxSteps) } : {}),
   });
   const logger = testLogger ?? pino({ level: process.env.TEST_LOG_LEVEL ?? "silent" });
@@ -51,6 +52,7 @@ export const startAgentService = async ({ mcpUrl, model, maxSteps, logger: testL
     logger,
     accountingAgentRuntime: runtime,
     anomaliesRuntime,
+    anomalyChanges: SILENT_CHANGE_SOURCE,
     dbClient,
     healthPool,
   }).listen(0);

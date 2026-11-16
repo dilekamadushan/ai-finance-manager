@@ -1,6 +1,6 @@
 import { RequestContext } from "@mastra/core/request-context";
 import { getCorrelationId } from "@spiich/logger";
-import { parseRequest } from "@spiich/middleware";
+import { openSseStream, parseRequest, sendSseEvent } from "@spiich/middleware";
 import {
   type ConversationType,
   createConversationRequestSchema,
@@ -18,7 +18,6 @@ import {
   listConversations,
   setTitleFromFirstMessage,
 } from "../services/conversationsService.ts";
-import { openSseStream, sendSseEvent } from "../http/openSseStream.ts";
 import { handleReplyError } from "../errors/handleReplyError.ts";
 import { REQUEST_CONTEXT_KEYS } from "../agents/shared/tools/constants.ts";
 import type { ConversationsDependencies } from "./types.ts";

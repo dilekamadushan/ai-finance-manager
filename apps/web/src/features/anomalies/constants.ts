@@ -1,3 +1,4 @@
+import { anomalyQueries } from "@/api/anomalies/index.ts";
 import type { AnomalySeverity, AnomalyStatusFilter, AnomalyType } from "@spiich/shared";
 
 export const ANOMALY_TYPE_LABELS: Record<AnomalyType, string> = {
@@ -37,3 +38,6 @@ export const STATUS_FILTER_LABELS: Record<AnomalyStatusFilter, string> = {
 export const SELECTED_SEARCH_PARAM = "selected";
 
 export const STATUS_SEARCH_PARAM = "status";
+
+/** Alerts and the detection status refresh when agent-service says they changed. */
+export const ANOMALY_LIVE_UPDATE_KEYS = [anomalyQueries.all()];

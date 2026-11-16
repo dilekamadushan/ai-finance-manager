@@ -7,16 +7,11 @@ import {
   buildTrialBalance,
 } from "../mappers/reportMapper.ts";
 import { selectAccountTotals, selectLedgerLines, selectLedgerSummary } from "../repositories/reportsRepository.ts";
-import { ISO_DATE_LENGTH } from "../mappers/constants.ts";
 import { findAccountSummary } from "../repositories/accountsRepository.ts";
 import { assertAccountFound } from "../validators/accountValidator.ts";
 import { assertValidPeriod } from "../validators/reportValidator.ts";
-import { MONTH_START_DAY, YEAR_MONTH_LENGTH } from "./constants.ts";
+import { getMonthStart, getTodayIsoDate } from "./reportDates.ts";
 import type { AccountLedgerOptions, ReportAsOfOptions, ReportPeriodOptions } from "./types.ts";
-
-const getTodayIsoDate = () => new Date().toISOString().slice(0, ISO_DATE_LENGTH);
-
-const getMonthStart = (isoDate: string) => `${isoDate.slice(0, YEAR_MONTH_LENGTH)}${MONTH_START_DAY}`;
 
 export const getTrialBalance = async ({ dbClient, logger, userId, query }: ReportAsOfOptions) => {
   const asOfDate = query.asOf ?? getTodayIsoDate();

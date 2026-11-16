@@ -4,10 +4,10 @@ import type { RequestContext } from "@mastra/core/request-context";
 import type { AccountingApiClient } from "@spiich/accounting-client";
 import type { Memory } from "@mastra/memory";
 import type { Logger } from "@spiich/logger";
-import type { Account, AccountLedger, Anomaly, AnomalyCheckStatus, JournalEntry } from "@spiich/shared";
+import type { Account, AccountLedger, Anomaly, AnomalyDetectionStatus, JournalEntry } from "@spiich/shared";
 import type { z } from "zod";
 import type { AgentLimits, Config } from "../../config/types.ts";
-import type { CheckPeriod, CheckRunTrigger } from "../../services/types.ts";
+import type { AnomalyDetectionPeriod, AnomalyDetectionTrigger } from "../../services/types.ts";
 import type { ConfirmedAnomaly } from "../../mappers/types.ts";
 import type { DbClient } from "../../db/types.ts";
 import type { McpToolLoader } from "../shared/types.ts";
@@ -38,14 +38,14 @@ export type AnomaliesAgentsOptions = {
 };
 
 /** What a check needs to act as one user: their token for every call, and a correlation id for its logs. */
-export type CheckIdentity = { userId: string; authorization: string; correlationId: string };
+export type AnomalyDetectionIdentity = { userId: string; authorization: string; correlationId: string };
 
 /** The whole period, loaded by code: every posted entry in it and the chart of accounts. */
 export type PeriodRecords = { accounts: Account[]; entries: JournalEntry[] };
 
 /** `userProfile`: what the user has told the chat agent about how they record things; their words, not facts. */
 export type FinderTaskInput = {
-  period: CheckPeriod;
+  period: AnomalyDetectionPeriod;
   today: string;
   dismissedAnomalies: Anomaly[];
   periodRecords: PeriodRecords;
@@ -96,26 +96,26 @@ export type JudgeEvidence = {
 };
 
 /** A run row that was started: its id and the entry dates it checks. */
-export type StartedRun = { id: string; period: CheckPeriod; today: string };
+export type StartedRun = { id: string; period: AnomalyDetectionPeriod; today: string };
 
-export type AnomalyCheckRun = {
+export type AnomalyDetectionRun = {
   agents: AnomaliesAgents;
   dbClient: DbClient;
   memory: Memory;
   run: StartedRun;
-  identity: CheckIdentity;
+  identity: AnomalyDetectionIdentity;
   config: Config;
   logger: Logger;
 };
 
-export type AnomalyCheckSummary = {
+export type AnomalyDetectionSummary = {
   proposedCount: number;
   verifiedCount: number;
   confirmedAnomalies: ConfirmedAnomaly[];
   newAlertCount: number;
 };
 
-export type AnomalyCheckRunnerOptions = {
+export type AnomalyDetectionRunnerOptions = {
   agents: AnomaliesAgents;
   dbClient: DbClient;
   memory: Memory;
@@ -124,11 +124,11 @@ export type AnomalyCheckRunnerOptions = {
 };
 
 /** "started" when a check began; "running" when one was already going for this user. */
-export type CheckStart = { status: "started" | "running"; finished: Promise<void> };
+export type DetectionStart = { status: "started" | "running"; finished: Promise<void> };
 
-export type AnomalyCheckRunner = {
-  startCheck: (identity: CheckIdentity, trigger: CheckRunTrigger) => Promise<CheckStart>;
-  readStatus: (userId: string) => Promise<AnomalyCheckStatus>;
+export type AnomalyDetectionRunner = {
+  startDetection: (identity: AnomalyDetectionIdentity, trigger: AnomalyDetectionTrigger) => Promise<DetectionStart>;
+  readStatus: (userId: string) => Promise<AnomalyDetectionStatus>;
 };
 
 /** One judgement to make: the finding plus everything the judge call needs. */
@@ -159,4 +159,4 @@ export type AnomaliesRuntimeOptions = {
 };
 
 /** What the rest of the service uses: the check runner, and the logger every anomalies line goes to. */
-export type AnomaliesRuntime = { checkRunner: AnomalyCheckRunner; logger: Logger };
+export type AnomaliesRuntime = { detectionRunner: AnomalyDetectionRunner; logger: Logger };

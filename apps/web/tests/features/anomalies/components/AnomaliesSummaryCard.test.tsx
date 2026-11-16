@@ -14,7 +14,7 @@ describe("Dashboard alerts card", () => {
   it("shows how many are open, the first three, each opening on the Alerts page", async () => {
     mockFetch([
       { method: "GET", path: "/agent/anomalies", body: buildAnomalyList(buildOpenAlerts(4)) },
-      { method: "GET", path: "/agent/anomalies/checks/current", body: IDLE },
+      { method: "GET", path: "/agent/anomalies/detection-runs/current", body: IDLE },
     ]);
 
     renderWithProviders(<AnomaliesSummaryCard />);
@@ -30,7 +30,7 @@ describe("Dashboard alerts card", () => {
   it("says nothing looks unusual when there are no open alerts", async () => {
     mockFetch([
       { method: "GET", path: "/agent/anomalies", body: buildAnomalyList([]) },
-      { method: "GET", path: "/agent/anomalies/checks/current", body: IDLE },
+      { method: "GET", path: "/agent/anomalies/detection-runs/current", body: IDLE },
     ]);
 
     renderWithProviders(<AnomaliesSummaryCard />);

@@ -6,6 +6,7 @@ import { PostgresStore } from "@mastra/pg";
 import { createAgentMemory } from "../../src/agents/accounting/setup/createAgentMemory.ts";
 import { createAnomaliesRuntime } from "../../src/agents/anomalies/setup/createAnomaliesRuntime.ts";
 import { createMcpToolLoader } from "../../src/agents/shared/tools/createMcpToolLoader.ts";
+import { SILENT_CHANGE_SOURCE } from "./constants.ts";
 import { createApp } from "../../src/app/createApp.ts";
 import { loadConfig } from "../../src/config/loadConfig.ts";
 import { createDrizzleClient } from "../../src/db/createDrizzleClient.ts";
@@ -18,7 +19,7 @@ export const startRealAgentService = async (accountingMcpUrl: string) => {
     DATABASE_URL: TEST_DATABASE_URL,
     ACCOUNTING_MCP_URL: accountingMcpUrl,
     ACCOUNTING_API_URL: UNUSED_ACCOUNTING_API_URL,
-    ANOMALY_CHECKS_ENABLED: "false",
+    ANOMALY_DETECTION_ENABLED: "false",
   });
   const logger = createLogger({ service: "agent-service", level: process.env.TEST_LOG_LEVEL ?? "silent" });
   const pool = createPool({ connectionString: TEST_DATABASE_URL, applicationName: "agent-service-tests" });
@@ -33,6 +34,7 @@ export const startRealAgentService = async (accountingMcpUrl: string) => {
     logger,
     accountingAgentRuntime: runtime,
     anomaliesRuntime,
+    anomalyChanges: SILENT_CHANGE_SOURCE,
     dbClient,
     healthPool,
   }).listen(0);

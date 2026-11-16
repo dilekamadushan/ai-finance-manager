@@ -3,13 +3,13 @@ import { Link } from "react-router";
 import { anomalyQueries } from "@/api/anomalies/index.ts";
 import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import { ALERTS_PATH, SELECTED_SEARCH_PARAM, SEVERITY_STYLES, SUMMARY_ALERT_COUNT } from "../constants.ts";
-import { useAnomalyCheck } from "../hooks/useAnomalyCheck.ts";
+import { useAnomalyDetection } from "../hooks/useAnomalyDetection.ts";
 import { LastChecked } from "./LastChecked.tsx";
 
 /** The dashboard's small alerts card: how many are open, the newest few, and a way to the Alerts page. */
 export const AnomaliesSummaryCard = () => {
   const { data: anomalyList, isError } = useQuery(anomalyQueries.list("open"));
-  const { lastCheckFailed } = useAnomalyCheck();
+  const { lastCheckFailed } = useAnomalyDetection();
   const openAnomalies = anomalyList?.items ?? [];
 
   return (

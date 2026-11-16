@@ -16,3 +16,8 @@ export const FORM_SKELETON_ROWS: readonly (readonly string[])[] = [
   ["h-12 flex-1"],
   ["ml-auto h-11 w-32", "h-11 w-28"],
 ];
+
+export const NEW_ENTRY_PATH = "/entries/new";
+
+/** Add with AI opened with a description (e.g. from the dashboard) shows it in the input, ready to send. */
+export const DESCRIPTION_SEARCH_PARAM = "description";

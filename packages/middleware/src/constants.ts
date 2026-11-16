@@ -18,3 +18,8 @@ export const SERVER_ERROR_MIN_STATUS = 500;
 /** express.json() reports a body it can't read with these error types, before any route runs. */
 export const BODY_PARSE_FAILED = "entity.parse.failed";
 export const BODY_TOO_LARGE = "entity.too.large";
+
+/** A comment line every so often keeps an idle event stream open through proxies. */
+export const SSE_HEARTBEAT_MS = 25_000;
+
+export const SSE_HEARTBEAT = ": keep-alive\n\n";

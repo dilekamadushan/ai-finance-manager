@@ -1,6 +1,7 @@
 import type { JournalEntryPage } from "@spiich/shared";
 import { runDatabaseQuery } from "../db/runDatabaseQuery.ts";
 import { runInTransaction } from "../db/runInTransaction.ts";
+import { sendLedgerChange } from "../repositories/changesRepository.ts";
 import type { DatabaseExecutor } from "../db/types.ts";
 import {
   buildEntryListFilter,
@@ -87,6 +88,8 @@ export const saveNewEntry = async ({ databaseExecutor, userId, request, post }: 
   await insertLines(databaseExecutor, { entryId, lines: buildNewLines(request.lines) });
 
   if (post) await markEntryPosted(databaseExecutor, entryId);
+
+  await sendLedgerChange(databaseExecutor, userId);
 
   return loadEntry(databaseExecutor, { userId, entryId });
 };

@@ -18,9 +18,9 @@ import type {
   TrialBalanceInput,
 } from "./types.ts";
 
-const formatAmount = (amount: Big) => amount.toFixed(MONEY_SCALE);
+export const formatAmount = (amount: Big) => amount.toFixed(MONEY_SCALE);
 
-const buildReportAccount = ({ accountId, code, name, type }: AccountSummary): ReportAccount => ({
+export const buildReportAccount = ({ accountId, code, name, type }: AccountSummary): ReportAccount => ({
   accountId,
   code,
   name,
@@ -28,7 +28,7 @@ const buildReportAccount = ({ accountId, code, name, type }: AccountSummary): Re
 });
 
 /** Assets and expenses: debits − credits; liabilities, equity and revenue: credits − debits. */
-const calculateNormalBalance = ({ type, debits, credits }: AccountTotalsRow) =>
+export const calculateNormalBalance = ({ type, debits, credits }: AccountTotalsRow) =>
   getNormalSide(type) === "debit" ? Big(debits).minus(credits) : Big(credits).minus(debits);
 
 const sumBalances = (rows: AccountTotalsRow[]) =>

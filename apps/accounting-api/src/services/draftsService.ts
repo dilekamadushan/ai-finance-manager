@@ -1,5 +1,6 @@
 import { runInTransaction } from "../db/runInTransaction.ts";
 import { buildNewLines } from "../mappers/entryMapper.ts";
+import { sendLedgerChange } from "../repositories/changesRepository.ts";
 import {
   deleteEntryLines,
   findEntryForUpdate,
@@ -55,6 +56,7 @@ export const updateDraftEntry = async ({ dbClient, logger, userId, entryId, requ
 
       await deleteEntryLines(transaction, entryId);
       await insertLines(transaction, { entryId, lines: buildNewLines(request.lines) });
+      await sendLedgerChange(transaction, userId);
 
       return loadEntry(transaction, entryRef);
     }
@@ -88,6 +90,7 @@ export const postEntry = async ({ dbClient, logger, userId, entryId }: EntryActi
     assertBalanced(draftLines);
 
     await markEntryPosted(transaction, entryId);
+    await sendLedgerChange(transaction, userId);
 
     return loadEntry(transaction, entryRef);
   });

@@ -134,3 +134,12 @@ export const selectEntries = async (databaseExecutor: DatabaseExecutor, filter: 
 
   return { rows, total };
 };
+
+export const countDraftEntries = async (databaseExecutor: DatabaseExecutor, userId: string) => {
+  const [{ draftCount }] = await databaseExecutor
+    .select({ draftCount: count() })
+    .from(journalEntriesTable)
+    .where(and(eq(journalEntriesTable.userId, userId), eq(journalEntriesTable.status, "draft")));
+
+  return draftCount;
+};

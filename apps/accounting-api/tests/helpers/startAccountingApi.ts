@@ -1,6 +1,7 @@
 import type { AddressInfo } from "node:net";
 import { createHealthPool, createPool } from "@spiich/db";
 import { createLogger } from "@spiich/logger";
+import { SILENT_CHANGE_SOURCE } from "./constants.ts";
 import { createApp } from "../../src/app/createApp.ts";
 import { loadConfig } from "../../src/config/loadConfig.ts";
 import { createDrizzleClient } from "../../src/db/createDrizzleClient.ts";
@@ -15,7 +16,14 @@ export const startAccountingApi = async () => {
   const pool = createPool({ connectionString: TEST_DATABASE_URL, applicationName: "accounting-api-for-tests" });
   const healthPool = createHealthPool(TEST_DATABASE_URL, "accounting-api-for-tests");
   const logger = createLogger({ service: "accounting-api", level: process.env.TEST_LOG_LEVEL ?? "silent" });
-  const app = createApp({ config, dbClient: createDrizzleClient(pool), pool, healthPool, logger });
+  const app = createApp({
+    config,
+    dbClient: createDrizzleClient(pool),
+    pool,
+    healthPool,
+    ledgerChanges: SILENT_CHANGE_SOURCE,
+    logger,
+  });
   const server = app.listen(0);
 
   await new Promise((resolve) => server.once("listening", resolve));

@@ -12,7 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { anomalyCheckRunsTable } from "./anomalyCheckRuns.ts";
+import { anomalyDetectionRunsTable } from "./anomalyDetectionRuns.ts";
 import { anomalySeverity } from "./anomalySeverity.ts";
 import { anomalyStatus } from "./anomalyStatus.ts";
 import { anomalyType } from "./anomalyType.ts";
@@ -45,7 +45,7 @@ export const anomaliesTable = pgTable(
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
     foundInRunId: uuid("found_in_run_id")
       .notNull()
-      .references(() => anomalyCheckRunsTable.id, { onDelete: "restrict" }),
+      .references(() => anomalyDetectionRunsTable.id, { onDelete: "restrict" }),
     foundAt: timestamp("found_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
