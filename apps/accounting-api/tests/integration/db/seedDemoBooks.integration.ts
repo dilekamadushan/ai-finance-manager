@@ -9,6 +9,9 @@ const GROCERIES_ACCOUNT_CODE = "7690";
 const HISTORY_MONTHS = 6;
 const MIN_DAYS_BETWEEN_RENTS = 15;
 const DAYS_PER_WEEK = 7;
+// The history's own entries; the anomalies seed adds deliberate mistakes on the same accounts.
+const HISTORY_DESCRIPTION_PATTERNS = ["Office rent, %", "October salaries", "Office groceries and coffee, week %"];
+const SOFTWARE_ACCOUNT_CODE = "5420";
 
 let context: TestContext;
 
@@ -55,11 +58,11 @@ describe("demo books seed migration", () => {
                       lead(e.entry_date) OVER (PARTITION BY l.account_id ORDER BY e.entry_date) AS next_date
                  FROM ledger.journal_entries e
                  JOIN ledger.journal_lines l ON l.entry_id = e.id AND l.side = 'debit'
-                WHERE e.user_id = $1 AND e.status = 'posted') AS debits
+                WHERE e.user_id = $1 AND e.status = 'posted' AND e.description LIKE ANY($3)) AS debits
          JOIN ledger.accounts a ON a.id = debits.account_id
         WHERE a.code = ANY($2)
         GROUP BY a.code`,
-      [DEMO_USER_ID, [RENT_ACCOUNT_CODE, GROCERIES_ACCOUNT_CODE]]
+      [DEMO_USER_ID, [RENT_ACCOUNT_CODE, GROCERIES_ACCOUNT_CODE], HISTORY_DESCRIPTION_PATTERNS]
     );
     const byCode = Object.fromEntries(result.rows.map((row) => [row.code, row]));
 
@@ -67,5 +70,25 @@ describe("demo books seed migration", () => {
     expect(byCode[RENT_ACCOUNT_CODE]?.closestDays).toBeGreaterThanOrEqual(MIN_DAYS_BETWEEN_RENTS);
     expect(Number(byCode[GROCERIES_ACCOUNT_CODE]?.entries)).toBeGreaterThanOrEqual(HISTORY_MONTHS * 4);
     expect(byCode[GROCERIES_ACCOUNT_CODE]?.closestDays).toBe(DAYS_PER_WEEK);
+  });
+
+  it("plants two mistakes for the anomalies agent: groceries entered twice on one day, and a bill with an extra zero", async () => {
+    const result = await context.pool.query<{ code: string; amount: string; sameDayCount: string }>(
+      `SELECT a.code, l.amount::text AS amount,
+              count(*) OVER (PARTITION BY a.code, e.entry_date, e.description) AS "sameDayCount"
+         FROM ledger.journal_entries e
+         JOIN ledger.journal_lines l ON l.entry_id = e.id AND l.side = 'debit'
+         JOIN ledger.accounts a ON a.id = l.account_id
+        WHERE e.user_id = $1 AND e.status = 'posted'
+          AND e.description IN ('ICA groceries for the office', 'Design and code tools, extra licences')`,
+      [DEMO_USER_ID]
+    );
+
+    expect(result.rows).toEqual(
+      expect.arrayContaining([
+        { code: GROCERIES_ACCOUNT_CODE, amount: "412.5000", sameDayCount: "2" },
+        { code: SOFTWARE_ACCOUNT_CODE, amount: "18500.0000", sameDayCount: "1" },
+      ])
+    );
   });
 });
