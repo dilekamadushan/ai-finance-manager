@@ -9,6 +9,7 @@ import type { reportAsOfQuerySchema } from "./schemas/reportAsOfQuerySchema.ts";
 import type { reportPeriodQuerySchema } from "./schemas/reportPeriodQuerySchema.ts";
 import type { dashboardTrendsQuerySchema } from "./schemas/dashboardTrendsQuerySchema.ts";
 import type { dismissAnomalyRequestSchema } from "./schemas/dismissAnomalyRequestSchema.ts";
+import type { accountCorrectionRequestSchema } from "./schemas/accountCorrectionRequestSchema.ts";
 import type { listAnomaliesQuerySchema } from "./schemas/listAnomaliesQuerySchema.ts";
 import type {
   ANOMALY_SEVERITIES,
@@ -249,6 +250,8 @@ export type Anomaly = {
 export type AnomalyList = { items: Anomaly[]; lastCheckedAt: string | null };
 
 export type DismissAnomalyRequest = z.output<typeof dismissAnomalyRequestSchema>;
+
+export type AccountCorrectionRequest = z.output<typeof accountCorrectionRequestSchema>;
 
 export type ListAnomaliesQuery = z.output<typeof listAnomaliesQuerySchema>;
 

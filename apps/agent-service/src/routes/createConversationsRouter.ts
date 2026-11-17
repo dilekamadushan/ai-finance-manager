@@ -2,6 +2,7 @@ import { RequestContext } from "@mastra/core/request-context";
 import { getCorrelationId } from "@spiich/logger";
 import { openSseStream, parseRequest, sendSseEvent } from "@spiich/middleware";
 import {
+  accountCorrectionRequestSchema,
   type ConversationType,
   createConversationRequestSchema,
   HTTP_STATUS,
@@ -19,6 +20,7 @@ import {
   setTitleFromFirstMessage,
 } from "../services/conversationsService.ts";
 import { handleReplyError } from "../errors/handleReplyError.ts";
+import { recordAccountCorrection } from "../services/correctionsService.ts";
 import { REQUEST_CONTEXT_KEYS } from "../agents/shared/tools/constants.ts";
 import type { ConversationsDependencies } from "./types.ts";
 
@@ -102,6 +104,17 @@ export const createConversationsRouter = ({ accountingAgentRuntime, limits, logg
     }
 
     response.end();
+  });
+
+  // Posting an AI draft with other accounts teaches the AI the user's choice
+  router.post("/:conversationId/corrections", async (request, response) => {
+    const { conversationId } = parseRequest(conversationParamsSchema, request.params);
+    const parsedCorrectionBody = parseRequest(accountCorrectionRequestSchema, request.body);
+    const userId = request.userId;
+
+    await recordAccountCorrection({ accountingAgentRuntime, userId, conversationId, correction: parsedCorrectionBody });
+
+    response.status(HTTP_STATUS.noContent).end();
   });
 
   return router;

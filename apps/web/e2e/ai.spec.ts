@@ -61,3 +61,41 @@ test("suggests accounts in the manual form, and Apply fills a balanced entry", a
   await expect(page.getByLabel("Account, line 2")).not.toHaveValue("");
   await expect(page.getByText("Balanced.")).toBeVisible();
 });
+
+test("posting an AI draft with another account tells the AI the user's choice", async ({ page }) => {
+  test.setTimeout(AI_REPLY_TIMEOUT_MS * 2);
+
+  const amount = buildUniqueAmount();
+
+  await page.goto("/entries/new");
+
+  await page
+    .getByLabel("Describe a transaction")
+    .fill(`I paid ${amount} SEK for printer paper today from the business account`);
+
+  await page.getByRole("button", { name: "Send" }).click();
+
+  await expect(page.getByText("Draft · suggested by AI")).toBeVisible({ timeout: AI_REPLY_TIMEOUT_MS });
+
+  // The user records it under an account the draft doesn't use.
+  const debitAccount = page.getByLabel("Account, line 1");
+  const draftedAccountIds = [await debitAccount.inputValue(), await page.getByLabel("Account, line 2").inputValue()];
+  const otherAccountId = await debitAccount
+    .locator("option")
+    .evaluateAll(
+      (options, usedIds) =>
+        options.map((option) => (option as HTMLOptionElement).value).find((value) => value && !usedIds.includes(value)),
+      draftedAccountIds
+    );
+
+  await debitAccount.selectOption(otherAccountId!);
+
+  const correctionResponse = page.waitForResponse((response) => response.url().endsWith("/corrections"), {
+    timeout: AI_REPLY_TIMEOUT_MS,
+  });
+
+  await page.getByRole("button", { name: "Post entry" }).click();
+
+  await expect(page.getByText(/^Posted JE-\d+$/)).toBeVisible();
+  expect((await correctionResponse).status()).toBe(204);
+});

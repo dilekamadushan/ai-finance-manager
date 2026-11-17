@@ -6,6 +6,9 @@ import type { AgentReplyEnd, AgentStreamEvent, ConversationType } from "@spiich/
 import type { Logger } from "@spiich/logger";
 import type { MastraModelConfig } from "@mastra/core/llm";
 import type { AgentLimits, Config } from "../../config/types.ts";
+import type { StructuredCall } from "../shared/llm/types.ts";
+import type { z } from "zod";
+import type { counterpartySchema } from "./schemas/counterpartySchema.ts";
 import type { McpToolLoader } from "../shared/types.ts";
 import type { DbClient } from "../../db/types.ts";
 
@@ -17,6 +20,7 @@ export type StopConditionInput = { steps: { content?: readonly unknown[] }[] };
 
 export type AccountingAgentRuntime = {
   agent: Agent;
+  findCounterparty: StructuredCall<z.output<typeof counterpartySchema>>;
   memory: Memory;
   limits: AgentLimits;
   logger: Logger;

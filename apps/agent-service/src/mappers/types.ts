@@ -1,5 +1,7 @@
 import type { Memory } from "@mastra/memory";
 import type { AnomalyEntry, AnomalySeverity, AnomalyType } from "@spiich/shared";
+import type { z } from "zod";
+import type { workingMemorySchema } from "../agents/accounting/setup/workingMemorySchema.ts";
 
 /** A tool call that failed and why; the model sees the same reason and carries on. */
 export type ToolFailure = { toolName: string; reason: string };
@@ -25,3 +27,9 @@ export type ConfirmedAnomaly = {
   entry: AnomalyEntry;
   relatedEntry: AnomalyEntry | null;
 };
+
+/** The user's profile as the chat agent keeps it (working memory). */
+export type WorkingMemoryProfile = z.output<typeof workingMemorySchema>;
+
+/** Where the user records a counterparty, e.g. "Nordlys AB" → "Dr 1510 Accounts receivable / Cr 3041 Consulting". */
+export type CounterpartyAccounts = { counterparty: string; usualAccounts: string };

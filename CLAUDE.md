@@ -88,6 +88,8 @@ src/
 - **Account suggestions:** the manual form (`useAccountSuggestions`) sends the description, once typing stops, to a
   `suggestion` conversation (`conversationQueries.accountSuggestions`, cached per description, never retried) and shows
   `AccountSuggestionHint` with Apply (`buildSuggestedLines`). A failure only hides the hint.
+- **Learning from corrections:** posting an AI draft with other accounts (`buildAccountCorrection`: accounts or sides
+  changed, not amounts) sends the correction after the post succeeded (`useRecordAccountCorrectionMutation`), unawaited.
 - Everything the AI does or offers carries `components/common/AiIcon` (pulses while the AI works).
 - `useEffect` only to sync with something outside React. Never for fetching, derived values or user actions.
 - Money in the browser: amounts arrive as strings; never do arithmetic on JS numbers.
@@ -165,9 +167,10 @@ layer), plus `agents/` for the agents themselves:
 ```
 src/
   routes/         createConversationsRouter.ts (list, start, GET :id/messages history, POST :id/messages streams the
-                  reply), createAnomaliesRouter.ts (list, dismiss, POST detection-runs = "Check now", GET detection-runs/current),
+                  reply, POST :id/corrections saves the accounts a user posted an AI draft with), createAnomaliesRouter.ts (list, dismiss, POST detection-runs = "Check now", GET detection-runs/current),
                   health
-  services/       conversationsService, anomaliesService (list, dismiss, record a run's alerts, resolve reversed),
+  services/       conversationsService, correctionsService (counterparty → the user's accounts, in their profile),
+                  anomaliesService (list, dismiss, record a run's alerts, resolve reversed),
                   anomalyDetectionRunsService (start a run, fail it, status, "already checked today")
   repositories/   anomaliesRepository, anomalyDetectionRunsRepository: SQL only, on agent-service's own tables
   mappers/        mapMastraChunkToStreamEvents (Mastra stream → our AgentStreamEvents), mapChatMessages (stored

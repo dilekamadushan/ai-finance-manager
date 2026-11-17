@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { NewEntryView } from "@/features/entries/index.ts";
 import { buildEntry } from "../../../helpers/buildEntry.ts";
@@ -80,5 +81,95 @@ describe("NewEntryView, manual entry", () => {
     renderWithProviders(<NewEntryView />, { route: "/entries/new?mode=manual" });
 
     expect(await screen.findByText("Couldn't load accounts")).toBeInTheDocument();
+  });
+});
+
+const CORRECTIONS_URL = "/agent/conversations/c-1/corrections";
+
+const AI_DRAFT = buildEntry({
+  id: "entry-1",
+  number: "JE-1060",
+  status: "draft",
+  description: "Office supplies from Clas Ohlson",
+  postedAt: null,
+});
+
+const mockAiDraftRoutes = () =>
+  mockFetch([
+    { method: "GET", path: "/api/accounts", body: testAccounts },
+    { method: "POST", path: "/agent/conversations", status: 201, body: { id: "c-1", type: "entry" } },
+    {
+      method: "POST",
+      path: "/agent/conversations/c-1/messages",
+      sseEvents: [
+        { type: "draft", entry: AI_DRAFT },
+        { type: "done", end: "answered" },
+      ],
+    },
+    { method: "PUT", path: "/api/entries/entry-1", body: AI_DRAFT },
+    { method: "POST", path: "/api/entries/entry-1/post", body: { ...AI_DRAFT, status: "posted" } },
+    { method: "POST", path: "/agent/conversations/c-1/corrections", body: {} },
+  ]);
+
+const requestAiDraft = async (user: ReturnType<typeof userEvent.setup>) => {
+  renderWithProviders(<NewEntryView />, { route: "/entries/new" });
+
+  await user.type(await screen.findByLabelText("Describe a transaction"), "Office supplies 12000 from checking");
+  await user.click(screen.getByRole("button", { name: "Send" }));
+  await screen.findByText("Draft · suggested by AI");
+};
+
+describe("NewEntryView, learning from the user's corrections", () => {
+  it("tells the AI the accounts the user posted its draft with, once posting has worked", async () => {
+    const user = userEvent.setup();
+    const requests = mockAiDraftRoutes();
+
+    await requestAiDraft(user);
+    await user.selectOptions(screen.getByLabelText("Account, line 1"), "acc-6100");
+    await user.click(screen.getByRole("button", { name: "Post entry" }));
+
+    expect(await screen.findByText("Posted JE-1060")).toBeInTheDocument();
+
+    await waitFor(() => expect(requests.map((request) => request.url)).toContain(CORRECTIONS_URL));
+
+    expect(requests.find((request) => request.url === CORRECTIONS_URL)?.body).toEqual({
+      description: "Office supplies from Clas Ohlson",
+      accounts: [
+        { side: "debit", account: "6100 Office supplies" },
+        { side: "credit", account: "1010 Checking" },
+      ],
+    });
+
+    expect(requests.filter((request) => request.url === CORRECTIONS_URL)).toHaveLength(1);
+  });
+
+  it("sends nothing when the AI's draft is posted as it was", async () => {
+    const user = userEvent.setup();
+    const requests = mockAiDraftRoutes();
+
+    await requestAiDraft(user);
+    await user.click(screen.getByRole("button", { name: "Post entry" }));
+
+    await waitFor(() => expect(requests.map((request) => request.url)).toContain("/api/entries/entry-1/post"));
+    await screen.findAllByText("Posted JE-1060");
+
+    expect(requests.map((request) => request.url)).not.toContain(CORRECTIONS_URL);
+  });
+
+  it("sends nothing when only the amount changed", async () => {
+    const user = userEvent.setup();
+    const requests = mockAiDraftRoutes();
+
+    await requestAiDraft(user);
+    await user.clear(screen.getByLabelText("Debit, line 1"));
+    await user.type(screen.getByLabelText("Debit, line 1"), "450");
+    await user.clear(screen.getByLabelText("Credit, line 2"));
+    await user.type(screen.getByLabelText("Credit, line 2"), "450");
+    await user.click(screen.getByRole("button", { name: "Post entry" }));
+
+    await waitFor(() => expect(requests.map((request) => request.url)).toContain("/api/entries/entry-1/post"));
+    await screen.findAllByText("Posted JE-1060");
+
+    expect(requests.map((request) => request.url)).not.toContain(CORRECTIONS_URL);
   });
 });

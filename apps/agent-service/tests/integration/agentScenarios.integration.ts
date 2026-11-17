@@ -1,9 +1,11 @@
-import type { Account, AgentStreamEvent, JournalEntry } from "@spiich/shared";
+import { createPool } from "@spiich/db";
+import { DEMO_USER_ID, type Account, type AgentStreamEvent, type JournalEntry } from "@spiich/shared";
 import Big from "big.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startAccountingApi } from "../../../accounting-api/tests/helpers/startAccountingApi.ts";
 import { startAccountingMcp } from "../../../accounting-mcp/tests/helpers/startAccountingMcp.ts";
 import { sendMessage, startConversation } from "../helpers/agentClient.ts";
+import { TEST_DATABASE_URL } from "../helpers/constants.ts";
 import { startRealAgentService } from "../helpers/startRealAgentService.ts";
 
 // Real Claude → real accounting-mcp → real accounting-api, on the seeded demo data in accounting_test.
@@ -28,8 +30,22 @@ let accountingMcp: Awaited<ReturnType<typeof startAccountingMcp>>;
 let agent: Awaited<ReturnType<typeof startRealAgentService>>;
 let accountsById: Map<string, Account>;
 
+const profilePool = createPool({ connectionString: TEST_DATABASE_URL, applicationName: "agent-profile-tests" });
+
 const findDraft = (events: AgentStreamEvent[]) =>
   events.find((event) => event.type === "draft")?.entry as JournalEntry | undefined;
+
+/** The user's profile as Mastra stored it in agent_test. */
+const readStoredProfile = async (userId: string) => {
+  const { rows } = await profilePool.query<{ workingMemory: string | null }>(
+    'SELECT "workingMemory" FROM mastra_resources WHERE id = $1',
+    [userId]
+  );
+
+  return JSON.parse(rows[0]?.workingMemory ?? "{}") as { counterpartyAccounts?: unknown[] };
+};
+
+const findAccountByName = (name: string) => [...accountsById.values()].find((account) => account.name === name)!;
 
 const findQuestion = (events: AgentStreamEvent[]) => events.find((event) => event.type === "question");
 
@@ -103,6 +119,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  await profilePool.end();
   await agent.close();
   await accountingMcp.close();
   await accountingApi.close();
@@ -233,6 +250,39 @@ describe("the agent with Claude on the demo data", () => {
     expect(creditAccount?.type, replyLog).toMatch(/^(asset|liability)$/);
     expect(listToolsUsed(events), replyLog).not.toContain(TOOLS.createDraftEntry);
     expect(events.at(-1), replyLog).toEqual({ type: "done", end: "answered" });
+  });
+
+  it("learns a correction: it is saved in the user's profile and the next draft for that counterparty uses it", async () => {
+    const contractors = findAccountByName("Contractors");
+    const businessAccount = findAccountByName("Business account");
+    const conversation = await startConversation(agent.url);
+    const response = await fetch(`${agent.url}/agent/conversations/${conversation.id}/corrections`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        description: "Paid 450 SEK to Städbolaget AB for office cleaning",
+        accounts: [
+          { side: "debit", account: `${contractors.code} ${contractors.name}` },
+          { side: "credit", account: `${businessAccount.code} ${businessAccount.name}` },
+        ],
+      }),
+    });
+
+    expect(response.status).toBe(204);
+
+    const storedProfile = await readStoredProfile(DEMO_USER_ID);
+
+    expect(storedProfile.counterpartyAccounts).toContainEqual({
+      counterparty: expect.stringMatching(/Städbolaget/),
+      usualAccounts: `Dr ${contractors.code} ${contractors.name} / Cr ${businessAccount.code} ${businessAccount.name}`,
+    });
+
+    const { draft, replyLog } = await requestDraft(
+      "Paid 520 SEK to Städbolaget AB for office cleaning today from the business account"
+    );
+
+    assertValidDraft(draft, "520", replyLog);
+    expect(findLine(draft, "debit")?.id, replyLog).toBe(contractors.id);
   });
 
   it("is healthy with its database", async () => {

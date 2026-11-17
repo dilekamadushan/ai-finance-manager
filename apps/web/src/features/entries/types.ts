@@ -85,8 +85,12 @@ export type EntryFormActionsProps = {
 
 export type SaveEntryOptions = {
   handleSubmit: UseFormHandleSubmit<EntryFormValues>;
+  accounts: Account[];
   isDirty: boolean;
   setError: UseFormSetError<EntryFormValues>;
 };
 
 export type LineEffectProps = { account: Account | undefined; debit: string; credit: string };
+
+/** The AI's saved draft and the form as the user posts it. */
+export type AccountCorrectionInput = { aiDraftEntry: JournalEntry; values: EntryFormValues; accounts: Account[] };
