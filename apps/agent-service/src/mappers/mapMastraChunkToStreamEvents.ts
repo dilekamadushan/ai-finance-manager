@@ -1,14 +1,17 @@
 import type { AgentStreamEvent } from "@spiich/shared";
-import { ASK_USER_TOOL, CREATE_DRAFT_ENTRY_TOOL } from "../agents/accounting/tools/constants.ts";
+import { ASK_USER_TOOL, CREATE_DRAFT_ENTRY_TOOL, SUGGEST_ACCOUNTS_TOOL } from "../agents/accounting/tools/constants.ts";
 import { HIDDEN_TOOLS } from "../agents/accounting/constants.ts";
+import { readAccountSuggestions } from "./readAccountSuggestions.ts";
 import { readAgentQuestion } from "./readAgentQuestion.ts";
 import { readDraftEntry } from "./readDraftEntry.ts";
 import { readToolFailure } from "./readToolFailure.ts";
 import { readToolResult } from "./readToolResult.ts";
 import type { ChunkLike } from "../agents/shared/types.ts";
 
-/** The data a tool returned that the UI shows: a saved draft, the entries a search found, or a report. */
+/** The data a tool returned that the UI shows: a saved draft, suggested accounts, the entries found, or a report. */
 const readToolData = (toolName: string, result: unknown): AgentStreamEvent | null => {
+  if (toolName === SUGGEST_ACCOUNTS_TOOL) return { type: "suggestion", lines: readAccountSuggestions(result) };
+
   if (toolName === CREATE_DRAFT_ENTRY_TOOL) {
     const draftEntry = readDraftEntry(result);
 

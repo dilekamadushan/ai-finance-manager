@@ -15,6 +15,9 @@ export type DelayedContentProps = { children: ReactNode; delayMs?: number; fallb
 
 export type FormFieldProps = { label: ReactNode; error?: string; children: ReactNode };
 
+/** `isWorking` pulses the icon while the AI is busy. */
+export type AiIconProps = { className?: string; isWorking?: boolean };
+
 export type MarkdownTextProps = { text: string };
 
 /** `itemName` is what the list counts, e.g. "entries" or "lines". */

@@ -4,9 +4,11 @@ import { readConversationType } from "../setup/readConversationType.ts";
 import { decideReplyEnd } from "./decideReplyEnd.ts";
 import { readPlainTextQuestion } from "./readPlainTextQuestion.ts";
 import { prepareToolCallChoiceForLastStep } from "../../shared/limits/prepareToolCallChoiceForLastStep.ts";
-import { shouldStopAfterQuestion } from "./shouldStopAfterQuestion.ts";
+import { shouldStopAfterTurnEndingTool } from "./shouldStopAfterTurnEndingTool.ts";
 import { loadConversationEvidence } from "../verify/loadConversationEvidence.ts";
 import { verifyAnswerFigures } from "../verify/verifyAnswerFigures.ts";
+import { verifySuggestedAccounts } from "../verify/verifySuggestedAccounts.ts";
+import { SUGGEST_ACCOUNTS_TOOL } from "../tools/constants.ts";
 import { mapMastraChunkToStreamEvents } from "../../../mappers/mapMastraChunkToStreamEvents.ts";
 import { readToolFailure } from "../../../mappers/readToolFailure.ts";
 import type { ChunkLike } from "../../shared/types.ts";
@@ -25,6 +27,8 @@ const recordEvent = (summary: ReplySummary, event: AgentStreamEvent) => {
 
   if (event.type === "draft") summary.drafted = true;
 
+  if (event.type === "suggestion") summary.suggested = true;
+
   if (event.type === "tool" && event.status === "started") summary.toolsUsed.push(event.name);
 };
 
@@ -39,7 +43,7 @@ export const runAgentReply = async ({ accountingAgentRuntime, reply, emit }: Age
     abortSignal: reply.abortSignal,
     // Always together: stopWhen alone would drop the step limit.
     maxSteps: limits.maxSteps,
-    stopWhen: [shouldStopAfterQuestion],
+    stopWhen: [shouldStopAfterTurnEndingTool],
     prepareStep: prepareToolCallChoiceForLastStep(limits.maxSteps),
     modelSettings: { maxOutputTokens: limits.maxOutputTokens, maxRetries: limits.modelMaxRetries },
   });
@@ -48,6 +52,7 @@ export const runAgentReply = async ({ accountingAgentRuntime, reply, emit }: Age
     toolsUsed: [],
     asked: false,
     drafted: false,
+    suggested: false,
     answer: "",
     evidence: [reply.text, getTodayIsoDate()],
   };
@@ -61,14 +66,21 @@ export const runAgentReply = async ({ accountingAgentRuntime, reply, emit }: Age
     // Handled: the model sees the reason and carries on, so the reply still answers.
     if (toolFailure) logger.warn({ conversationId: reply.conversationId, ...toolFailure }, "tool call failed");
 
-    // Only what a tool returned backs a figure; a failure's message echoes the model's own input.
-    if (chunk.type === "tool-result" && !toolFailure) {
+    // Only what a tool returned backs a figure; a failure's message and suggest_accounts echo the model's own input.
+    if (chunk.type === "tool-result" && !toolFailure && chunk.payload?.toolName !== SUGGEST_ACCOUNTS_TOOL) {
       summary.evidence.push(JSON.stringify(chunk.payload?.result ?? null));
     }
 
     mapMastraChunkToStreamEvents(chunk).forEach((event) => {
-      recordEvent(summary, event);
-      emit(event);
+      const checkedEvent = verifySuggestedAccounts({
+        event,
+        evidence: summary.evidence,
+        conversationId: reply.conversationId,
+        logger,
+      });
+
+      recordEvent(summary, checkedEvent);
+      emit(checkedEvent);
     });
   }
 

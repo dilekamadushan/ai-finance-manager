@@ -1,3 +1,4 @@
+import { AiIcon } from "@/components/common/AiIcon.tsx";
 import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -58,6 +59,7 @@ export const AnomalyDetail = ({ anomaly }: AnomalyDetailProps) => {
             Open entry
           </Link>
           <Link className={buttonVariants({ variant: "secondary", size: "sm" })} to={buildChatQuestionPath(question)}>
+            <AiIcon className="text-accent-text" />
             Ask AI about this
           </Link>
           <Button variant="ghost" size="sm" onClick={() => setIsDismissing(true)}>

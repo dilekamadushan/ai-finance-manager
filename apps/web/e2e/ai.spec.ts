@@ -39,3 +39,25 @@ test("drafts an entry from a sentence, and posting posts that same draft", async
   await expect(row).toContainText("Posted");
   await expect(row).toContainText(amount);
 });
+
+test("suggests accounts in the manual form, and Apply fills a balanced entry", async ({ page }) => {
+  test.setTimeout(AI_REPLY_TIMEOUT_MS * 2);
+
+  await page.goto("/entries/new?mode=manual");
+
+  await page.getByLabel("Debit, line 1").fill("12000");
+  await page.getByLabel("Description").fill("Office rent for December");
+
+  const hint = page.getByRole("region", { name: "Suggested accounts" });
+
+  await expect(hint).toBeVisible({ timeout: AI_REPLY_TIMEOUT_MS });
+  await expect(hint).toContainText("Dr");
+  await expect(hint).toContainText("Cr");
+
+  await hint.getByRole("button", { name: "Apply" }).click();
+
+  // Nothing is posted: the suggestion only fills the form.
+  await expect(page.getByLabel("Account, line 1")).not.toHaveValue("");
+  await expect(page.getByLabel("Account, line 2")).not.toHaveValue("");
+  await expect(page.getByText("Balanced.")).toBeVisible();
+});

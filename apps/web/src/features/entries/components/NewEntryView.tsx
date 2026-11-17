@@ -60,6 +60,7 @@ export const NewEntryView = () => {
               initialValues={draftFormValues ?? createEmptyEntryValues()}
               accounts={accounts}
               suggestedByAi={draftFormValues !== null}
+              suggestsAccounts={mode === "manual"}
             />
           ) : null}
         </div>

@@ -1,3 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { ComponentType } from "react";
 
-export type NavItem = { to: string; label: string; icon: LucideIcon };
+/** `icon` is a lucide icon, or AiIcon for the AI pages. */
+export type NavItem = { to: string; label: string; icon: ComponentType<{ className?: string }> };

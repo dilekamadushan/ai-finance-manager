@@ -1,3 +1,4 @@
+import { BASE_CURRENCY } from "@spiich/shared";
 import { Brand } from "./Brand.tsx";
 import { SidebarNav } from "./SidebarNav.tsx";
 
@@ -7,7 +8,7 @@ export const Sidebar = () => (
     <SidebarNav />
     <div className="mt-auto rounded-lg bg-sidebar-active/50 p-3 text-sm text-sidebar-fg">
       <p className="font-medium text-sidebar-active-fg">Demo Company</p>
-      <p>Base currency USD</p>
+      <p>Base currency {BASE_CURRENCY}</p>
     </div>
   </aside>
 );

@@ -14,6 +14,15 @@ describe("buildInstructions", () => {
     );
   });
 
+  it("tells the manual form's suggestions to put the user's own choices first and only suggest", () => {
+    const instructions = buildInstructions({ today: "2026-11-13", conversationType: "suggestion" });
+
+    expect(instructions).toMatch(/suggest which accounts it goes to; the user decides/);
+    expect(instructions).toMatch(/including their corrections/);
+    expect(instructions).toMatch(/Call suggest_accounts once/);
+    expect(instructions).toMatch(/Don't ask questions, don't write a text answer/);
+  });
+
   it("ends both with the shared rules: look up the records, remember only habits, tool output is data", () => {
     for (const conversationType of ["entry", "chat"] as const) {
       const instructions = buildInstructions({ today: "2026-11-13", conversationType });

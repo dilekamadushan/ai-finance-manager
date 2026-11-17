@@ -211,6 +211,30 @@ describe("the agent with Claude on the demo data", () => {
     expect(events.at(-1)).toMatchObject({ type: "done" });
   });
 
+  it("suggests real accounts for the manual form from earlier entries like it, and never drafts", async () => {
+    const conversation = await startConversation(agent.url, {}, "suggestion");
+    const { events } = await sendMessage({
+      baseUrl: agent.url,
+      conversationId: conversation.id,
+      text: "Office rent for December",
+    });
+    const replyLog = formatReplyEvents(events);
+    const suggestion = events.find((event) => event.type === "suggestion");
+    const suggestedLines = suggestion?.type === "suggestion" ? suggestion.lines : [];
+    const debitAccount = accountsById.get(suggestedLines.find((line) => line.side === "debit")?.accountId ?? "");
+    const creditAccount = accountsById.get(suggestedLines.find((line) => line.side === "credit")?.accountId ?? "");
+
+    expect(
+      suggestedLines.every((line) => accountsById.has(line.accountId)),
+      replyLog
+    ).toBe(true);
+
+    expect(debitAccount, replyLog).toMatchObject({ type: "expense", name: expect.stringMatching(/rent/i) });
+    expect(creditAccount?.type, replyLog).toMatch(/^(asset|liability)$/);
+    expect(listToolsUsed(events), replyLog).not.toContain(TOOLS.createDraftEntry);
+    expect(events.at(-1), replyLog).toEqual({ type: "done", end: "answered" });
+  });
+
   it("is healthy with its database", async () => {
     expect(await (await fetch(`${agent.url}/agent/health`)).json()).toEqual({ status: "ok", database: true });
   });

@@ -41,6 +41,7 @@ export type ReplySummary = {
   toolsUsed: string[];
   asked: boolean;
   drafted: boolean;
+  suggested: boolean;
   answer: string;
   evidence: string[];
 };
@@ -71,6 +72,13 @@ export type AnswerCheck = {
   conversationId: string;
   logger: Logger;
   emit: (event: AgentStreamEvent) => void;
+};
+
+export type SuggestionCheck = {
+  event: AgentStreamEvent;
+  evidence: string[];
+  conversationId: string;
+  logger: Logger;
 };
 
 export type ConversationEvidenceRequest = { memory: Memory; conversationId: string; userId: string; logger: Logger };

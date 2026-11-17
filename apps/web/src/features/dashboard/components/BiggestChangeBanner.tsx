@@ -1,3 +1,4 @@
+import { AiIcon } from "@/components/common/AiIcon.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { dashboardQueries } from "@/api/dashboard/index.ts";
@@ -30,8 +31,9 @@ export const BiggestChangeBanner = () => {
       </p>
       <Link
         to={buildChatQuestionPath(BIGGEST_CHANGE_QUESTION.replace("{account}", biggestChange.name))}
-        className="font-semibold whitespace-nowrap text-link"
+        className="inline-flex items-center gap-1.5 font-semibold whitespace-nowrap text-link"
       >
+        <AiIcon />
         Ask AI about this →
       </Link>
     </section>

@@ -5,8 +5,9 @@ import { readConversationType } from "./readConversationType.ts";
 import { AGENT_ID, AGENT_NAME } from "../constants.ts";
 import type { AccountingAgentRuntime, RuntimeOptions } from "../types.ts";
 import { askUserTool } from "../tools/askUserTool.ts";
+import { suggestAccountsTool } from "../tools/suggestAccountsTool.ts";
 import { calculateTool } from "../../shared/tools/calculateTool.ts";
-import { ASK_USER_TOOL, LIST_ANOMALIES_TOOL } from "../tools/constants.ts";
+import { ASK_USER_TOOL, LIST_ANOMALIES_TOOL, SUGGEST_ACCOUNTS_TOOL } from "../tools/constants.ts";
 import { createListAnomaliesTool } from "../tools/createListAnomaliesTool.ts";
 import { CALCULATE_TOOL } from "../../shared/tools/constants.ts";
 import { selectToolsForConversationType } from "../tools/selectToolsForConversationType.ts";
@@ -45,6 +46,14 @@ export const createAccountingAgentRuntime = ({
       const conversationType = readConversationType(requestContext);
       const mcpTools = await toolLoader.loadTools();
       const ownTools = { [ASK_USER_TOOL]: askUserTool, [CALCULATE_TOOL]: calculateTool };
+
+      // The form can't answer a question, so suggestions only read and suggest.
+      if (conversationType === "suggestion") {
+        return {
+          [SUGGEST_ACCOUNTS_TOOL]: suggestAccountsTool,
+          ...selectToolsForConversationType(mcpTools, conversationType),
+        };
+      }
 
       if (conversationType === "chat") {
         return {

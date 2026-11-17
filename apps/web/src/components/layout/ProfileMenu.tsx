@@ -1,3 +1,4 @@
+import { BASE_CURRENCY } from "@spiich/shared";
 import { DropdownMenu } from "radix-ui";
 import { Check, ChevronDown } from "lucide-react";
 import { THEME_OPTIONS } from "@/lib/theme/constants.ts";
@@ -29,7 +30,7 @@ export const ProfileMenu = () => {
         >
           <DropdownMenu.Label className="px-2.5 py-2">
             <p className="font-medium">Demo Owner</p>
-            <p className="text-xs text-text-muted">Demo Company · USD</p>
+            <p className="text-xs text-text-muted">Demo Company · {BASE_CURRENCY}</p>
           </DropdownMenu.Label>
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
           <DropdownMenu.Label className="px-2.5 pt-2 pb-1 text-xs font-semibold tracking-wide text-text-muted uppercase">

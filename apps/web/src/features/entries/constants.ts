@@ -17,6 +17,11 @@ export const FORM_SKELETON_ROWS: readonly (readonly string[])[] = [
   ["ml-auto h-11 w-32", "h-11 w-28"],
 ];
 
+/** The form asks the AI for accounts once the description has stopped changing for this long. */
+export const SUGGESTION_DEBOUNCE_MS = 800;
+
+export const MIN_SUGGESTION_DESCRIPTION_LENGTH = 3;
+
 export const NEW_ENTRY_PATH = "/entries/new";
 
 /** Add with AI opened with a description (e.g. from the dashboard) shows it in the input, ready to send. */

@@ -2,7 +2,7 @@ import { createTool } from "@mastra/core/tools";
 import { z } from "zod";
 import { ASK_USER_TOOL, MAX_QUESTION_OPTIONS } from "./constants.ts";
 
-/** Asks the user something and ends the turn (see shouldStopAfterQuestion); their answer is the next message. */
+/** Asks the user something and ends the turn (see shouldStopAfterTurnEndingTool); their answer is the next message. */
 export const askUserTool = createTool({
   id: ASK_USER_TOOL,
   description:
