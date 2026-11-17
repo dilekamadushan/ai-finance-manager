@@ -1,5 +1,5 @@
 import type { AgentReplyEnd, AgentStreamEvent } from "@spiich/shared";
-import { getTodayIsoDate } from "../../shared/getTodayIsoDate.ts";
+import { getTodayIsoDate } from "@spiich/shared";
 import { readConversationType } from "../setup/readConversationType.ts";
 import { decideReplyEnd } from "./decideReplyEnd.ts";
 import { readPlainTextQuestion } from "./readPlainTextQuestion.ts";

@@ -1,7 +1,6 @@
-/** The open panel: "new" adds an account, an account id edits that one. */
-export const PANEL_PARAM = "account";
+export const ACCOUNTS_PATH = "/accounts";
 
-export const NEW_ACCOUNT = "new";
+export const NEW_ACCOUNT_PATH = "/accounts/new";
 
 export const SEARCH_PARAM = "search";
 
@@ -21,3 +20,9 @@ export const LIST_SKELETON_ROWS: readonly (readonly string[])[] = Array.from({ l
   "h-4 flex-1",
   "h-4 w-12",
 ]);
+
+export const EDITOR_SKELETON_ROWS: readonly (readonly string[])[] = [
+  ["h-11 w-32", "h-11 flex-1"],
+  ["h-11 flex-1", "h-11 flex-1"],
+  ["h-11 flex-1"],
+];

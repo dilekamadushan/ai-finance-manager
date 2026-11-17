@@ -2,7 +2,7 @@ import type { AccountsTableProps } from "../../types.ts";
 import { AccountRow } from "./AccountRow.tsx";
 
 /** The chart of accounts, one section per type; a type with no accounts (or no matches) is left out. */
-export const AccountsTable = ({ sections, openId, onOpen }: AccountsTableProps) => (
+export const AccountsTable = ({ sections }: AccountsTableProps) => (
   <table className="w-full text-sm">
     <thead>
       <tr className="text-left text-xs font-medium tracking-wide text-text-muted uppercase">
@@ -24,7 +24,7 @@ export const AccountsTable = ({ sections, openId, onOpen }: AccountsTableProps) 
             </th>
           </tr>
           {section.rows.map((row) => (
-            <AccountRow key={row.account.id} row={row} isOpen={row.account.id === openId} onOpen={onOpen} />
+            <AccountRow key={row.account.id} row={row} />
           ))}
         </tbody>
       ))}

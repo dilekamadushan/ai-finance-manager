@@ -88,3 +88,29 @@ export const MAX_TREND_MONTHS = 24;
 
 /** Live update events: a notice that data changed, never the data; the app refetches what it shows. */
 export const LIVE_UPDATE_EVENTS = { ledgerChanged: "ledger.changed", anomaliesChanged: "anomalies.changed" } as const;
+
+/** How often a recurring recurring transaction creates a draft. */
+export const RECURRING_FREQUENCIES = ["weekly", "monthly", "yearly"] as const;
+
+/** "2026-11-15T…" → "2026-11-15": an ISO date's length. */
+export const ISO_DATE_LENGTH = 10;
+
+/** "2026-11-15" → "2026-11": the year and month of an ISO date. */
+export const YEAR_MONTH_LENGTH = 7;
+
+/** "2026-11-15" → "2026": the year of an ISO date. */
+export const YEAR_LENGTH = 4;
+
+/** "2026-11-15" → "15": where the day starts in an ISO date. */
+export const DAY_OF_MONTH_START = 8;
+
+export const MONTH_START_DAY = "-01";
+
+export const YEAR_START_SUFFIX = "-01-01";
+
+/** Dates are calendar days, so date math runs in UTC to avoid daylight-saving shifts. */
+export const UTC_MIDNIGHT = "T00:00:00Z";
+
+export const DAYS_PER_WEEK = 7;
+
+export const MONTHS_PER_YEAR = 12;

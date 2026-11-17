@@ -11,6 +11,7 @@ import type {
   ReportAsOfQuery,
   ReportPeriodQuery,
   TrialBalance,
+  RecurringTransaction,
 } from "@spiich/shared";
 
 /** `authorization` is the caller's header, forwarded so every call acts as that user. */
@@ -43,6 +44,7 @@ export type AccountingApiClient = {
   getIncomeStatement: (query: ReportPeriodQuery) => Promise<IncomeStatement>;
   getBalanceSheet: (query: ReportAsOfQuery) => Promise<BalanceSheet>;
   getAccountLedger: (accountId: string, search: LedgerSearch) => Promise<AccountLedger>;
+  listRecurringTransactions: () => Promise<RecurringTransaction[]>;
   checkHealth: () => Promise<boolean>;
 };
 

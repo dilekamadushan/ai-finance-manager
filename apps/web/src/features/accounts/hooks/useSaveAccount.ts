@@ -9,6 +9,7 @@ import { buildAccountChanges } from "../utils/buildAccountChanges.ts";
 export const useSaveAccount = ({ account, setError, onSaved }: SaveAccountOptions) => {
   const createAccountMutation = useCreateAccountMutation();
   const updateAccountMutation = useUpdateAccountMutation();
+
   const callbacks = {
     onSuccess: () => {
       toast.success(account ? "Account saved" : "Account added");

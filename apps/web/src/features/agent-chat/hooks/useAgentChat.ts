@@ -6,10 +6,7 @@ import { THINKING_STATUS_TEXT } from "../constants.ts";
 import { applyAgentEvent } from "../utils/applyAgentEvent.ts";
 import type { AgentChatOptions } from "../types.ts";
 
-/**
- * Sends messages in one conversation (starting it on the first message) and streams each reply into the given
- * message store. Used by Add with AI (type "entry") and Ask AI (type "chat").
- */
+/** Sends messages in one conversation and streams each reply in; used by Add with AI and Ask AI. */
 export const useAgentChat = ({
   conversationType,
   conversationId,
@@ -20,6 +17,7 @@ export const useAgentChat = ({
 }: AgentChatOptions) => {
   const startConversationMutation = useStartConversationMutation();
   const streamReplyMutation = useStreamAgentReplyMutation();
+
   const [agentStatus, setAgentStatus] = useState<string | null>(null);
   const [replyErrorMessage, setReplyErrorMessage] = useState<string | null>(null);
   const replyAbortController = useRef<AbortController | null>(null);

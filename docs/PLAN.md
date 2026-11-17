@@ -11,7 +11,7 @@ Everything agreed so far, so we don't re-discuss it. Source brief: `README.md`.
 
 A double-entry accounting app with an AI copilot. Four parts:
 
-1. **Ledger engine**: chart of accounts, balanced journal entries, reversals, multi-currency, recurring templates.
+1. **Ledger engine**: chart of accounts, balanced journal entries, reversals, multi-currency, recurring recurring transactions.
 2. **Reports**: trial balance, income statement (P&L), balance sheet, account ledger with running balance, all date-filtered.
 3. **AI**: plain-English entry, account suggestions that learn from corrections, anomaly alerts, insights chat on real data.
 4. **React UI**: dashboard, accounts, entries, transactions, reports, alerts, chat, recurring.
@@ -109,8 +109,18 @@ Endpoints:
 - **API:** `GET /api/accounts` (with `includeArchived`; each account says whether entries use it, `hasEntries`), `POST`, `PATCH /:id` (code, name, type, parent), `POST /:id/archive` and `/restore`. No delete: archiving retires an account and keeps its history, so old entries and reports still show it.
 - **Rules:** code and type lock once any entry (draft or posted) uses the account; the currency is set on creation. A parent is active, of the same type, and outside the account's own branch; an account with sub-accounts keeps its type. Archive needs a zero balance and no active sub-accounts; restore needs an active parent. Checks run on locked rows inside the transaction, so they can't race an entry or another change.
 - **Tree:** sub-accounts sit under a parent (`parent_id`); reports and balances don't roll children up: each account is its own row, in code order. The demo seed has sub-accounts under 1930, 5420 and 6550 (`0008_seed_demo_sub_accounts`).
-- **Web (`/accounts`):** grouped by type, sub-accounts indented with ↳ and a count on the parent, search and "Show archived" in the URL, a side panel to add or edit (locked fields greyed, with the reason) and archive or restore. Balances stay in the reports; the panel links to the account's ledger. One cached account list (archived included) serves every page; pickers filter archived accounts out.
+- **Web (`/accounts`):** grouped by type, sub-accounts indented with ↳ and a count on the parent, search and "Show archived" in the URL, each account opens its own page (`/accounts/new`, `/accounts/:id`, with breadcrumbs) to add or edit (locked fields greyed, with the reason) and archive or restore. Balances stay in the reports; the page links to the account's ledger. One cached account list (archived included) serves every page; pickers filter archived accounts out.
 - **Account type under its name** wherever one account is shown on its own (entry lines, transaction detail, ledger title); pickers group by type.
+
+### Recurring transactions
+
+- **Recurring transactions** (`recurring_transactions` + lines in `ledger`): description, currency (no rate), lines (balanced when saved), frequency (weekly, monthly, yearly), start date, optional end date, next run date, paused or not. No delete: pause and resume.
+- **Exchange rate per run:** a draft in another currency takes the rate in effect on its run date from `exchange_rates` (the latest `effective_date` on or before it, per currency pair) and stores it as used. Saving such a recurring transaction needs a rate today (422 on `currency` otherwise); a run without one is skipped and tried again. Demo rates into SEK are seeded (`0011_seed_exchange_rates`: USD, EUR, GBP).
+- **Runs save drafts, never posts:** each run saves a draft linked to its recurring transaction (`journal_entries.recurring_transaction_id`, unique per recurring transaction and date, so a run is never repeated); the user reviews and posts it in Transactions → Drafts. Monthly and yearly runs keep the start date's day of the month (the last day when the month is shorter).
+- **Schedule (accounting-api):** at start-up and every hour (`RECURRING_ENABLED`, `RECURRING_INTERVAL_MS`), every due recurring transaction in its own transaction on the locked recurring transaction; a failure is logged and skipped. Missed dates are caught up (at most 24 per run). Creating, editing or resuming a recurring transaction saves anything already due at once.
+- **Edits** replace the whole recurring transaction and apply from today on; drafts already saved stay. Resuming skips the runs missed while paused.
+- **API:** `GET/POST /api/recurring`, `PUT /:id`, `POST /:id/pause` and `/resume`. **MCP:** `list_recurring_transactions` (read only) for Ask AI and the anomaly agent, so an expected repeat isn't flagged.
+- **Web (`/recurring`):** the list (amount, frequency, next draft, status, pause or resume) and its own page per recurring transaction (`/recurring/new`, `/recurring/:id`) reusing the entry form's fields and lines plus the schedule; drafts it saved show "Recurring" in Transactions and link back. Demo seed `0010_seed_demo_recurring`: rent, design and code tools and groceries (starting after today, since the history has their runs so far) and cloud hosting, a design contractor retainer and GitHub and CI (from today, so their first drafts are the newest entries at start-up).
 
 ### Stack
 
@@ -118,13 +128,13 @@ TypeScript everywhere · Express 5 · Zod · PostgreSQL · Mastra + Claude · MC
 
 ## 3. Data model (`ledger` schema)
 
-| Table                 | Holds                                                                         |
-| --------------------- | ----------------------------------------------------------------------------- |
-| `accounts`            | code (unique), name, type, parent, currency, archived                         |
-| `journal_entries`     | date, description, status (draft/posted), reverses_id, source_conversation_id |
-| `journal_lines`       | entry, account, debit or credit, currency, exchange rate                      |
-| `recurring_templates` | lines, frequency (weekly/monthly/yearly), next run date                       |
-| `category_feedback`   | description → accounts the user picked (learning)                             |
+| Table                    | Holds                                                                         |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| `accounts`               | code (unique), name, type, parent, currency, archived                         |
+| `journal_entries`        | date, description, status (draft/posted), reverses_id, source_conversation_id |
+| `journal_lines`          | entry, account, debit or credit, currency, exchange rate                      |
+| `recurring_transactions` | lines, frequency (weekly/monthly/yearly), next run date                       |
+| `category_feedback`      | description → accounts the user picked (learning)                             |
 
 `agent` database (agent-service only): Mastra's thread, message and working-memory tables, plus agent-service's own `anomalies` (alerts, with a snapshot of the entries they name) and `anomaly_detection_runs` (one row per check), as Drizzle migrations.
 
@@ -177,7 +187,7 @@ Screens on the canvas:
 | Reports            | Overview of tiles with each report's key figure; one page per report (Trial balance, Income statement, Balance sheet, Account ledger) with breadcrumbs, quick ranges, date fields that show the dates the report used ("(default)" when not chosen) and never allow a period that ends before it starts, a side panel (balance check, ask AI) and drill-down from an account to its ledger to the entry |
 | Ask AI             | Past conversations, answers showing the tool used, links to entries                                                                                                                                                                                                                                                                                                                                     |
 | Accounts           | Grouped tree, Edit/Archive per row, add-account form                                                                                                                                                                                                                                                                                                                                                    |
-| Recurring          | Drafts ready to post, templates list, new-template form with next runs                                                                                                                                                                                                                                                                                                                                  |
+| Recurring          | Drafts ready to post, recurring transactions list, new-recurring transaction form with next runs                                                                                                                                                                                                                                                                                                        |
 
 Display rules: user never needs to think in debits/credits. Lists show one amount plus "Dr X · Cr Y"; entry form shows Debit/Credit columns and Balanced/Out of balance; reports show plain positive amounts.
 

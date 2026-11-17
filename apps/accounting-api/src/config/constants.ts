@@ -8,3 +8,6 @@ export const DEFAULT_RATE_LIMIT_WRITE_MAX = 60;
 
 /** Non-zero exit makes Docker restart the container. */
 export const EXIT_CODE_FAILURE = 1;
+
+/** Recurring recurring transactions are checked for due runs this often, and once at start-up. */
+export const DEFAULT_RECURRING_INTERVAL_MS = 3_600_000;

@@ -24,6 +24,7 @@ export const MCP_TOOL_NAMES = {
   getIncomeStatement: "get_income_statement",
   getBalanceSheet: "get_balance_sheet",
   getAccountLedger: "get_account_ledger",
+  listRecurringTransactions: "list_recurring_transactions",
 } as const;
 
 /** The accounting-mcp server's key in the MCP client; tools reach the agent as one toolset under this name. */

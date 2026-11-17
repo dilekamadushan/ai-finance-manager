@@ -13,10 +13,7 @@ const addBranch = (rows: AccountTreeRow[], { account, depth, childrenByParent }:
 const isSearchMatch = (account: Account, search: string) =>
   `${account.code} ${account.name}`.toLowerCase().includes(search.toLowerCase());
 
-/**
- * One section per account type with each account under its parent. While searching, matches are listed flat: a
- * match's parent may not match. An account whose parent isn't in the list (archived and hidden) starts a branch.
- */
+/** One section per type, each account under its parent; a search lists the matches flat. */
 export const buildAccountTree = (accounts: Account[], search: string): AccountTreeSection[] => {
   const sortedAccounts = [...accounts].sort((first, second) => first.code.localeCompare(second.code));
   const accountIds = new Set(sortedAccounts.map((account) => account.id));

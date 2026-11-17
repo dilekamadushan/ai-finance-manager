@@ -21,5 +21,6 @@ export const loadConfig = (environment: NodeJS.ProcessEnv = process.env): Config
       max: values.RATE_LIMIT_MAX,
       writeMax: values.RATE_LIMIT_WRITE_MAX,
     },
+    recurring: { enabled: values.RECURRING_ENABLED, intervalMs: values.RECURRING_INTERVAL_MS },
   };
 };

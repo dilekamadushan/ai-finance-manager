@@ -8,6 +8,7 @@ import { SeverityBadge } from "./SeverityBadge.tsx";
 /** One alert in the list; it opens in place to show why it was flagged. */
 export const AnomalyItem = ({ anomaly, isInitiallyOpen }: AnomalyItemProps) => {
   const [isOpen, setIsOpen] = useState(isInitiallyOpen);
+
   const detailId = `anomaly-${anomaly.id}`;
 
   return (

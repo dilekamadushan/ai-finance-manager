@@ -29,6 +29,7 @@ const headerColumns = {
   exchangeRate: journalEntriesTable.exchangeRate,
   reversesId: journalEntriesTable.reversesId,
   reversedById,
+  recurringTransactionId: journalEntriesTable.recurringTransactionId,
   postedAt: journalEntriesTable.postedAt,
   createdAt: journalEntriesTable.createdAt,
 };

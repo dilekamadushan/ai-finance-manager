@@ -76,6 +76,7 @@ export const postEntry = async ({ dbClient, logger, userId, entryId }: EntryActi
     await findEntryForUpdate(transaction, entryRef);
 
     const entryHeader = await findEntryHeader(transaction, entryRef);
+
     const draft = assertCanPost(entryHeader);
     const draftLines = await selectEntryLines(transaction, [entryId]);
 

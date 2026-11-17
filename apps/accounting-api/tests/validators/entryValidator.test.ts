@@ -20,6 +20,7 @@ const buildHeader = (overrides: Partial<EntryHeader> = {}): EntryHeader => ({
   exchangeRate: "1.00000000",
   reversesId: null,
   reversedById: null,
+  recurringTransactionId: null,
   postedAt: new Date("2026-11-13T08:00:00Z"),
   createdAt: new Date("2026-11-13T08:00:00Z"),
   ...overrides,

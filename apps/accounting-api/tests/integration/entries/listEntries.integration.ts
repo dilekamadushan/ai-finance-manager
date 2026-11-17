@@ -138,6 +138,7 @@ describe("GET /api/entries/:entryId", () => {
       total: "12000.0000",
       reversesId: null,
       reversedById: null,
+      recurringTransactionId: null,
     });
 
     expect(response.body.lines.map((line: { side: string }) => line.side)).toEqual(["debit", "credit"]);

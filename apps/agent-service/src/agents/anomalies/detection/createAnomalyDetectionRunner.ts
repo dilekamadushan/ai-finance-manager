@@ -4,7 +4,7 @@ import {
   readAnomalyDetectionStatus,
   startAnomalyDetectionRun,
 } from "../../../services/anomalyDetectionRunsService.ts";
-import { getTodayIsoDate } from "../../shared/getTodayIsoDate.ts";
+import { getTodayIsoDate } from "@spiich/shared";
 import type {
   AnomalyDetectionRunner,
   AnomalyDetectionRunnerOptions,

@@ -18,6 +18,7 @@ const header: EntryHeader = {
   exchangeRate: "1.00000000",
   reversesId: null,
   reversedById: null,
+  recurringTransactionId: null,
   postedAt: new Date("2026-11-13T08:35:39Z"),
   createdAt: new Date("2026-11-13T08:35:39Z"),
 };

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button.tsx";
 
 export const RouteErrorPage = () => {
   const error = useRouteError();
+
   const correlationId = error instanceof ApiError ? error.correlationId : null;
 
   return (

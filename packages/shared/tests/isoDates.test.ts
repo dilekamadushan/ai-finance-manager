@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  addDays,
-  addMonths,
-  getMonthEnd,
-  getMonthStart,
-  getSameDayInMonth,
-  getYearStart,
-} from "../../src/services/reportDates.ts";
+import { addDays, addMonths, getMonthEnd, getMonthStart, getSameDayInMonth, getYearStart } from "../src/isoDates.ts";
 
-describe("reportDates", () => {
+describe("isoDates", () => {
   it("finds the start of the month and of the year", () => {
     expect(getMonthStart("2026-11-16")).toBe("2026-11-01");
     expect(getYearStart("2026-11-16")).toBe("2026-01-01");

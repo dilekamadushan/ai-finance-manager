@@ -1,2 +1,11 @@
 export { NewEntryView } from "./components/NewEntryView.tsx";
 export { buildAiEntryPath } from "./utils/buildAiEntryPath.ts";
+export { BalanceStatus } from "./components/form/BalanceStatus.tsx";
+export { EntryDetailsFields } from "./components/form/EntryDetailsFields.tsx";
+export { EntryLines } from "./components/form/EntryLines.tsx";
+export { ExchangeRateField } from "./components/form/ExchangeRateField.tsx";
+export { entryFormSchema } from "./entryFormSchema.ts";
+export { useEntryTotals } from "./hooks/useEntryTotals.ts";
+export type { EntryFormBindings, EntryFormValues } from "./types.ts";
+export { buildEntryRequest } from "./utils/buildEntryRequest.ts";
+export { createEmptyEntryValues } from "./utils/createEmptyEntryValues.ts";

@@ -1,4 +1,4 @@
-import type { AccountType, EntrySide } from "@spiich/shared";
+import type { AccountType, EntrySide, RecurringFrequency } from "@spiich/shared";
 
 export type CurrencyRef = { id: string; code: string };
 
@@ -43,6 +43,7 @@ export type NewEntry = {
   currencyId: string;
   exchangeRate: string;
   reversesId: string | null;
+  recurringTransactionId?: string | null;
 };
 
 export type NewLine = { lineNo: number; accountId: string; side: EntrySideValue; amount: string; memo: string | null };
@@ -52,7 +53,9 @@ export type NewLines = { entryId: string; lines: NewLine[] };
 export type EntryRef = { userId: string; entryId: string };
 
 /** A draft's new date, description and currency; its lines are replaced separately. */
-export type EntryHeaderUpdate = Omit<NewEntry, "userId" | "reversesId"> & { entryId: string };
+export type EntryHeaderUpdate = Omit<NewEntry, "userId" | "reversesId" | "recurringTransactionId"> & {
+  entryId: string;
+};
 
 export type EntryHeader = {
   id: string;
@@ -64,6 +67,7 @@ export type EntryHeader = {
   exchangeRate: string;
   reversesId: string | null;
   reversedById: string | null;
+  recurringTransactionId: string | null;
   postedAt: Date | null;
   createdAt: Date;
 };
@@ -162,3 +166,51 @@ export type AccountTreeNode = { id: string; parentId: string | null; archivedAt:
 export type AccountChanges = Partial<Pick<AccountRecord, "code" | "name" | "type" | "parentId">>;
 
 export type AccountArchiveChange = { accountId: string; archivedAt: Date | null };
+
+export type RecurringTransactionRow = {
+  id: string;
+  userId: string;
+  description: string;
+  currency: string;
+  currencyId: string;
+  frequency: RecurringFrequency;
+  startDate: string;
+  endDate: string | null;
+  nextRunDate: string | null;
+  pausedAt: Date | null;
+};
+
+export type RecurringTransactionLineRow = {
+  recurringTransactionId: string;
+  lineNo: number;
+  accountId: string;
+  side: EntrySideValue;
+  amount: string;
+  memo: string | null;
+};
+
+export type RecurringTransactionRef = { userId: string; recurringTransactionId: string };
+
+export type NewRecurringTransaction = {
+  userId: string;
+  description: string;
+  currencyId: string;
+  frequency: RecurringFrequency;
+  startDate: string;
+  endDate: string | null;
+  nextRunDate: string | null;
+};
+
+/** A recurring transaction's new content; its lines are replaced separately. */
+export type RecurringTransactionUpdate = Omit<NewRecurringTransaction, "userId"> & { recurringTransactionId: string };
+
+export type RecurringTransactionLines = { recurringTransactionId: string; lines: NewLine[] };
+
+export type RecurringTransactionSchedule = {
+  recurringTransactionId: string;
+  nextRunDate: string | null;
+  pausedAt: Date | null;
+};
+
+/** The rate from one currency to another in effect on a date: the latest one dated on or before it. */
+export type ExchangeRateLookup = { fromCurrencyId: string; toCurrencyId: string; onDate: string };

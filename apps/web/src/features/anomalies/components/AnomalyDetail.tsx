@@ -13,6 +13,7 @@ import { DismissAnomalyForm } from "./DismissAnomalyForm.tsx";
 /** Why it was flagged, the entries involved as the records show them, and what to do about it. */
 export const AnomalyDetail = ({ anomaly }: AnomalyDetailProps) => {
   const [isDismissing, setIsDismissing] = useState(false);
+
   const entries = anomaly.relatedEntry ? [anomaly.entry, anomaly.relatedEntry] : [anomaly.entry];
   const question = `Why was ${anomaly.entry.number} flagged as ${ANOMALY_TYPE_LABELS[anomaly.type].toLowerCase()}?`;
 

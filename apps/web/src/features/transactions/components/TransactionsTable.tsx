@@ -36,7 +36,14 @@ export const TransactionsTable = ({ items, accountsById, selectedId, onSelect }:
                 aria-current={item.id === selectedId ? "true" : undefined}
                 className="flex cursor-pointer flex-col gap-0.5 text-left"
               >
-                <span className="font-medium">{item.description}</span>
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">{item.description}</span>
+                  {item.recurringTransactionId ? (
+                    <span className="rounded-full bg-info-soft px-2 py-0.5 text-xs font-semibold text-info-text">
+                      Recurring
+                    </span>
+                  ) : null}
+                </span>
                 <span className="text-xs text-text-muted">{summarizeLines(item.lines, accountsById)}</span>
               </button>
             </td>

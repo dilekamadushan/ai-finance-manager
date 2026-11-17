@@ -25,6 +25,7 @@ export const AccountForm = ({ account, accounts, onSaved }: AccountFormProps) =>
   });
   const { saveAccount, isSaving } = useSaveAccount({ account, setError, onSaved });
   const type = useWatch({ control, name: "type" });
+
   const parentChoices = listParentChoices(accounts, { type, accountId: account?.id ?? null });
   const isLocked = account?.hasEntries === true;
 

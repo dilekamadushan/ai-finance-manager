@@ -5,6 +5,7 @@ import { anomalyQueries, useStartAnomalyDetectionMutation } from "@/api/anomalie
 export const useAnomalyDetection = () => {
   const { data: detectionStatus } = useQuery(anomalyQueries.detectionStatus());
   const startDetectionMutation = useStartAnomalyDetectionMutation();
+
   const isChecking = startDetectionMutation.isPending || detectionStatus?.running === true;
   const lastCheckFailed = !isChecking && detectionStatus?.lastCheckFailed === true;
 

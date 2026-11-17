@@ -19,6 +19,7 @@ const EMPTY_ACCOUNTS: Account[] = [];
 
 export const TransactionsView = () => {
   const { params, selectedId, setFilter, clearFilters } = useTransactionFilters();
+
   const {
     data: page,
     isPending,
@@ -34,6 +35,7 @@ export const TransactionsView = () => {
     () => new Map((accounts ?? EMPTY_ACCOUNTS).map((account) => [account.id, account])),
     [accounts]
   );
+
   const hasFilters = params.search !== "" || params.status !== "all";
   const skeleton = <SkeletonLayout label="Loading transactions" rows={TABLE_SKELETON_ROWS} className="p-4" />;
   const table = page ? (

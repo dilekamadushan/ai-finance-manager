@@ -7,6 +7,7 @@ export const TOOL_NAMES = {
   getIncomeStatement: "get_income_statement",
   getBalanceSheet: "get_balance_sheet",
   getAccountLedger: "get_account_ledger",
+  listRecurringTransactions: "list_recurring_transactions",
 } as const;
 
 export const LEDGER_MAX_PAGE_SIZE = 100;

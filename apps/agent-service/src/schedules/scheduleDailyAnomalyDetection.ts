@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { DEMO_AUTH_TOKEN, DEMO_USER_ID } from "@spiich/shared";
 import { hasFinishedAnomalyDetectionOn } from "../services/anomalyDetectionRunsService.ts";
-import { getTodayIsoDate } from "../agents/shared/getTodayIsoDate.ts";
+import { getTodayIsoDate } from "@spiich/shared";
 import type { DailySchedule, DailyScheduleOptions, ScheduleState } from "./types.ts";
 
 export const getMillisecondsUntilHour = (now: Date, hourUtc: number) => {

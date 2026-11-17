@@ -13,6 +13,7 @@ export const createFakeApiClient = (overrides: Partial<AccountingApiClient> = {}
   getIncomeStatement: vi.fn(async () => buildIncomeStatement()),
   getBalanceSheet: vi.fn(async () => buildBalanceSheet()),
   getAccountLedger: vi.fn(async () => buildAccountLedger()),
+  listRecurringTransactions: vi.fn(async () => []),
   checkHealth: vi.fn(async () => true),
   ...overrides,
 });

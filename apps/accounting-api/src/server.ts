@@ -4,6 +4,7 @@ import { config } from "./config/config.ts";
 import { EXIT_CODE_FAILURE } from "./config/constants.ts";
 import { dbClient, healthPool, ledgerChanges, pool } from "./db/dbClient.ts";
 import { logger } from "./logger.ts";
+import { scheduleRecurringTransactionRuns } from "./schedules/scheduleRecurringTransactionRuns.ts";
 
 process.on("unhandledRejection", (error) => {
   logger.fatal({ err: error }, "unhandled promise rejection");
@@ -23,6 +24,14 @@ if (!databaseStatus.up) {
 }
 
 await ledgerChanges.start();
+
+if (config.recurring.enabled) {
+  scheduleRecurringTransactionRuns({
+    dbClient,
+    logger: logger.child({ feature: "recurring" }),
+    settings: config.recurring,
+  });
+}
 
 const app = createApp({ config, dbClient, pool, healthPool, ledgerChanges, logger });
 const server = app.listen(config.port);

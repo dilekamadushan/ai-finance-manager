@@ -10,6 +10,7 @@ export const ArchiveAccount = ({ account }: ArchiveAccountProps) => {
   const [isConfirming, setIsConfirming] = useState(false);
   const archiveAccountMutation = useArchiveAccountMutation();
   const restoreAccountMutation = useRestoreAccountMutation();
+
   const callbacks = {
     onSuccess: () => toast.success(`${account.archived ? "Restored" : "Archived"} ${account.code} ${account.name}`),
     onError: (error: Error) => toast.error(getErrorMessage(error)),

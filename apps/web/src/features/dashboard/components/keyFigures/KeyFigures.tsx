@@ -9,6 +9,7 @@ import { KeyFigureCard } from "./KeyFigureCard.tsx";
 export const KeyFigures = () => {
   const { data: summary, isPending, isError } = useQuery(dashboardQueries.summary());
   const { data: trends } = useQuery(dashboardQueries.trends(TREND_MONTHS));
+
   const period = summary?.period;
 
   return (

@@ -64,13 +64,20 @@ export const checkLineAccounts = async (
 /** The entry as the API returns it, read inside the transaction that just wrote it. */
 export const loadEntry = async (databaseExecutor: DatabaseExecutor, entryRef: EntryRef) => {
   const entryHeader = await findEntryHeader(databaseExecutor, entryRef);
+
   const savedHeader = assertEntryFound(entryHeader);
   const entryLines = await selectEntryLines(databaseExecutor, [savedHeader.id]);
 
   return buildEntryResponse(savedHeader, entryLines);
 };
 
-export const saveNewEntry = async ({ databaseExecutor, userId, request, post }: SaveNewEntryOptions) => {
+export const saveNewEntry = async ({
+  databaseExecutor,
+  userId,
+  request,
+  post,
+  recurringTransactionId,
+}: SaveNewEntryOptions) => {
   const entryCurrency = await loadEntryCurrency(databaseExecutor, {
     userId,
     currencyCode: request.currency,
@@ -86,6 +93,7 @@ export const saveNewEntry = async ({ databaseExecutor, userId, request, post }: 
     currencyId: entryCurrency.currency.id,
     exchangeRate: entryCurrency.exchangeRate,
     reversesId: null,
+    recurringTransactionId: recurringTransactionId ?? null,
   });
 
   await insertLines(databaseExecutor, { entryId, lines: buildNewLines(request.lines) });

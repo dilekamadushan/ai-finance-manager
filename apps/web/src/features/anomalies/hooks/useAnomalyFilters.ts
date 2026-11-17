@@ -10,6 +10,7 @@ const isStatusFilter = (value: string | null): value is AnomalyStatusFilter =>
 /** The Alerts page's status filter and the alert a link opened, both kept in the URL. */
 export const useAnomalyFilters = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+
   const statusParam = searchParams.get(STATUS_SEARCH_PARAM);
   const status: AnomalyStatusFilter = isStatusFilter(statusParam) ? statusParam : "open";
 

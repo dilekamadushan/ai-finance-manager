@@ -95,6 +95,7 @@ export const createAccount = async ({ dbClient, logger, userId, request }: Creat
 export const updateAccount = async ({ dbClient, logger, userId, accountId, request }: UpdateAccountOptions) => {
   const account = await runInTransaction({ dbClient, logger, operation: "updateAccount" }, async (transaction) => {
     const lockedAccount = await findAccountForUpdate(transaction, { userId, accountId });
+
     const currentAccount = assertAccountFound(lockedAccount);
     const hasEntries = await hasAccountEntries(transaction, accountId);
 
@@ -133,6 +134,7 @@ export const updateAccount = async ({ dbClient, logger, userId, accountId, reque
 export const archiveAccount = async ({ dbClient, logger, userId, accountId }: AccountActionOptions) => {
   const account = await runInTransaction({ dbClient, logger, operation: "archiveAccount" }, async (transaction) => {
     const lockedAccount = await findAccountForUpdate(transaction, { userId, accountId });
+
     const currentAccount = assertAccountFound(lockedAccount);
 
     const [tree, [accountTotals]] = await Promise.all([
@@ -156,6 +158,7 @@ export const archiveAccount = async ({ dbClient, logger, userId, accountId }: Ac
 export const restoreAccount = async ({ dbClient, logger, userId, accountId }: AccountActionOptions) => {
   const account = await runInTransaction({ dbClient, logger, operation: "restoreAccount" }, async (transaction) => {
     const lockedAccount = await findAccountForUpdate(transaction, { userId, accountId });
+
     const currentAccount = assertAccountFound(lockedAccount);
     const tree = await selectAccountTree(transaction, userId);
 

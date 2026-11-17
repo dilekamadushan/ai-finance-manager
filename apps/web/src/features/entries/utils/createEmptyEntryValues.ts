@@ -1,5 +1,4 @@
-import { BASE_CURRENCY } from "@spiich/shared";
-import { getTodayIsoDate } from "@/lib/dates/getTodayIsoDate.ts";
+import { BASE_CURRENCY, getTodayIsoDate } from "@spiich/shared";
 import { createEmptyLine } from "./createEmptyLine.ts";
 import type { EntryFormValues } from "../types.ts";
 
