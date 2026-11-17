@@ -12,6 +12,7 @@ import { TileFigure } from "./TileFigure.tsx";
 /** One account's balance today; it starts on the first asset account (usually the bank). */
 export const LedgerTile = () => {
   const { data: accounts } = useQuery(accountQueries.list());
+
   const [chosenAccountId, setChosenAccountId] = useState<string | null>(null);
   const accountId =
     chosenAccountId ?? accounts?.find((account) => account.type === "asset" && !account.archived)?.id ?? "";

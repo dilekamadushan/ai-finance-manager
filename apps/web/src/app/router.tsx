@@ -1,6 +1,6 @@
 import { createBrowserRouter } from "react-router";
 import { AppShell } from "@/components/layout/AppShell.tsx";
-import { ComingSoonPage } from "@/pages/ComingSoonPage.tsx";
+import { AccountPage } from "@/pages/AccountPage.tsx";
 import { AccountsPage } from "@/pages/AccountsPage.tsx";
 import { AlertsPage } from "@/pages/AlertsPage.tsx";
 import { DashboardPage } from "@/pages/DashboardPage.tsx";
@@ -12,6 +12,8 @@ import { IncomeStatementPage } from "@/pages/IncomeStatementPage.tsx";
 import { ReportsPage } from "@/pages/ReportsPage.tsx";
 import { TrialBalancePage } from "@/pages/TrialBalancePage.tsx";
 import { NotFoundPage } from "@/pages/NotFoundPage.tsx";
+import { RecurringPage } from "@/pages/RecurringPage.tsx";
+import { RecurringTransactionPage } from "@/pages/RecurringTransactionPage.tsx";
 import { RouteErrorPage } from "@/pages/RouteErrorPage.tsx";
 import { TransactionsPage } from "@/pages/TransactionsPage.tsx";
 
@@ -33,7 +35,11 @@ export const router = createBrowserRouter([
       { path: "alerts", element: <AlertsPage /> },
       { path: "chat", element: <ChatPage /> },
       { path: "accounts", element: <AccountsPage /> },
-      { path: "recurring", element: <ComingSoonPage title="Recurring" /> },
+      { path: "accounts/new", element: <AccountPage /> },
+      { path: "accounts/:accountId", element: <AccountPage /> },
+      { path: "recurring", element: <RecurringPage /> },
+      { path: "recurring/new", element: <RecurringTransactionPage /> },
+      { path: "recurring/:recurringTransactionId", element: <RecurringTransactionPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],
   },

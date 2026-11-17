@@ -18,10 +18,7 @@ export const REPORT_RESULT_KINDS: Record<string, ReportResultKind> = {
   [MCP_TOOL_NAMES.getAccountLedger]: "accountLedger",
 };
 
-/**
- * The accounting-mcp tools each conversation type may use; a tool on neither list (e.g. a new one) reaches neither.
- * Add with AI drafts entries and only needs an account's balance for "pay off…". Ask AI reads and reports, never writes.
- */
+/** The accounting-mcp tools each conversation type may use; Ask AI only reads, Add with AI also drafts. */
 export const TOOLS_BY_CONVERSATION_TYPE: Record<ConversationType, readonly string[]> = {
   entry: [
     MCP_TOOL_NAMES.listAccounts,
@@ -38,6 +35,7 @@ export const TOOLS_BY_CONVERSATION_TYPE: Record<ConversationType, readonly strin
     MCP_TOOL_NAMES.getIncomeStatement,
     MCP_TOOL_NAMES.getBalanceSheet,
     MCP_TOOL_NAMES.getAccountLedger,
+    MCP_TOOL_NAMES.listRecurringTransactions,
   ],
 };
 

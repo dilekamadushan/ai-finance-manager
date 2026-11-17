@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+import { buildRecurringTransactionPath } from "@/features/recurring-transactions/index.ts";
 import { X } from "lucide-react";
 import { BASE_CURRENCY } from "@spiich/shared";
 import { AccountName } from "@/components/common/AccountName.tsx";
@@ -9,7 +11,7 @@ import type { TransactionDetailProps } from "../types.ts";
 import { EntryActions } from "./EntryActions.tsx";
 
 export const TransactionDetail = ({ entry, accountsById, onSelect, onClose }: TransactionDetailProps) => {
-  const { reversesId, reversedById } = entry;
+  const { reversesId, reversedById, recurringTransactionId } = entry;
 
   return (
     <aside aria-label="Entry details" className="flex flex-col gap-5 rounded-2xl border border-border bg-surface p-6">
@@ -61,6 +63,14 @@ export const TransactionDetail = ({ entry, accountsById, onSelect, onClose }: Tr
         <p className="text-xs text-text-muted">
           Exchange rate used: 1 {entry.currency} = {entry.exchangeRate} {BASE_CURRENCY}
         </p>
+      ) : null}
+      {recurringTransactionId ? (
+        <Link
+          to={buildRecurringTransactionPath(recurringTransactionId)}
+          className="self-start text-sm font-medium text-link"
+        >
+          Saved by a recurring transaction · view it
+        </Link>
       ) : null}
       {reversesId ? (
         <Button variant="ghost" size="sm" className="self-start" onClick={() => onSelect(reversesId)}>

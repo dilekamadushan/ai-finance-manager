@@ -22,6 +22,7 @@ export const EntryForm = ({ initialValues, accounts, suggestedByAi }: EntryFormP
     setError,
   });
   const totals = useEntryTotals(control);
+
   const form = { control, register, errors: formState.errors };
 
   return (

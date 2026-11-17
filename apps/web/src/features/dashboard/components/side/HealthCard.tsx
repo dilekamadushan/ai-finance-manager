@@ -12,6 +12,7 @@ import { HealthTile } from "./HealthTile.tsx";
 /** Runway and margin over the last six whole months, what is owed either way, and drafts still to post. */
 export const HealthCard = () => {
   const { data: summary, isPending, isError } = useQuery(dashboardQueries.summary());
+
   const health = summary?.health;
 
   return (

@@ -9,6 +9,7 @@ import { ConversationList } from "./ConversationList.tsx";
 /** Ask AI: earlier chats on the left, the open one on the right; the open chat is also in the URL. */
 export const ChatView = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+
   const conversationIdInUrl = searchParams.get(CONVERSATION_ID_SEARCH_PARAM);
   const questionInUrl = searchParams.get(QUESTION_SEARCH_PARAM) ?? undefined;
   // Opening a chat remounts the thread; the first message of a new chat only updates the URL.

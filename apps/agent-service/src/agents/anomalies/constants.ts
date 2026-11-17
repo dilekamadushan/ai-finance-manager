@@ -10,6 +10,7 @@ export const ANOMALY_TOOL_NAMES: readonly string[] = [
   MCP_TOOL_NAMES.searchTransactions,
   MCP_TOOL_NAMES.getTransaction,
   MCP_TOOL_NAMES.getAccountLedger,
+  MCP_TOOL_NAMES.listRecurringTransactions,
 ];
 
 /** A check looks at entries dated in the last 30 days (today included); older ones are history. */
@@ -20,8 +21,6 @@ export const JUDGE_HISTORY_DAYS = 120;
 
 /** Ledger lines the judge reads: enough for months of weekly entries. */
 export const JUDGE_HISTORY_LINES = 100;
-
-export const DAY_MS = 86_400_000;
 
 /** How the shared time limit ends a run: the signal aborts with one of these. */
 export const TIME_LIMIT_ERROR_NAMES: readonly string[] = ["TimeoutError", "AbortError"];

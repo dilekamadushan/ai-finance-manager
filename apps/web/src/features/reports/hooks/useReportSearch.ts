@@ -5,6 +5,7 @@ import type { ReportSearchKey } from "../types.ts";
 
 export const useReportSearch = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+
   const search = parseReportSearchParams(searchParams);
 
   const setSearchValues = useCallback(

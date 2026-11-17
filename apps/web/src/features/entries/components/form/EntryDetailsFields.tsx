@@ -4,9 +4,9 @@ import { fieldClassName } from "@/components/ui/fieldClassName.ts";
 import type { EntryFormBindingsProps } from "../../types.ts";
 
 /** Date, description and currency: what applies to the whole entry. */
-export const EntryDetailsFields = ({ form: { register, errors } }: EntryFormBindingsProps) => (
+export const EntryDetailsFields = ({ form: { register, errors }, dateLabel = "Date" }: EntryFormBindingsProps) => (
   <div className="grid gap-4 sm:grid-cols-[10rem_minmax(0,1fr)_9rem]">
-    <FormField label="Date">
+    <FormField label={dateLabel}>
       <input type="date" className={fieldClassName} aria-invalid={Boolean(errors.date)} {...register("date")} />
     </FormField>
     <FormField label="Description" error={errors.description?.message}>

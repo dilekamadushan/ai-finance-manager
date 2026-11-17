@@ -13,6 +13,7 @@ import { DashboardCard } from "../common/DashboardCard.tsx";
 /** The biggest expenses this month so far, each against the same days of last month. */
 export const TopExpensesCard = () => {
   const { data: accounts, isPending, isError } = useQuery(dashboardQueries.accounts());
+
   const topExpenses = accounts?.topExpenses ?? [];
   const largestAmount = topExpenses[0]?.amount ?? "0";
 

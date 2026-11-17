@@ -1,9 +1,3 @@
-import type { DashboardPeriod } from "@spiich/shared";
-import { runDatabaseQuery } from "../db/runDatabaseQuery.ts";
-import { buildDashboardAccounts, buildDashboardSummary, buildDashboardTrends } from "../mappers/dashboardMapper.ts";
-import { countDraftEntries } from "../repositories/entriesRepository.ts";
-import { selectAccountTotals, selectMonthlyAccountTotals } from "../repositories/reportsRepository.ts";
-import { HEALTH_MONTH_COUNT, YEAR_MONTH_LENGTH } from "./constants.ts";
 import {
   addDays,
   addMonths,
@@ -11,8 +5,15 @@ import {
   getMonthStart,
   getSameDayInMonth,
   getTodayIsoDate,
+  getYearMonth,
   getYearStart,
-} from "./reportDates.ts";
+  type DashboardPeriod,
+} from "@spiich/shared";
+import { runDatabaseQuery } from "../db/runDatabaseQuery.ts";
+import { buildDashboardAccounts, buildDashboardSummary, buildDashboardTrends } from "../mappers/dashboardMapper.ts";
+import { countDraftEntries } from "../repositories/entriesRepository.ts";
+import { selectAccountTotals, selectMonthlyAccountTotals } from "../repositories/reportsRepository.ts";
+import { HEALTH_MONTH_COUNT } from "./constants.ts";
 import type { DashboardTrendsOptions, ReportAsOfOptions } from "./types.ts";
 
 /** This month so far, compared with the same days of last month. */
@@ -32,7 +33,7 @@ const listTrendMonths = (asOfDate: string, monthCount: number) => {
     const monthEnd = getMonthEnd(monthStart);
 
     return {
-      month: monthStart.slice(0, YEAR_MONTH_LENGTH),
+      month: getYearMonth(monthStart),
       from: monthStart,
       to: monthEnd < asOfDate ? monthEnd : asOfDate,
     };

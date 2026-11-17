@@ -15,6 +15,7 @@ import { ReportStatus } from "../layout/ReportStatus.tsx";
 
 export const IncomeStatementReport = () => {
   const { search, setSearchValues } = useReportSearch();
+
   const {
     data: incomeStatement,
     isPending,

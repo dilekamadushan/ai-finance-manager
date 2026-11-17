@@ -1,5 +1,5 @@
 import { Agent } from "@mastra/core/agent";
-import { getTodayIsoDate } from "../../shared/getTodayIsoDate.ts";
+import { getTodayIsoDate } from "@spiich/shared";
 import { buildInstructions } from "../prompts/buildInstructions.ts";
 import { readConversationType } from "./readConversationType.ts";
 import { AGENT_ID, AGENT_NAME } from "../constants.ts";

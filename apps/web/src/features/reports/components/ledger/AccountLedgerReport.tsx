@@ -24,6 +24,7 @@ export const AccountLedgerReport = () => {
   const { accountId = "" } = useParams();
   const navigate = useNavigate();
   const { search, setSearchValues } = useReportSearch();
+
   const {
     data: accountLedger,
     isPending,

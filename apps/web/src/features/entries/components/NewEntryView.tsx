@@ -16,6 +16,7 @@ import { EntryModeSwitch } from "./EntryModeSwitch.tsx";
 
 export const NewEntryView = () => {
   const [searchParams] = useSearchParams();
+
   const mode: EntryMode = searchParams.get("mode") === "manual" ? "manual" : "ai";
 
   const { data: accounts, isPending, isError, error, refetch } = useQuery(accountQueries.list());

@@ -31,3 +31,5 @@ export type ParentPlacement = { accountId: string; parentId: string; tree: Accou
 export type ArchiveCheck = { account: AccountRecord; tree: AccountTreeNode[]; totals: AccountTotalsRow | null };
 
 export type RestoreCheck = { account: AccountRecord; tree: AccountTreeNode[] };
+
+export type RecurringScheduleCheck = { startDate: string; endDate?: string | null };

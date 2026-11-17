@@ -6,9 +6,10 @@ import { buttonVariants } from "@/components/ui/buttonVariants.ts";
 import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import { ALERTS_PATH, MAX_BELL_COUNT } from "../constants.ts";
 
-/** The top bar's bell: open alerts are worth noticing from anywhere, so it shows their count and opens the Alerts page. */
+/** The top bar's bell: the open alert count, opening the Alerts page. */
 export const AlertsBell = () => {
   const { data: anomalyList } = useQuery(anomalyQueries.list("open"));
+
   const openCount = anomalyList?.items.length ?? 0;
   const countText = openCount > MAX_BELL_COUNT ? `${MAX_BELL_COUNT}+` : String(openCount);
 

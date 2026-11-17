@@ -11,6 +11,7 @@ import { BIGGEST_CHANGE_QUESTION } from "../constants.ts";
 /** The revenue or expense account that moved most against the same days of last month. */
 export const BiggestChangeBanner = () => {
   const { data: summary } = useQuery(dashboardQueries.summary());
+
   const biggestChange = summary?.biggestChange;
 
   if (!biggestChange) return null;

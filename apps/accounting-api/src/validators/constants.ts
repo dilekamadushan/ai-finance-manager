@@ -9,3 +9,5 @@ export const ACCOUNT_IN_USE = "This account has entries, so its code and type ca
 export const ACCOUNT_ALREADY_ARCHIVED = "This account is already archived";
 
 export const ACCOUNT_NOT_ARCHIVED = "This account isn't archived";
+
+export const RECURRING_TRANSACTION_NOT_FOUND = "Recurring transaction not found";

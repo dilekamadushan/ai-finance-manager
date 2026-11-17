@@ -7,6 +7,7 @@ import type {
   JournalEntry,
   JournalEntryPage,
   ProblemDetails,
+  RecurringTransaction,
   TrialBalance,
 } from "@spiich/shared";
 import { AccountingApiError } from "./AccountingApiError.ts";
@@ -15,6 +16,7 @@ import {
   DRAFT_ENTRIES_PATH,
   ENTRIES_PATH,
   HEALTH_PATH,
+  RECURRING_PATH,
   REPORTS_PATH,
   IDEMPOTENCY_KEY_HEADER,
   INVALID_RESPONSE_STATUS,
@@ -130,6 +132,7 @@ const buildQueryPath = (path: string, values: QueryValues) => {
 /** Typed calls to accounting-api. accounting-mcp never touches the database; every rule stays in the API. */
 export const createAccountingApiClient = (options: AccountingApiClientOptions): AccountingApiClient => ({
   listAccounts: () => requestApi<Account[]>({ options, request: { path: ACCOUNTS_PATH } }),
+  listRecurringTransactions: () => requestApi<RecurringTransaction[]>({ options, request: { path: RECURRING_PATH } }),
   searchEntries: (search) =>
     requestApi<JournalEntryPage>({ options, request: { path: buildQueryPath(ENTRIES_PATH, search) } }),
   getEntry: (entryId) =>

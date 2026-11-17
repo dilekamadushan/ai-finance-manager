@@ -11,10 +11,7 @@ export type EntryLineValues = EntryFormValues["lines"][number];
 
 export type EntryMode = "ai" | "manual";
 
-/**
- * The AI panel's conversation and the draftFormValues it produced, shared with the form. `aiDraftEntry` is the entry the agent
- * already saved, so posting it unchanged posts that entry instead of creating a second one.
- */
+/** The AI conversation and its draft, shared with the form; posting the unchanged draft posts that same entry. */
 export type EntryDraftState = {
   conversationId: string | null;
   messages: ChatMessage[];
@@ -54,7 +51,8 @@ export type EntryFormBindings = {
   errors: FieldErrors<EntryFormValues>;
 };
 
-export type EntryFormBindingsProps = { form: EntryFormBindings };
+/** `dateLabel` names the date field, e.g. "Starts on" for a recurring transaction. */
+export type EntryFormBindingsProps = { form: EntryFormBindings; dateLabel?: string };
 
 export type EntryLinesProps = { form: EntryFormBindings; accounts: Account[] };
 

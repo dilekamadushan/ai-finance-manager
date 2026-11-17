@@ -16,6 +16,7 @@ export const buildEntry = (overrides: Partial<JournalEntry> = {}): JournalEntry 
   ],
   reversesId: null,
   reversedById: null,
+  recurringTransactionId: null,
   postedAt: null,
   createdAt: "2026-11-13T09:00:00.000Z",
   ...overrides,

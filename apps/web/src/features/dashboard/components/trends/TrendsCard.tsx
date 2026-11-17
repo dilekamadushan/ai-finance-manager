@@ -11,6 +11,7 @@ import { TrendTabs } from "./TrendTabs.tsx";
 export const TrendsCard = () => {
   const [activeTab, setActiveTab] = useState<TrendTabId>("revenue");
   const { data: trends, isPending, isError } = useQuery(dashboardQueries.trends(TREND_MONTHS));
+
   const activeTrendTab = TREND_TABS.find((tab) => tab.id === activeTab) ?? TREND_TABS[0]!;
 
   return (

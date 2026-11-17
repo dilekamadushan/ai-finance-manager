@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { createAccountRequestSchema } from "./schemas/createAccountRequestSchema.ts";
 import type { updateAccountRequestSchema } from "./schemas/updateAccountRequestSchema.ts";
+import type { recurringTransactionRequestSchema } from "./schemas/recurringTransactionRequestSchema.ts";
 import type { createEntryRequestSchema } from "./schemas/createEntryRequestSchema.ts";
 import type { listEntriesQuerySchema } from "./schemas/listEntriesQuerySchema.ts";
 import type { accountLedgerQuerySchema } from "./schemas/accountLedgerQuerySchema.ts";
@@ -16,6 +17,7 @@ import type {
   ANOMALY_STATUSES,
   CONVERSATION_TYPES,
   LIVE_UPDATE_EVENTS,
+  RECURRING_FREQUENCIES,
 } from "./constants.ts";
 
 export type AccountType = "asset" | "liability" | "equity" | "revenue" | "expense";
@@ -60,6 +62,8 @@ export type JournalEntry = {
   lines: JournalLine[];
   reversesId: string | null;
   reversedById: string | null;
+  /** The recurring recurring transaction that created this draft, if any. */
+  recurringTransactionId: string | null;
   postedAt: string | null;
   createdAt: string;
 };
@@ -222,7 +226,7 @@ export type DismissedAnomaly = { id: string; status: "dismissed" };
 /** The entry an alert is about, as the alert list and detail show it. */
 export type AnomalyEntry = { id: string; number: string; date: string; description: string; total: Money };
 
-/** One alert: its type, why (the judge's reason), and the entries involved; `relatedEntry` is the other copy of a duplicate. */
+/** One alert: its type, the judge's reason, and its entries (`relatedEntry` is a duplicate's other copy). */
 export type Anomaly = {
   id: string;
   type: AnomalyType;
@@ -323,3 +327,23 @@ export type DashboardAccounts = {
 };
 
 export type LiveUpdateEvent = { type: (typeof LIVE_UPDATE_EVENTS)[keyof typeof LIVE_UPDATE_EVENTS] };
+
+export type RecurringFrequency = (typeof RECURRING_FREQUENCIES)[number];
+
+export type RecurringTransactionRequest = z.input<typeof recurringTransactionRequestSchema>;
+
+/** Active until paused; finished once its end date has passed and it has nothing left to create. */
+export type RecurringTransactionStatus = "active" | "paused" | "finished";
+
+export type RecurringTransaction = {
+  id: string;
+  description: string;
+  currency: CurrencyCode;
+  frequency: RecurringFrequency;
+  startDate: string;
+  endDate: string | null;
+  nextRunDate: string | null;
+  status: RecurringTransactionStatus;
+  total: Money;
+  lines: JournalLine[];
+};

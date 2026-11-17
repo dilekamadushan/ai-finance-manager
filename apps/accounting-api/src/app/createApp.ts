@@ -13,6 +13,7 @@ import { createEntriesRouter } from "../routes/createEntriesRouter.ts";
 import { createHealthRouter } from "../routes/createHealthRouter.ts";
 import { createReportsRouter } from "../routes/createReportsRouter.ts";
 import { createDashboardRouter } from "../routes/createDashboardRouter.ts";
+import { createRecurringTransactionsRouter } from "../routes/createRecurringTransactionsRouter.ts";
 import { createIdempotencyStore } from "./createIdempotencyStore.ts";
 import type { AppDependencies } from "./types.ts";
 
@@ -43,6 +44,12 @@ export const createApp = ({ config, dbClient, healthPool, ledgerChanges, logger 
     `${API_PREFIX}/entries`,
     createIdempotencyMiddleware({ store: idempotencyStore, logger: logger.child({ feature: "idempotency" }) }),
     createEntriesRouter({ dbClient, logger })
+  );
+
+  app.use(
+    `${API_PREFIX}/recurring-transactions`,
+    createIdempotencyMiddleware({ store: idempotencyStore, logger: logger.child({ feature: "idempotency" }) }),
+    createRecurringTransactionsRouter({ dbClient, logger })
   );
 
   app.use(`${API_PREFIX}/reports`, createReportsRouter({ dbClient, logger }));

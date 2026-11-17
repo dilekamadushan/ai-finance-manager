@@ -24,6 +24,7 @@ describe("createMcpServer", () => {
       "get_transaction",
       "get_trial_balance",
       "list_accounts",
+      "list_recurring_transactions",
       "search_transactions",
     ]);
 
@@ -43,6 +44,7 @@ describe("createMcpServer", () => {
       "get_transaction",
       "get_trial_balance",
       "list_accounts",
+      "list_recurring_transactions",
       "search_transactions",
     ]);
   });

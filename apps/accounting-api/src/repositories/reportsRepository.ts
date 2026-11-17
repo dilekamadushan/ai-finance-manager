@@ -101,10 +101,7 @@ export const selectLedgerSummary = async (
   return ledgerSummary!;
 };
 
-/**
- * One page of the account's lines in the period, oldest first. The running balance is summed over every line up
- * to `to`, before the period is cut out, so it already includes the opening balance and is right on every page.
- */
+/** A page of the account's lines; the running balance counts every earlier line, so it's right on every page. */
 export const selectLedgerLines = (
   databaseExecutor: DatabaseExecutor,
   { userId, accountId, normalSide, from, to, limit, offset }: LedgerPageFilter

@@ -8,6 +8,7 @@ import { DashboardCard } from "../common/DashboardCard.tsx";
 
 export const YearToDateCard = () => {
   const { data: summary, isPending, isError } = useQuery(dashboardQueries.summary());
+
   const yearToDate = summary?.yearToDate;
 
   return (

@@ -6,6 +6,7 @@ import type { EntryFormValues } from "../types.ts";
 
 export const useEntryTotals = (control: Control<EntryFormValues>) => {
   const lines = useWatch({ control, name: "lines" });
+
   const debits = sumAmounts(lines.map((line) => line.debit));
   const credits = sumAmounts(lines.map((line) => line.credit));
   const difference = Big(debits).minus(credits).abs().toFixed(2);

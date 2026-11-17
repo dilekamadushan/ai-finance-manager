@@ -17,6 +17,7 @@ import { DashboardCard } from "../common/DashboardCard.tsx";
 
 export const CashAtMonthEndCard = () => {
   const { data: trends, isPending, isError } = useQuery(dashboardQueries.trends(TREND_MONTHS));
+
   const months = trends?.months ?? [];
   const cashChange = calculateCashChange(months);
 

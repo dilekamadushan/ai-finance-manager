@@ -1,6 +1,7 @@
 import { runInTransaction } from "../db/runInTransaction.ts";
 import { sendLedgerChange } from "../repositories/changesRepository.ts";
-import { buildReversalEntry, buildReversalLines, getTodayIsoDate } from "../mappers/entryMapper.ts";
+import { getTodayIsoDate } from "@spiich/shared";
+import { buildReversalEntry, buildReversalLines } from "../mappers/entryMapper.ts";
 import { findCurrencyByCode } from "../repositories/currenciesRepository.ts";
 import {
   findEntryForUpdate,
@@ -24,9 +25,11 @@ export const reverseEntry = async ({ dbClient, logger, userId, entryId, date }: 
     await findEntryForUpdate(transaction, entryRef);
 
     const entryHeader = await findEntryHeader(transaction, entryRef);
+
     const original = assertCanReverse(entryHeader);
     const originalCurrency = await findCurrencyByCode(transaction, original.currency);
     const originalLines = await selectEntryLines(transaction, [entryId]);
+
     const currency = assertCurrencyFound(originalCurrency);
 
     const reversalId = await insertEntry(

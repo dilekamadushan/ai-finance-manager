@@ -2,7 +2,7 @@ import type { CurrencyCode, EntrySide, JournalEntry, ListEntriesQuery } from "@s
 import { ENTRY_NUMBER_PREFIX } from "@spiich/shared";
 import Big from "big.js";
 import type { EntryHeader, EntryLineRow, EntryListFilter, NewEntry, NewLine } from "../repositories/types.ts";
-import { ISO_DATE_LENGTH, MONEY_SCALE, OPPOSITE_SIDE } from "./constants.ts";
+import { MONEY_SCALE, OPPOSITE_SIDE } from "./constants.ts";
 import type { LineInput, ReversalEntryInput } from "./types.ts";
 
 export const sumSide = (lines: readonly Pick<LineInput, "side" | "amount">[], side: EntrySide) =>
@@ -29,6 +29,7 @@ export const buildEntryResponse = (header: EntryHeader, lines: readonly EntryLin
   lines: lines.map(({ accountId, side, amount, memo }) => ({ accountId, side, amount, memo })),
   reversesId: header.reversesId,
   reversedById: header.reversedById,
+  recurringTransactionId: header.recurringTransactionId,
   postedAt: header.postedAt?.toISOString() ?? null,
   createdAt: header.createdAt.toISOString(),
 });
@@ -53,8 +54,6 @@ export const buildEntryListFilter = (userId: string, query: ListEntriesQuery): E
 
 export const buildReversalLines = (lines: readonly LineInput[]) =>
   buildNewLines(lines.map((line) => ({ ...line, side: OPPOSITE_SIDE[line.side] })));
-
-export const getTodayIsoDate = () => new Date().toISOString().slice(0, ISO_DATE_LENGTH);
 
 /** The reversing entry for a posted one: same currency and rate, dated `entryDate`, pointing back at it. */
 export const buildReversalEntry = ({ userId, original, currencyId, entryDate }: ReversalEntryInput): NewEntry => ({

@@ -7,8 +7,9 @@ import type { FilterKey } from "../types.ts";
 /** Filters and the selected entry live in the URL so they survive a refresh and can be shared. */
 export const useTransactionFilters = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+
   const params = parseListParams(searchParams);
-  // Writes start from the URL as it is now: a delayed write (debounced search, a finished reversal) must not undo another.
+  // Writes start from the current URL, so a delayed write can't undo another.
   const latestSearchParams = useRef(searchParams);
 
   useEffect(() => {

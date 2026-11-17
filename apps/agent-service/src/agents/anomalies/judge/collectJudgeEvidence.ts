@@ -1,10 +1,9 @@
 import type { AccountingApiClient } from "@spiich/accounting-client";
-import { DAY_MS, JUDGE_HISTORY_DAYS, JUDGE_HISTORY_LINES } from "../constants.ts";
-import { ISO_DATE_LENGTH } from "../../shared/constants.ts";
+import { addDays } from "@spiich/shared";
+import { JUDGE_HISTORY_DAYS, JUDGE_HISTORY_LINES } from "../constants.ts";
 import type { JudgeEvidence, VerifiedFinding } from "../types.ts";
 
-const getHistoryStart = (entryDate: string) =>
-  new Date(Date.parse(entryDate) - JUDGE_HISTORY_DAYS * DAY_MS).toISOString().slice(0, ISO_DATE_LENGTH);
+const getHistoryStart = (entryDate: string) => addDays(entryDate, -JUDGE_HISTORY_DAYS);
 
 /** The flagged entry, a duplicate's other copy, and the history of the account it spends on. */
 export const collectJudgeEvidence = async (

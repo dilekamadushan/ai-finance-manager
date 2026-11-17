@@ -1,3 +1,5 @@
+import type { createEntryRequestSchema } from "@spiich/shared";
+import type { z } from "zod";
 import type { DashboardPeriod, JournalLine, ReportSection } from "@spiich/shared";
 import type Big from "big.js";
 import type {
@@ -66,3 +68,9 @@ export type DashboardAccountsInput = {
 
 /** An account with its amount now and in the period compared with. */
 export type AccountComparison = { account: AccountTotalsRow; amount: Big; previous: Big };
+
+/** A scheduled run's draft, shaped like a request to create an entry. */
+export type RunEntryRequest = z.output<typeof createEntryRequestSchema>;
+
+/** A run's date and the exchange rate in effect on it ("1" in the base currency). */
+export type RunDetails = { runDate: string; exchangeRate: string };

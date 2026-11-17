@@ -9,4 +9,7 @@ export { idempotencyStatus } from "./idempotencyStatus.ts";
 export { journalEntriesTable } from "./journalEntries.ts";
 export { journalLinesTable } from "./journalLines.ts";
 export { ledgerSchema } from "./ledgerSchema.ts";
+export { recurringFrequency } from "./recurringFrequency.ts";
+export { recurringTransactionLinesTable } from "./recurringTransactionLines.ts";
+export { recurringTransactionsTable } from "./recurringTransactions.ts";
 export { usersTable } from "./users.ts";

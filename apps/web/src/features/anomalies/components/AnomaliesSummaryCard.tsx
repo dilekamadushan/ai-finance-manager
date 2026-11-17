@@ -10,6 +10,7 @@ import { LastChecked } from "./LastChecked.tsx";
 export const AnomaliesSummaryCard = () => {
   const { data: anomalyList, isError } = useQuery(anomalyQueries.list("open"));
   const { lastCheckFailed } = useAnomalyDetection();
+
   const openAnomalies = anomalyList?.items ?? [];
 
   return (

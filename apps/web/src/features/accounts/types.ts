@@ -22,17 +22,11 @@ export type AccountsToolbarProps = {
   onShowArchivedChange: (showArchived: boolean) => void;
 };
 
-export type AccountsTableProps = {
-  sections: AccountTreeSection[];
-  openId: string | null;
-  onOpen: (accountId: string) => void;
-};
+export type AccountsTableProps = { sections: AccountTreeSection[] };
 
-export type AccountRowProps = { row: AccountTreeRow; isOpen: boolean; onOpen: (accountId: string) => void };
+export type AccountRowProps = { row: AccountTreeRow };
 
 /** `account` is null when adding one. */
-export type AccountPanelProps = { account: Account | null; accounts: Account[]; onClose: () => void };
-
 export type AccountFormProps = { account: Account | null; accounts: Account[]; onSaved: () => void };
 
 export type ArchiveAccountProps = { account: Account };

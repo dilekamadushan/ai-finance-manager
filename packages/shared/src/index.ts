@@ -50,6 +50,10 @@ export type {
   AccountType,
   CreateAccountRequest,
   UpdateAccountRequest,
+  RecurringFrequency,
+  RecurringTransaction,
+  RecurringTransactionRequest,
+  RecurringTransactionStatus,
   CreateEntryRequest,
   CurrencyCode,
   EntrySide,
@@ -65,8 +69,12 @@ export type {
 } from "./types.ts";
 export {
   ACCOUNT_CODE_PATTERN,
+  DAYS_PER_WEEK,
   DEFAULT_TREND_MONTHS,
+  ISO_DATE_LENGTH,
+  MONTHS_PER_YEAR,
   LIVE_UPDATE_EVENTS,
+  RECURRING_FREQUENCIES,
   MAX_TREND_MONTHS,
   ANOMALY_NOTE_MAX_LENGTH,
   ANOMALY_REASON_MAX_LENGTH,
@@ -99,6 +107,7 @@ export {
 } from "./constants.ts";
 export { createAccountRequestSchema } from "./schemas/createAccountRequestSchema.ts";
 export { updateAccountRequestSchema } from "./schemas/updateAccountRequestSchema.ts";
+export { recurringTransactionRequestSchema } from "./schemas/recurringTransactionRequestSchema.ts";
 export { createEntryRequestSchema } from "./schemas/createEntryRequestSchema.ts";
 export { listEntriesQuerySchema } from "./schemas/listEntriesQuerySchema.ts";
 export { reverseEntryRequestSchema } from "./schemas/reverseEntryRequestSchema.ts";
@@ -112,3 +121,13 @@ export { getNormalSide } from "./getNormalSide.ts";
 export { dismissAnomalyRequestSchema } from "./schemas/dismissAnomalyRequestSchema.ts";
 export { listAnomaliesQuerySchema } from "./schemas/listAnomaliesQuerySchema.ts";
 export { dashboardTrendsQuerySchema } from "./schemas/dashboardTrendsQuerySchema.ts";
+export {
+  addDays,
+  addMonths,
+  getMonthEnd,
+  getMonthStart,
+  getSameDayInMonth,
+  getTodayIsoDate,
+  getYearMonth,
+  getYearStart,
+} from "./isoDates.ts";
