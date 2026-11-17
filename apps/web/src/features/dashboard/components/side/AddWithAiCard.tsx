@@ -1,5 +1,5 @@
-import { Sparkles } from "lucide-react";
 import { useNavigate } from "react-router";
+import { AiIcon } from "@/components/common/AiIcon.tsx";
 import { Button } from "@/components/ui/Button.tsx";
 import { fieldClassName } from "@/components/ui/fieldClassName.ts";
 import { buildAiEntryPath } from "@/features/entries/index.ts";
@@ -24,7 +24,7 @@ export const AddWithAiCard = () => {
         id="dashboard-add-with-ai"
         className="flex items-center gap-2 font-display text-lg font-semibold text-accent-text"
       >
-        <Sparkles aria-hidden="true" className="size-4" />
+        <AiIcon />
         Add with AI
       </h2>
       <label htmlFor="dashboard-entry-description" className="text-sm text-text-muted">

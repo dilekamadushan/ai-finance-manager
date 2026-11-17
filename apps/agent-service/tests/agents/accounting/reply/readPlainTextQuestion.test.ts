@@ -8,6 +8,7 @@ const buildSummary = (overrides: Partial<ReplySummary>): ReplySummary => ({
   toolsUsed: [],
   asked: false,
   drafted: false,
+  suggested: false,
   answer: ASKING_ANSWER,
   evidence: [],
   ...overrides,

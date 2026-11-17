@@ -85,6 +85,10 @@ src/
   handling, the found-entries card) and the Ask AI page. Add with AI keeps its messages in the entries store and adds
   the draft-to-form step; Ask AI keeps the open chat in the URL (`/chat?conversationId=<id>`) and loads its history. AI answers
   render as Markdown (`components/common/MarkdownText`, no raw HTML).
+- **Account suggestions:** the manual form (`useAccountSuggestions`) sends the description, once typing stops, to a
+  `suggestion` conversation (`conversationQueries.accountSuggestions`, cached per description, never retried) and shows
+  `AccountSuggestionHint` with Apply (`buildSuggestedLines`). A failure only hides the hint.
+- Everything the AI does or offers carries `components/common/AiIcon` (pulses while the AI works).
 - `useEffect` only to sync with something outside React. Never for fetching, derived values or user actions.
 - Money in the browser: amounts arrive as strings; never do arithmetic on JS numbers.
 - **Errors:** every request goes through `api/http/requestJson`, so every failure is an `ApiError` (status 0 when the
@@ -180,7 +184,7 @@ src/
       setup/      createAccountingAgentRuntime (model, memory, all tools), createAgentMemory, workingMemorySchema
       prompts/    buildEntryInstructions (Add with AI), buildChatInstructions (Ask AI), sharedRules,
                   buildInstructions (picks one by the conversation type)
-      reply/      runAgentReply (the loop and its limits), shouldStopAfterQuestion, readPlainTextQuestion (an Add
+      reply/      runAgentReply (the loop and its limits), shouldStopAfterTurnEndingTool, readPlainTextQuestion (an Add
                   with AI reply that asks in plain text, not ask_user, still ends as asked)
       verify/     verifyAnswerFigures; evidence is this reply's tool results plus the conversation's recent user
                   messages and tool results (loadConversationEvidence), never the agent's own earlier answers
@@ -193,14 +197,15 @@ src/
   http/  config/  app/
 ```
 
-- **Two conversation types:** `entry` (Add with AI: drafts entries) and `chat` (Ask AI: answers from the records, read-only tools, no
-  draft tool). The route puts the type on the request context; the prompt and tools follow it.
-- **One reply:** `POST /agent/conversations/:id/messages` streams SSE events `text`, `tool`, `question`, `draft`, `result`,
+- **Three conversation types:** `entry` (Add with AI: drafts entries), `chat` (Ask AI: answers from the records, read-only tools, no
+  draft tool) and `suggestion` (the manual form's account hint: read tools plus `suggest_accounts`, never listed in history). The route puts the type on the request context; the prompt and tools follow it.
+- **One reply:** `POST /agent/conversations/:id/messages` streams SSE events `text`, `tool`, `question`, `draft`, `suggestion`, `result`,
   then `done` (`answered` | `asked` | `limit`) or `error`. Checks (auth, ownership, validation) run before the stream
   opens and answer normally; after that, failures are an `error` event with a clear message and the correlation id.
 - **Loop limits:** `AGENT_MAX_STEPS` model calls per reply (always set with the `ask_user` stop rule; `stopWhen` alone
   drops the step limit), `AGENT_MAX_OUTPUT_TOKENS`, `AGENT_TIMEOUT_MS`; a closed connection stops the reply.
-- **Tools:** accounting-mcp's (read + draft), `ask_user`, which ends the turn, and `calculate`, which does every sum,
+- **Tools:** accounting-mcp's (read + draft), `ask_user` and `suggest_accounts`, which end the turn (`suggest_accounts` keeps only
+  accounts a tool returned in that reply, `verifySuggestedAccounts`), and `calculate`, which does every sum,
   difference, % change, average or split (the model never does arithmetic itself, so the figures check can back the
   result). A failing tool (it threw, or Mastra rejected its input) becomes a result the model explains; it is logged
   once at warn (`tool call failed`, with the tool and reason, never its input) and doesn't count as evidence. The agent never posts. Data a tool returns that the UI shows (a saved draft, the entries a search

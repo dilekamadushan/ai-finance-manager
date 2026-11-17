@@ -28,4 +28,5 @@ export const SENTENCE_BREAK = /(?<=[.!?])\s+/;
 export const UNSUPPORTED_FIGURES_TEXT: Record<ConversationType, string> = {
   entry: "Before you post, check these figures. I couldn't find them in your records:",
   chat: "I couldn't find these figures in your records, so double-check them:",
+  suggestion: "I couldn't find these figures in your records:",
 };

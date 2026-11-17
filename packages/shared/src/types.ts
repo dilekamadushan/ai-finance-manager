@@ -92,7 +92,7 @@ export type ProblemDetails = {
 
 export type ConversationType = (typeof CONVERSATION_TYPES)[number];
 
-/** One AI conversation: an "entry" session in Add with AI, or a "chat" in Ask AI. */
+/** One AI conversation: an "entry" session in Add with AI, a "chat" in Ask AI, or the form's "suggestion" session. */
 export type Conversation = {
   id: string;
   title: string | null;
@@ -102,6 +102,9 @@ export type Conversation = {
 };
 
 export type AgentQuestion = { question: string; options: string[] };
+
+/** One line the AI suggests for a new entry: an account, its side and why. */
+export type AccountSuggestion = { accountId: string; side: EntrySide; reason: string };
 
 /** Data a tool found, shown under the AI's answer: the numbers come from the API, not from the model. */
 export type AgentResult =
@@ -132,6 +135,7 @@ export type AgentStreamEvent =
   | { type: "tool"; name: string; status: "started" | "finished" | "failed" }
   | ({ type: "question" } & AgentQuestion)
   | { type: "draft"; entry: JournalEntry }
+  | { type: "suggestion"; lines: AccountSuggestion[] }
   | { type: "result"; result: AgentResult }
   | { type: "error"; message: string; correlationId: string | null }
   | { type: "done"; end: AgentReplyEnd };

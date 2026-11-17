@@ -27,6 +27,7 @@ export type {
   ListAnomaliesQuery,
   Account,
   AgentQuestion,
+  AccountSuggestion,
   AgentReplyEnd,
   AgentResult,
   AccountLedger,

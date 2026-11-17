@@ -1,6 +1,6 @@
 import type { ComponentProps, MouseEvent } from "react";
 import type { Control, FieldErrors, UseFormHandleSubmit, UseFormRegister, UseFormSetError } from "react-hook-form";
-import type { Account, ChatMessage, JournalEntry } from "@spiich/shared";
+import type { Account, AccountSuggestion, ChatMessage, JournalEntry } from "@spiich/shared";
 import type { ChangeReply } from "@/features/agent-chat/index.ts";
 import type { z } from "zod";
 import type { entryFormSchema } from "./entryFormSchema.ts";
@@ -42,7 +42,22 @@ export type BalanceStatusProps = {
   isBalanced: boolean;
 };
 
-export type EntryFormProps = { initialValues: EntryFormValues; accounts: Account[]; suggestedByAi: boolean };
+/** `suggestsAccounts` turns on the AI's account hint (the manual form only). */
+export type EntryFormProps = {
+  initialValues: EntryFormValues;
+  accounts: Account[];
+  suggestedByAi: boolean;
+  suggestsAccounts: boolean;
+};
+
+export type AccountSuggestionsOptions = { control: Control<EntryFormValues>; enabled: boolean };
+
+export type AccountSuggestionHintProps = {
+  suggestedLines: AccountSuggestion[];
+  accounts: Account[];
+  isFinding: boolean;
+  onApply: () => void;
+};
 
 /** What the form's sections need from react-hook-form. */
 export type EntryFormBindings = {

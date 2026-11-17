@@ -17,7 +17,7 @@ export const SidebarNav = ({ onNavigate }: { onNavigate?: () => void }) => (
           )
         }
       >
-        <Icon aria-hidden="true" className="size-5" />
+        <Icon className="size-5" />
         {label}
       </NavLink>
     ))}

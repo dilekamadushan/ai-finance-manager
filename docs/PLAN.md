@@ -48,12 +48,11 @@ browser / Claude / ChatGPT
 ### Why the MCP server exposes tools (not our agent)
 
 - One model reasons per request (no model-calling-model), clients see raw tool results, easy to test.
-- Our domain value (learned account suggestions) is a tool (`suggest_accounts`), so every client gets it.
+- Account suggestions come from the agent (`suggest_accounts`, an agent-service tool over the read tools and the user's profile), not from a separate API, so the manual form and Add with AI share one source.
 
 ### MCP tools
 
 - Built: `list_accounts`, `search_transactions`, `get_transaction`, `get_trial_balance`, `get_income_statement`, `get_balance_sheet`, `get_account_ledger` (read only), `create_draft_entry` (draft only).
-- Next: `suggest_accounts` (draft help, from posted history).
 - Stateless Streamable HTTP on Express (official MCP TypeScript SDK); calls accounting-api only, forwarding the caller's token and correlation id.
 - Exposing `/mcp` publicly would need OAuth or an API key first (not needed for the assignment).
 
@@ -61,15 +60,17 @@ browser / Claude / ChatGPT
 
 - **Framework:** Mastra (`@mastra/core` Agent, `@mastra/memory` + `@mastra/pg`, `@mastra/mcp` client). Model via Mastra's router (`anthropic/<model>`), set once in `llm/`; default `claude-sonnet-5` (`AGENT_MODEL`).
 - **Database:** its own `agent` database and `agent_service` login in the same Postgres; it can't connect to the accounting databases. Mastra creates its tables there (`mastra_threads`, `mastra_messages`, `mastra_resources`, …).
-- **Conversations:** one conversation = one Mastra thread (resource = user id, `metadata.type` = `entry` | `chat`). No separate conversations table. The API maps threads and messages to `@spiich/shared` types, so the web never sees Mastra.
+- **Conversations:** one conversation = one Mastra thread (resource = user id, `metadata.type` = `entry` | `chat` | `suggestion`). No separate conversations table. The API maps threads and messages to `@spiich/shared` types, so the web never sees Mastra.
 - **Memory:** last 20 messages of the thread; working memory per user, a strict schema (`workingMemorySchema`: account nicknames, a counterparty's usual accounts, preferences) that Mastra validates on every update, so no amounts, dates, entry numbers or statuses can be stored. Both prompts say anything in the user's records is looked up with tools every time, even if remembered.
 - **Figures check:** after each answer, figures of 3+ digits must appear in the evidence: the user's messages and tool results of the conversation's recent history (the same window the model sees), never the agent's own earlier answers. Unmatched figures get a visible warning. Semantic recall over embedded past conversations comes next (pgvector + local embeddings).
-- **Tools:** accounting-mcp's tools (loaded per reply, carrying the user's token and correlation id) and `ask_user`, which ends the turn so the user's answer is the next message. No tool posts.
-- **Limits:** `AGENT_MAX_STEPS` model calls per reply (default 6; a stop rule after `ask_user` always comes with the step limit), `AGENT_MAX_OUTPUT_TOKENS` per call, `AGENT_TIMEOUT_MS` per reply, MCP call timeout. A client that disconnects stops the reply.
+- **Tools:** accounting-mcp's tools (loaded per reply, carrying the user's token and correlation id), `ask_user`, which ends the turn so the user's answer is the next message, and `suggest_accounts`, which ends the turn with the suggested accounts. No tool posts.
+- **Limits:** `AGENT_MAX_STEPS` model calls per reply (default 6; a stop rule after `ask_user` or `suggest_accounts` always comes with the step limit), `AGENT_MAX_OUTPUT_TOKENS` per call, `AGENT_TIMEOUT_MS` per reply, MCP call timeout. A client that disconnects stops the reply.
 - **Errors:** model failures are classified (rate limited, overloaded, context too long, timeout) into a clear message plus correlation id; a failing tool becomes a result the model explains. `ANTHROPIC_API_KEY` is required (the service won't start without it; CI uses a repository secret).
-- **Replies stream over SSE** (one POST per message, events: `text`, `tool`, `question`, `draft`, `result`, `error`, `done`); no WebSockets.
+- **Replies stream over SSE** (one POST per message, events: `text`, `tool`, `question`, `draft`, `suggestion`, `result`, `error`, `done`); no WebSockets.
 - **Chat (Ask AI) is read-only:** a `chat` conversation gets its own prompt and no `create_draft_entry`; recording something is done in New entry. Ask AI lists only `chat` conversations; `entry` ones stay stored for history and learning.
 - **Results come from the API:** entries a search found and reports are sent as a `result` event and shown under the answer (a card linking to each entry, or the Reports page's own table with "Open in Reports"), so the numbers on screen are the API's. Answers render as Markdown. The chat never does arithmetic itself: totals come from the report tools, and any other sum, difference, % change or average from the agent's `calculate` tool (exact, big.js), so comparisons like "this quarter vs last" are backed by a tool result.
+- **Account suggestions (manual form):** once the description stops changing (800 ms, 3+ characters) the form starts a `suggestion` conversation and sends it; the agent reads the user's profile, searches posted entries and lists accounts (no draft, ask or calculate tools), then calls `suggest_accounts` with each line's account, side and reason. The reply streams a `suggestion` event; accounts no tool returned in that reply are dropped. The form shows "Suggested accounts" with Apply (fills the lines; one typed amount goes on both sides of a one-debit, one-credit suggestion); a failure shows nothing and the form keeps working. Same description reuses the answer for 5 minutes; typing again cancels the request. Suggestion conversations never show in any history.
+- **Corrections (next):** an AI draft posted with changed accounts saves the user's accounts for that counterparty (found by a structured call) in their working memory, so later drafts and suggestions use them.
 - Drafts store `source_conversation_id` (audit trail; planned).
 
 ### Anomaly detection
@@ -134,7 +135,6 @@ TypeScript everywhere · Express 5 · Zod · PostgreSQL · Mastra + Claude · MC
 | `journal_entries`        | date, description, status (draft/posted), reverses_id, source_conversation_id |
 | `journal_lines`          | entry, account, debit or credit, currency, exchange rate                      |
 | `recurring_transactions` | lines, frequency (weekly/monthly/yearly), next run date                       |
-| `category_feedback`      | description → accounts the user picked (learning)                             |
 
 `agent` database (agent-service only): Mastra's thread, message and working-memory tables, plus agent-service's own `anomalies` (alerts, with a snapshot of the entries they name) and `anomaly_detection_runs` (one row per check), as Drizzle migrations.
 

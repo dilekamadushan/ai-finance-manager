@@ -33,7 +33,8 @@ export type ReportPageLayoutProps = {
 
 export type ReportPanelProps = { title: string; subtitle?: string; children: ReactNode };
 
-export type AsideCardProps = { title: string; children: ReactNode };
+/** `icon` sits before the title, e.g. the AI icon on "Ask about this report". */
+export type AsideCardProps = { title: string; icon?: ReactNode; children: ReactNode };
 
 export type BalanceSummaryCardProps = { title: string; statement: string; difference: string };
 

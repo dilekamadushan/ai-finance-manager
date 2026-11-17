@@ -1,7 +1,7 @@
 import type { Logger } from "@spiich/logger";
 import { DEMO_AUTH_TOKEN } from "@spiich/shared";
 import { afterEach, describe, expect, it } from "vitest";
-import { sendMessage, startConversation } from "../../../helpers/agentClient.ts";
+import { listConversations, sendMessage, startConversation } from "../../../helpers/agentClient.ts";
 import { createScriptedModel } from "../../../helpers/createScriptedModel.ts";
 import { startAgentService } from "../../../helpers/startAgentService.ts";
 import { createCapturingLogger } from "../../../helpers/createCapturingLogger.ts";
@@ -17,6 +17,13 @@ const RENT_DRAFT = {
   lines: [
     { accountId: "acc-5010", side: "debit", amount: "200.00" },
     { accountId: "acc-1930", side: "credit", amount: "200.00" },
+  ],
+};
+
+const RENT_SUGGESTION = {
+  lines: [
+    { accountId: "acc-5010", side: "debit", reason: "same as JE-1006" },
+    { accountId: "acc-1930", side: "credit", reason: "same as JE-1006" },
   ],
 };
 
@@ -356,5 +363,83 @@ describe("a question asked in plain text", () => {
         conversationId: conversation.id,
       }),
     ]);
+  });
+});
+
+describe("suggesting accounts for the manual form", () => {
+  it("looks up history and accounts, streams the suggestion, and ends the turn without a model call more", async () => {
+    const { model, mcp, service } = await startStack({
+      steps: [
+        { tool: "search_transactions", input: { search: "rent" } },
+        { tool: "list_accounts", input: {} },
+        { tool: "suggest_accounts", input: RENT_SUGGESTION },
+        { text: "This must never be reached." },
+      ],
+    });
+    const conversation = await startConversation(service.url, {}, "suggestion");
+    const { events } = await sendMessage({
+      baseUrl: service.url,
+      conversationId: conversation.id,
+      text: "Office rent for December",
+    });
+
+    expect(events.slice(-2)).toEqual([
+      { type: "suggestion", lines: RENT_SUGGESTION.lines },
+      { type: "done", end: "answered" },
+    ]);
+
+    expect(events.filter((event) => event.type === "text")).toEqual([]);
+    expect(model.doStreamCalls).toHaveLength(3);
+    expect(mcp.calls.map((call) => call.tool)).not.toContain("create_draft_entry");
+  });
+
+  it("drops a suggested account that no tool returned, and warns once", async () => {
+    const { logger, lines } = createCapturingLogger();
+    const inventedLine = { accountId: "acc-9999", side: "debit", reason: "looks right" };
+    const { service } = await startStack({
+      steps: [
+        { tool: "list_accounts", input: {} },
+        { tool: "suggest_accounts", input: { lines: [...RENT_SUGGESTION.lines, inventedLine] } },
+      ],
+      logger,
+    });
+    const conversation = await startConversation(service.url, {}, "suggestion");
+    const { events } = await sendMessage({ baseUrl: service.url, conversationId: conversation.id, text: "Rent" });
+
+    expect(events.find((event) => event.type === "suggestion")).toEqual({
+      type: "suggestion",
+      lines: RENT_SUGGESTION.lines,
+    });
+
+    expect(lines.filter((line) => line.level === WARN_LEVEL)).toEqual([
+      expect.objectContaining({ droppedCount: 1, msg: "suggested accounts not found in evidence" }),
+    ]);
+  });
+
+  it("offers only the read tools and suggest_accounts: it can't draft, ask or calculate", async () => {
+    const { model, service } = await startStack({ steps: [{ tool: "suggest_accounts", input: RENT_SUGGESTION }] });
+    const conversation = await startConversation(service.url, {}, "suggestion");
+
+    await sendMessage({ baseUrl: service.url, conversationId: conversation.id, text: "Rent" });
+
+    const offeredTools = (model.doStreamCalls[0]!.tools ?? []).map((tool) => tool.name);
+
+    expect(offeredTools).toEqual(expect.arrayContaining(["suggest_accounts", "list_accounts", "search_transactions"]));
+    expect(offeredTools).not.toEqual(expect.arrayContaining(["create_draft_entry"]));
+    expect(offeredTools).not.toContain("ask_user");
+    expect(offeredTools).not.toContain("calculate");
+  });
+
+  it("keeps suggestion conversations out of the Add with AI and Ask AI history", async () => {
+    const { service } = await startStack({ steps: [{ tool: "suggest_accounts", input: RENT_SUGGESTION }] });
+    const conversation = await startConversation(service.url, {}, "suggestion");
+
+    await sendMessage({ baseUrl: service.url, conversationId: conversation.id, text: "Rent" });
+
+    const entryConversations = await listConversations(service.url, "entry");
+    const chatConversations = await listConversations(service.url, "chat");
+    const listedIds = [...entryConversations, ...chatConversations].map((listed) => listed.id);
+
+    expect(listedIds).not.toContain(conversation.id);
   });
 });

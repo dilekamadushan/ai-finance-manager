@@ -24,6 +24,23 @@ describe("mapMastraChunkToStreamEvents", () => {
     ).toEqual([]);
   });
 
+  it("sends suggest_accounts' checked input as a suggestion, once the tool has run", () => {
+    const lines = [
+      { accountId: "acc-5010", side: "debit", reason: "same as JE-1006" },
+      { accountId: "acc-1930", side: "credit", reason: "same as JE-1006" },
+    ];
+
+    expect(
+      mapMastraChunkToStreamEvents({
+        type: "tool-result",
+        payload: { toolName: "suggest_accounts", result: { lines } },
+      })
+    ).toEqual([
+      { type: "tool", name: "suggest_accounts", status: "finished" },
+      { type: "suggestion", lines },
+    ]);
+  });
+
   it("sends the entries a search found as a result to show under the answer", () => {
     const entry = buildEntry();
 
