@@ -11,11 +11,19 @@ import { SILENT_CHANGE_SOURCE } from "./constants.ts";
 import { createApp } from "../../src/app/createApp.ts";
 import { loadConfig } from "../../src/config/loadConfig.ts";
 import { createDrizzleClient } from "../../src/db/createDrizzleClient.ts";
-import { TEST_DATABASE_URL, UNUSED_ACCOUNTING_API_URL } from "./constants.ts";
+import { ALL_CLAIMS_BACKED, TEST_DATABASE_URL, UNUSED_ACCOUNTING_API_URL } from "./constants.ts";
+import { createScriptedModel } from "./createScriptedModel.ts";
 import type { AgentServiceOptions } from "./types.ts";
 
 /** agent-service on a random port with a scripted model and in-memory storage: no Claude, no database. */
-export const startAgentService = async ({ mcpUrl, model, maxSteps, logger: testLogger }: AgentServiceOptions) => {
+export const startAgentService = async ({
+  mcpUrl,
+  model,
+  maxSteps,
+  logger: testLogger,
+  verifierSteps = [{ text: ALL_CLAIMS_BACKED }],
+  verifierModel = createScriptedModel(verifierSteps),
+}: AgentServiceOptions) => {
   const config = loadConfig({
     DATABASE_URL: TEST_DATABASE_URL,
     ACCOUNTING_MCP_URL: mcpUrl,
@@ -36,6 +44,7 @@ export const startAgentService = async ({ mcpUrl, model, maxSteps, logger: testL
     toolLoader,
     memory,
     model: model as MastraModelConfig,
+    verifierModel: verifierModel as MastraModelConfig,
   });
   const healthPool = createHealthPool(TEST_DATABASE_URL, "agent-service-tests");
   const anomaliesRuntime = createAnomaliesRuntime({
@@ -46,6 +55,7 @@ export const startAgentService = async ({ mcpUrl, model, maxSteps, logger: testL
     memory,
     finderModel: model as MastraModelConfig,
     judgeModel: model as MastraModelConfig,
+    verifierModel: verifierModel as MastraModelConfig,
   });
   const listener = createApp({
     config,
@@ -60,6 +70,7 @@ export const startAgentService = async ({ mcpUrl, model, maxSteps, logger: testL
   await new Promise((resolve) => listener.once("listening", resolve));
 
   return {
+    verifierModel,
     url: `http://127.0.0.1:${(listener.address() as AddressInfo).port}`,
     close: async () => {
       await new Promise((resolve) => listener.close(resolve));

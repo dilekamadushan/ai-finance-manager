@@ -9,8 +9,18 @@ export type RecordedToolCall = { tool: string; args: unknown; headers: Record<st
 
 export type FakeMcpOptions = { failDraft?: boolean };
 
-/** `logger` lets a test read what was logged; without it the service logs nothing. */
-export type AgentServiceOptions = { mcpUrl: string; model: unknown; maxSteps?: number; logger?: Logger };
+/**
+ * `logger` lets a test read what was logged; `verifierSteps` script the claims verifier (default: all backed), and
+ * `verifierModel` replaces it, e.g. with real Claude.
+ */
+export type AgentServiceOptions = {
+  mcpUrl: string;
+  model: unknown;
+  maxSteps?: number;
+  logger?: Logger;
+  verifierSteps?: ScriptedStep[];
+  verifierModel?: unknown;
+};
 
 export type SendMessageOptions = {
   baseUrl: string;

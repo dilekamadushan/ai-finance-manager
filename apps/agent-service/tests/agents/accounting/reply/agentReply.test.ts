@@ -20,6 +20,16 @@ const RENT_DRAFT = {
   ],
 };
 
+const UNBACKED_CLAIM = { claim: "999 SEK", reason: "no entry has it" };
+
+/** The text the verifier was asked to check, with its evidence, from the scripted verifier's nth call. */
+const readVerifierTask = (verifierModel: unknown, callIndex: number) => {
+  const scriptedVerifier = verifierModel as ReturnType<typeof createScriptedModel>;
+  const verifierCalls = [...scriptedVerifier.doGenerateCalls, ...scriptedVerifier.doStreamCalls];
+
+  return JSON.stringify(verifierCalls[callIndex]?.prompt ?? "").replace(/\\n/g, "\n");
+};
+
 const RENT_SUGGESTION = {
   lines: [
     { accountId: "acc-5010", side: "debit", reason: "same as JE-1006" },
@@ -32,6 +42,7 @@ const closers: (() => Promise<unknown>)[] = [];
 
 const startStack = async (options: {
   steps: Parameters<typeof createScriptedModel>[0];
+  verifierSteps?: Parameters<typeof createScriptedModel>[0];
   failDraft?: boolean;
   maxSteps?: number;
   logger?: Logger;
@@ -43,6 +54,7 @@ const startStack = async (options: {
     model,
     maxSteps: options.maxSteps,
     logger: options.logger,
+    verifierSteps: options.verifierSteps,
   });
 
   closers.push(service.close, mcp.close);
@@ -81,6 +93,7 @@ describe("'pay rent 200 SEK'", () => {
       { type: "tool", name: "create_draft_entry", status: "finished" },
       { type: "draft", entry: expect.objectContaining({ number: "JE-1060", description: "Rent" }) },
       { type: "text", delta: "Drafted JE-1060: rent 200 SEK, from your business account." },
+      { type: "verifying" },
       { type: "done", end: "answered", messageId: expect.any(String) },
     ]);
 
@@ -138,7 +151,8 @@ describe("limits and failures", () => {
     const conversation = await startConversation(service.url);
     const { events } = await sendMessage({ baseUrl: service.url, conversationId: conversation.id, text: "pay rent" });
 
-    expect(events.at(-2)).toMatchObject({ type: "text", delta: expect.stringContaining("cut off") });
+    expect(events.at(-3)).toMatchObject({ type: "text", delta: expect.stringContaining("cut off") });
+    expect(events.at(-2)).toEqual({ type: "verifying" });
     expect(events.at(-1)).toEqual({ type: "done", end: "limit", messageId: expect.any(String) });
   });
 
@@ -164,9 +178,12 @@ describe("limits and failures", () => {
     expect(events.at(-1)).toEqual({ type: "done", end: "answered", messageId: expect.any(String) });
   });
 
-  it("warns after an answer with a figure that isn't in the records or the message", async () => {
+  it("says the answer is being checked, then sends the claims the records don't back to show under it", async () => {
+    const { logger, lines } = createCapturingLogger();
     const { service } = await startStack({
+      logger,
       steps: [{ tool: "create_draft_entry", input: RENT_DRAFT }, { text: "Drafted JE-1060 for 999 SEK." }],
+      verifierSteps: [{ text: JSON.stringify({ unsupportedClaims: [UNBACKED_CLAIM] }) }],
     });
     const conversation = await startConversation(service.url);
     const { events } = await sendMessage({
@@ -174,43 +191,75 @@ describe("limits and failures", () => {
       conversationId: conversation.id,
       text: "pay rent 200 SEK",
     });
-    const warning = events.filter((event) => event.type === "text").at(-1);
 
-    expect(warning).toMatchObject({
-      delta: expect.stringContaining("I couldn't find them in your records: 999"),
-    });
+    expect(events.slice(-4)).toEqual([
+      { type: "text", delta: "Drafted JE-1060 for 999 SEK." },
+      { type: "verifying" },
+      { type: "verification", verification: { status: "unbacked", claims: [UNBACKED_CLAIM] } },
+      { type: "done", end: "answered", messageId: expect.any(String) },
+    ]);
 
-    expect(JSON.stringify(warning)).not.toContain("1060");
+    expect(lines.filter((line) => line.level === WARN_LEVEL)).toEqual([
+      expect.objectContaining({
+        msg: "answer has claims its evidence doesn't back",
+        unsupportedClaims: [UNBACKED_CLAIM],
+      }),
+    ]);
   });
 
-  it("counts what earlier turns looked up: accounts found before a question back the next answer", async () => {
+  it("hands the verifier the answer, the user's words and what the tools returned, named by tool", async () => {
     const { service } = await startStack({
-      steps: [
-        { tool: "list_accounts", input: {} },
-        { text: "Which date was it paid?" },
-        { text: "Drafted it to 5010 Office rent from 1930 Business account." },
-      ],
+      steps: [{ tool: "list_accounts", input: {} }, { text: "Drafted it to 5010 Office rent." }],
     });
     const conversation = await startConversation(service.url);
 
     await sendMessage({ baseUrl: service.url, conversationId: conversation.id, text: "pay rent 200 SEK" });
 
-    const { events } = await sendMessage({ baseUrl: service.url, conversationId: conversation.id, text: "today" });
+    const verifierTask = readVerifierTask(service.verifierModel, 0);
 
-    expect(JSON.stringify(events)).not.toContain("couldn't find");
+    expect(verifierTask).toContain("Drafted it to 5010 Office rent.");
+    expect(verifierTask).toContain("the user said: pay rent 200 SEK");
+    expect(verifierTask).toContain("list_accounts returned:");
   });
 
-  it("still warns about a figure that only the agent's own earlier answer had", async () => {
+  it("counts what earlier turns looked up, but never the agent's own earlier answers", async () => {
     const { service } = await startStack({
-      steps: [{ text: "Your rent is usually 7777 SEK." }, { text: "As I said, 7777 SEK." }],
+      steps: [
+        { tool: "list_accounts", input: {} },
+        { text: "Your rent is usually 7777 SEK. Which date was it paid?" },
+        { text: "Drafted it for today." },
+      ],
     });
     const conversation = await startConversation(service.url);
 
-    await sendMessage({ baseUrl: service.url, conversationId: conversation.id, text: "what is my rent?" });
+    await sendMessage({ baseUrl: service.url, conversationId: conversation.id, text: "pay rent 200 SEK" });
+    await sendMessage({ baseUrl: service.url, conversationId: conversation.id, text: "today" });
 
-    const { events } = await sendMessage({ baseUrl: service.url, conversationId: conversation.id, text: "sure?" });
+    const evidence = readVerifierTask(service.verifierModel, 1).split("Evidence:")[1];
 
-    expect(JSON.stringify(events)).toContain("I couldn't find them in your records: 7777");
+    expect(evidence).toContain("list_accounts returned:");
+    expect(evidence).not.toContain("7777");
+  });
+
+  it("says the answer couldn't be checked when the verifier fails, and still answers", async () => {
+    const { logger, lines } = createCapturingLogger();
+    const { service } = await startStack({
+      logger,
+      steps: [{ text: "Rent was 12,000 SEK." }],
+      verifierSteps: [{ text: "Not sure." }],
+    });
+    const conversation = await startConversation(service.url, {}, "chat");
+    const { events } = await sendMessage({ baseUrl: service.url, conversationId: conversation.id, text: "rent?" });
+
+    expect(events.slice(-3)).toEqual([
+      { type: "verifying" },
+      { type: "verification", verification: { status: "unchecked" } },
+      { type: "done", end: "answered", messageId: expect.any(String) },
+    ]);
+
+    expect(lines.filter((line) => line.level === WARN_LEVEL)).toEqual([
+      expect.objectContaining({ msg: "claims could not be verified" }),
+    ]);
   });
 
   it("lets the model see a failed tool and explain it, instead of failing the reply", async () => {

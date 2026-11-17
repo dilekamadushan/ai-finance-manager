@@ -8,6 +8,7 @@ import { buildFinderInstructions } from "../prompts/buildFinderInstructions.ts";
 import { buildJudgeInstructions } from "../prompts/buildJudgeInstructions.ts";
 import { judgementSchema } from "../schemas/judgementSchema.ts";
 import { createStructuredCall } from "../../shared/llm/createStructuredCall.ts";
+import { createClaimsVerifier } from "../../shared/verify/createClaimsVerifier.ts";
 import type { AnomaliesAgents, AnomaliesAgentsOptions } from "../types.ts";
 
 export const createAnomaliesAgents = ({
@@ -15,6 +16,7 @@ export const createAnomaliesAgents = ({
   toolLoader,
   finderModel,
   judgeModel,
+  verifierModel,
 }: AnomaliesAgentsOptions): AnomaliesAgents => {
   const model = createChatModel(config.llm);
 
@@ -37,6 +39,8 @@ export const createAnomaliesAgents = ({
     model: judgeModel ?? model,
   });
 
+  const verifyClaims = createClaimsVerifier(verifierModel ?? model);
+
   // The finder writes its findings freely; this model then turns that answer into the findings schema.
-  return { finderAgent, findingsModel: finderModel ?? model, judgeFinding };
+  return { finderAgent, findingsModel: finderModel ?? model, judgeFinding, verifyClaims };
 };

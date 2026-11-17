@@ -3,8 +3,10 @@ import type {
   AccountCorrectionRequest,
   AnomalyStatusFilter,
   ConversationType,
+  AnswerVerification,
   MessageFeedbackRequest,
 } from "@spiich/shared";
+import type { Logger } from "@spiich/logger";
 import type { AccountingAgentRuntime } from "../agents/accounting/types.ts";
 import type { DbClient } from "../db/types.ts";
 import type { ConfirmedAnomaly, StoredThread } from "../mappers/types.ts";
@@ -65,4 +67,13 @@ export type ConversationMessagesOptions = ConversationRef & { dbClient: DbClient
 export type SaveMessageFeedbackOptions = ConversationMessagesOptions & {
   messageId: string;
   feedback: Required<MessageFeedbackRequest>;
+};
+
+export type SaveAnswerVerificationOptions = {
+  dbClient: DbClient;
+  logger: Logger;
+  userId: string;
+  conversationId: string;
+  messageId: string;
+  verification: AnswerVerification;
 };

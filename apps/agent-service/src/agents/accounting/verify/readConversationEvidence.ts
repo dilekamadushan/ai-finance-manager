@@ -1,11 +1,13 @@
 import type { StoredMessage, StoredMessagePart } from "../../../mappers/types.ts";
+import { buildToolEvidence } from "./buildToolEvidence.ts";
+import { buildUserEvidence } from "./buildUserEvidence.ts";
 
-// The user's words and what tools returned can back a figure
+// The user's words and what tools returned can back a claim
 const readPartEvidence = (message: StoredMessage, part: StoredMessagePart) => {
-  if (message.role === "user" && part.type === "text") return part.text;
+  if (message.role === "user" && part.type === "text") return buildUserEvidence(part.text);
 
   if (part.type === "tool-invocation" && part.toolInvocation.state === "result") {
-    return JSON.stringify(part.toolInvocation.result ?? null);
+    return buildToolEvidence(part.toolInvocation.toolName, part.toolInvocation.result);
   }
 
   return null;

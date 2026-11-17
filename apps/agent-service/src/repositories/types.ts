@@ -2,6 +2,7 @@ import type { AnomalyStatusFilter } from "@spiich/shared";
 import type { anomaliesTable } from "../db/schema/anomalies.ts";
 import type { anomalyDetectionRunsTable } from "../db/schema/anomalyDetectionRuns.ts";
 import type { messageFeedbackTable } from "../db/schema/messageFeedback.ts";
+import type { answerVerificationsTable } from "../db/schema/answerVerifications.ts";
 
 export type AnomalyRow = typeof anomaliesTable.$inferSelect;
 
@@ -32,3 +33,7 @@ export type MessageFeedbackRow = typeof messageFeedbackTable.$inferSelect;
 export type NewMessageFeedbackRow = typeof messageFeedbackTable.$inferInsert;
 
 export type ConversationFeedbackQuery = { userId: string; conversationId: string };
+
+export type AnswerVerificationRow = typeof answerVerificationsTable.$inferSelect;
+
+export type NewAnswerVerificationRow = typeof answerVerificationsTable.$inferInsert;

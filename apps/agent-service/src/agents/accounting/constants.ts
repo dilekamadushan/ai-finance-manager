@@ -1,5 +1,3 @@
-import type { ConversationType } from "@spiich/shared";
-
 export const AGENT_ID = "tally-bookkeeper";
 export const AGENT_NAME = "Tally";
 
@@ -26,10 +24,3 @@ export const QUESTION_MARK = "?";
 
 /** The space after a sentence's ".", "!" or "?"; splits "I can help. What was it for?" into its two sentences. */
 export const SENTENCE_BREAK = /(?<=[.!?])\s+/;
-
-/** The note after an answer whose figures aren't in the evidence; Add with AI is about to post, Ask AI only answers. */
-export const UNSUPPORTED_FIGURES_TEXT: Record<ConversationType, string> = {
-  entry: "Before you post, check these figures. I couldn't find them in your records:",
-  chat: "I couldn't find these figures in your records, so double-check them:",
-  suggestion: "I couldn't find these figures in your records:",
-};

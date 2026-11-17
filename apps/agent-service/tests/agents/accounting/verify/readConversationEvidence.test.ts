@@ -18,6 +18,6 @@ describe("readConversationEvidence", () => {
       ]),
     ]);
 
-    expect(evidence).toEqual(["make it 13000", JSON.stringify({ code: "5010" })]);
+    expect(evidence).toEqual(["the user said: make it 13000", 'list_accounts returned: {"code":"5010"}']);
   });
 });

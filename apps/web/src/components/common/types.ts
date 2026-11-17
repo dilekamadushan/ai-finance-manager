@@ -1,4 +1,4 @@
-import type { AccountType, FeedbackRating } from "@spiich/shared";
+import type { AccountType, AnswerVerification, FeedbackRating } from "@spiich/shared";
 import type { ReactNode } from "react";
 
 export type EmptyStateProps = { title: string; description: string; actions?: ReactNode };
@@ -43,3 +43,5 @@ export type FeedbackButtonsProps = {
 };
 
 export type FeedbackCommentFormProps = { isSaving: boolean; onSend: (comment: string) => void; onSkip: () => void };
+
+export type VerificationWarningProps = { verification: AnswerVerification };

@@ -11,9 +11,10 @@ export const createAnomaliesRuntime = ({
   memory,
   finderModel,
   judgeModel,
+  verifierModel,
 }: AnomaliesRuntimeOptions): AnomaliesRuntime => {
   const anomaliesLogger = logger.child({ feature: "anomalies" });
-  const agents = createAnomaliesAgents({ config, toolLoader, finderModel, judgeModel });
+  const agents = createAnomaliesAgents({ config, toolLoader, finderModel, judgeModel, verifierModel });
   const detectionRunner = createAnomalyDetectionRunner({ agents, dbClient, memory, config, logger: anomaliesLogger });
 
   return { detectionRunner, logger: anomaliesLogger };

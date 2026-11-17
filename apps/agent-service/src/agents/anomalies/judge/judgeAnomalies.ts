@@ -1,7 +1,7 @@
 import { ANOMALY_REASON_MAX_LENGTH, ANOMALY_TITLE_MAX_LENGTH } from "@spiich/shared";
 import type { AnomalyEntry, JournalEntry } from "@spiich/shared";
 import type { ConfirmedAnomaly } from "../../../mappers/types.ts";
-import { findUnsupportedFigures } from "../../shared/verify/findUnsupportedFigures.ts";
+import { findUnsupportedClaims } from "../../shared/verify/findUnsupportedClaims.ts";
 import { buildJudgeTask } from "../prompts/buildJudgeTask.ts";
 import type { JudgeAnomaliesRun, JudgeFindingRun } from "../types.ts";
 import { collectJudgeEvidence } from "./collectJudgeEvidence.ts";
@@ -18,6 +18,7 @@ const mapAnomalyEntry = (entry: JournalEntry): AnomalyEntry => ({
 /** One finding: confirmed with the entries it names, or null when rejected or it couldn't be judged. */
 const judgeOneFinding = async ({
   judgeFinding,
+  verifyClaims,
   finding,
   dismissedAnomalies,
   userProfile,
@@ -37,14 +38,20 @@ const judgeOneFinding = async ({
       return null;
     }
 
-    const unsupportedFigures = findUnsupportedFigures(judgement.reason, [JSON.stringify(evidence)]);
-    const figuresChecked = unsupportedFigures.length === 0;
+    const unsupportedClaims = await findUnsupportedClaims({
+      verifyClaims,
+      text: judgement.reason,
+      evidence: [JSON.stringify(evidence)],
+      run: { limits, abortSignal },
+      logger,
+    });
+    const figuresChecked = unsupportedClaims !== null && unsupportedClaims.length === 0;
 
     // Kept, but marked: the app shows a warning, and an alert we couldn't fully check is never more than low.
-    if (!figuresChecked) {
+    if (unsupportedClaims && unsupportedClaims.length > 0) {
       logger.warn(
-        { entryNumber: finding.entryNumber, unsupportedFigures },
-        "judge reason has figures not in its evidence"
+        { entryNumber: finding.entryNumber, unsupportedClaims },
+        "judge reason has claims its evidence doesn't back"
       );
     }
 

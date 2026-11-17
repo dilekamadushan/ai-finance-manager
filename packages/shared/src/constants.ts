@@ -73,6 +73,9 @@ export const FEEDBACK_RATINGS = ["up", "down"] as const;
 
 export const FEEDBACK_COMMENT_MAX_LENGTH = 1000;
 
+/** A warning on an AI answer: claims the records don't back, or the check couldn't run. */
+export const VERIFICATION_STATUSES = ["unbacked", "unchecked"] as const;
+
 /** An account as a correction names it, "5460 Cleaning": a code, a space and the name. */
 export const ACCOUNT_LABEL_MAX_LENGTH = 120;
 

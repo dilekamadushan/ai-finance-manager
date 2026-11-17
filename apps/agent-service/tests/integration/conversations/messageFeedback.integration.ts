@@ -65,8 +65,24 @@ describe("message feedback", () => {
     const history = await readHistory(conversationId, headers);
 
     expect(history).toEqual([
-      { id: expect.any(String), role: "user", text: "rent?", question: null, results: [], feedback: null },
-      { id: replyId, role: "assistant", text: "Rent was 12,000 SEK.", question: null, results: [], feedback: null },
+      {
+        id: expect.any(String),
+        role: "user",
+        text: "rent?",
+        question: null,
+        results: [],
+        feedback: null,
+        verification: null,
+      },
+      {
+        id: replyId,
+        role: "assistant",
+        text: "Rent was 12,000 SEK.",
+        question: null,
+        results: [],
+        feedback: null,
+        verification: null,
+      },
     ]);
 
     expect((await listMessages(service.url, conversationId, buildUserHeaders())).status).toBe(404);

@@ -7,3 +7,5 @@ export { anomalyDetectionRunStatus } from "./anomalyDetectionRunStatus.ts";
 export { anomalyDetectionRunTrigger } from "./anomalyDetectionRunTrigger.ts";
 export { feedbackRating } from "./feedbackRating.ts";
 export { messageFeedbackTable } from "./messageFeedback.ts";
+export { verificationStatus } from "./verificationStatus.ts";
+export { answerVerificationsTable } from "./answerVerifications.ts";

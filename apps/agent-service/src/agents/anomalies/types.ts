@@ -1,3 +1,4 @@
+import type { ClaimsVerifier } from "../shared/verify/types.ts";
 import type { Agent } from "@mastra/core/agent";
 import type { MastraModelConfig } from "@mastra/core/llm";
 import type { RequestContext } from "@mastra/core/request-context";
@@ -27,14 +28,16 @@ export type AnomaliesAgents = {
   finderAgent: Agent;
   findingsModel: MastraModelConfig;
   judgeFinding: StructuredCall<Judgement>;
+  verifyClaims: ClaimsVerifier;
 };
 
-/** `finderModel` and `judgeModel` replace Claude in tests. */
+/** `finderModel`, `judgeModel` and `verifierModel` replace Claude in tests. */
 export type AnomaliesAgentsOptions = {
   config: Config;
   toolLoader: McpToolLoader;
   finderModel?: MastraModelConfig;
   judgeModel?: MastraModelConfig;
+  verifierModel?: MastraModelConfig;
 };
 
 /** What a check needs to act as one user: their token for every call, and a correlation id for its logs. */
@@ -79,6 +82,7 @@ export type FoundAnomalies = {
 
 export type JudgeAnomaliesRun = {
   judgeFinding: StructuredCall<Judgement>;
+  verifyClaims: ClaimsVerifier;
   findings: VerifiedFinding[];
   dismissedAnomalies: Anomaly[];
   userProfile: string | null;
@@ -147,7 +151,7 @@ export type SeenEntry = { number: string; id: string };
 
 export type ResolveReversedRun = { dbClient: DbClient; apiClient: AccountingApiClient; userId: string; logger: Logger };
 
-/** `finderModel` and `judgeModel` replace Claude in tests. */
+/** `finderModel`, `judgeModel` and `verifierModel` replace Claude in tests. */
 export type AnomaliesRuntimeOptions = {
   config: Config;
   logger: Logger;
@@ -156,6 +160,7 @@ export type AnomaliesRuntimeOptions = {
   memory: Memory;
   finderModel?: MastraModelConfig;
   judgeModel?: MastraModelConfig;
+  verifierModel?: MastraModelConfig;
 };
 
 /** What the rest of the service uses: the check runner, and the logger every anomalies line goes to. */

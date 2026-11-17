@@ -4,9 +4,6 @@ export const EVAL_PASS_THRESHOLD = 0.9;
 /** Add with AI may ask first; the eval answers with the first option, as a user clicking it would, this many times. */
 export const MAX_ANSWERED_QUESTIONS = 2;
 
-/** The note runAgentReply adds when an answer has figures that aren't in the records. */
-export const FIGURES_WARNING_PATTERN = /couldn't find (these figures|them) in your records/;
-
 export const EVAL_JUDGE_ID = "tally-eval-judge";
 
 /** Eval files live under evals/cases/<area>/; a suite is named "<area>/<file>" in the score. */
