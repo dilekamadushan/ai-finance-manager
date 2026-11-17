@@ -56,6 +56,7 @@ export const runAnomalyDetection = async ({
 
   const confirmedAnomalies = await judgeAnomalies({
     judgeFinding: agents.judgeFinding,
+    verifyClaims: agents.verifyClaims,
     findings: verifiedFindings,
     dismissedAnomalies,
     userProfile,

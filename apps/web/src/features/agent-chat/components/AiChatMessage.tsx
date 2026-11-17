@@ -1,4 +1,5 @@
 import { MarkdownText } from "@/components/common/MarkdownText.tsx";
+import { VerificationWarning } from "@/components/common/VerificationWarning.tsx";
 import { Button } from "@/components/ui/Button.tsx";
 import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import type { AiChatMessageProps } from "../types.ts";
@@ -43,6 +44,7 @@ export const AiChatMessage = ({ message, conversationId, showOptions, onChooseOp
         ))}
       </div>
     ) : null}
+    {message.verification ? <VerificationWarning verification={message.verification} /> : null}
     {message.role === "assistant" && message.id && conversationId ? (
       <MessageFeedback conversationId={conversationId} messageId={message.id} savedRating={message.feedback ?? null} />
     ) : null}

@@ -23,6 +23,7 @@ import {
 import { handleReplyError } from "../errors/handleReplyError.ts";
 import { recordAccountCorrection } from "../services/correctionsService.ts";
 import { saveMessageFeedback } from "../services/messageFeedbackService.ts";
+import { saveAnswerVerification } from "../services/answerVerificationsService.ts";
 import { REQUEST_CONTEXT_KEYS } from "../agents/shared/tools/constants.ts";
 import type { ConversationsDependencies } from "./types.ts";
 
@@ -106,6 +107,17 @@ export const createConversationsRouter = ({
         },
         emit: (event) => sendSseEvent(response, event),
       });
+
+      if (agentReplyResult.verification) {
+        await saveAnswerVerification({
+          dbClient,
+          logger,
+          userId,
+          conversationId,
+          messageId: agentReplyResult.messageId,
+          verification: agentReplyResult.verification,
+        });
+      }
 
       sendSseEvent(response, { type: "done", end: agentReplyResult.end, messageId: agentReplyResult.messageId });
     } catch (error) {

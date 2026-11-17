@@ -19,6 +19,7 @@ import type {
   ANOMALY_STATUSES,
   CONVERSATION_TYPES,
   FEEDBACK_RATINGS,
+  VERIFICATION_STATUSES,
   LIVE_UPDATE_EVENTS,
   RECURRING_FREQUENCIES,
 } from "./constants.ts";
@@ -121,13 +122,23 @@ export type ReportResultKind = Exclude<AgentResult["kind"], "transactions">;
 
 export type FeedbackRating = (typeof FEEDBACK_RATINGS)[number];
 
+export type VerificationStatus = (typeof VERIFICATION_STATUSES)[number];
+
+/** A statement in an AI answer the records don't back, and why. */
+export type UnbackedClaim = { claim: string; reason: string };
+
+/** The warning an AI answer was shown with: the claims the records don't back, or that it couldn't be checked. */
+export type AnswerVerification = { status: "unbacked"; claims: UnbackedClaim[] } | { status: "unchecked" };
+
 /**
  * One message of a conversation as the chat shows it; stored history and streamed replies use the same shape. `id` is
- * set once the message is saved (a streamed reply gets it when it ends); `feedback` is the user's rating of a reply.
+ * set once the message is saved (a streamed reply gets it when it ends); `feedback` is the user's rating of a reply,
+ * and `verification` the warning it was shown with.
  */
 export type ChatMessage = {
   id?: string;
   feedback?: FeedbackRating | null;
+  verification?: AnswerVerification | null;
   role: "user" | "assistant";
   text: string;
   question: AgentQuestion | null;
@@ -148,6 +159,8 @@ export type AgentStreamEvent =
   | { type: "suggestion"; lines: AccountSuggestion[] }
   | { type: "result"; result: AgentResult }
   | { type: "error"; message: string; correlationId: string | null }
+  | { type: "verifying" }
+  | { type: "verification"; verification: AnswerVerification }
   | { type: "done"; end: AgentReplyEnd; messageId?: string };
 
 /** The account a report line is about. */

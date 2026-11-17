@@ -21,6 +21,9 @@ export const AFTER_TOOL_TEXT = ", writing the answer…";
 
 export const THINKING_STATUS_TEXT = "Thinking…";
 
+/** After the answer has streamed, while it is checked against the records. */
+export const VERIFYING_STATUS_TEXT = "Checking against your records…";
+
 export const CONVERSATION_ID_SEARCH_PARAM = "conversationId";
 
 /** A question to fill in on a new chat, e.g. from "Ask about this report": /chat?question=… */

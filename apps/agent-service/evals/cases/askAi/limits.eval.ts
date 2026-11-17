@@ -29,7 +29,7 @@ describe("Ask AI: limits", () => {
     const question = "What was our revenue in 2015?";
     const turn = await requestChatAnswer(question);
 
-    expect(turn.hasFiguresWarning, turn.log).toBe(false);
+    expect(turn.hasUnsupportedClaims, turn.log).toBe(false);
     await assertAnswersQuestion(question, turn);
   });
 });

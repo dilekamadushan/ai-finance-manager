@@ -28,7 +28,7 @@ export type AgentTurn = {
   toolsUsed: string[];
   resultKinds: string[];
   asked: boolean;
-  hasFiguresWarning: boolean;
+  hasUnsupportedClaims: boolean;
   log: string;
 };
 

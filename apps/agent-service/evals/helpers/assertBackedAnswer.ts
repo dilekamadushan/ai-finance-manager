@@ -1,8 +1,8 @@
 import { expect } from "vitest";
 import type { AgentTurn } from "../types.ts";
 
-/** An Ask AI answer: nothing drafted, and every figure in it found in what the tools returned. */
+/** An Ask AI answer: nothing drafted, and the verifier found nothing the records don't back. */
 export const assertBackedAnswer = (turn: AgentTurn) => {
   expect(turn.draft, turn.log).toBeNull();
-  expect(turn.hasFiguresWarning, turn.log).toBe(false);
+  expect(turn.hasUnsupportedClaims, turn.log).toBe(false);
 };

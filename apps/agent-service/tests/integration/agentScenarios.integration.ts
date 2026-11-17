@@ -208,7 +208,7 @@ describe("the agent with Claude on the demo data", () => {
     );
 
     expect(listToolsUsed(events)).not.toContain(TOOLS.createDraftEntry);
-    expect(text, formatReplyEvents(events)).not.toContain("couldn't find");
+    expect(text, formatReplyEvents(events)).not.toContain("couldn't back");
     expect(events.at(-1)).toMatchObject({ type: "done" });
   });
 
@@ -224,7 +224,7 @@ describe("the agent with Claude on the demo data", () => {
 
     expect(toolsUsed, formatReplyEvents(events)).toContain(TOOLS.getIncomeStatement);
     expect(toolsUsed, formatReplyEvents(events)).toContain(TOOLS.calculate);
-    expect(text, formatReplyEvents(events)).not.toContain("couldn't find");
+    expect(text, formatReplyEvents(events)).not.toContain("couldn't back");
     expect(events.at(-1)).toMatchObject({ type: "done" });
   });
 

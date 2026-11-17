@@ -47,6 +47,30 @@ describe("Ask AI", () => {
     );
   });
 
+  it("shows a reopened answer with the warning and rating it was saved with", async () => {
+    const checkedHistory = [
+      RENT_HISTORY[0],
+      {
+        ...RENT_HISTORY[1],
+        id: "reply-1",
+        feedback: "down",
+        verification: { status: "unbacked", claims: [{ claim: "Nov 3", reason: "the entry is dated Nov 5" }] },
+      },
+    ];
+
+    mockFetch([
+      { method: "GET", path: CONVERSATIONS_PATH, body: [RENT_CHAT] },
+      { method: "GET", path: `${CONVERSATIONS_PATH}/c-1/messages`, body: checkedHistory },
+    ]);
+
+    renderWithProviders(<ChatView />, { route: "/chat?conversationId=c-1" });
+
+    const warning = await screen.findByRole("region", { name: "Check this answer" });
+
+    expect(warning).toHaveTextContent("Nov 3 (the entry is dated Nov 5)");
+    expect(screen.getByRole("button", { name: "Not helpful" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("starts a chat on the first question, streams the answer with what it found, and keeps it in the URL", async () => {
     const user = userEvent.setup();
     const requests = mockFetch([

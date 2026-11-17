@@ -6,6 +6,7 @@ import { AGENT_ID, AGENT_NAME, COUNTERPARTY_FINDER_ID } from "../constants.ts";
 import { buildCounterpartyInstructions } from "../prompts/buildCounterpartyInstructions.ts";
 import { counterpartySchema } from "../schemas/counterpartySchema.ts";
 import { createStructuredCall } from "../../shared/llm/createStructuredCall.ts";
+import { createClaimsVerifier } from "../../shared/verify/createClaimsVerifier.ts";
 import type { AccountingAgentRuntime, RuntimeOptions } from "../types.ts";
 import { askUserTool } from "../tools/askUserTool.ts";
 import { suggestAccountsTool } from "../tools/suggestAccountsTool.ts";
@@ -24,6 +25,7 @@ export const createAccountingAgentRuntime = ({
   toolLoader,
   memory,
   model,
+  verifierModel,
 }: RuntimeOptions): AccountingAgentRuntime => {
   const agentLogger = logger.child({ feature: "agent" });
   const listAnomaliesTool = createListAnomaliesTool(dbClient);
@@ -78,5 +80,7 @@ export const createAccountingAgentRuntime = ({
     model: chatModel,
   });
 
-  return { agent, findCounterparty, memory, limits: config.agentLimits, logger: agentLogger };
+  const verifyClaims = createClaimsVerifier(verifierModel ?? chatModel);
+
+  return { agent, findCounterparty, verifyClaims, memory, limits: config.agentLimits, logger: agentLogger };
 };

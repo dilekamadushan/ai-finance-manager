@@ -88,4 +88,23 @@ describe("applyAgentEvent", () => {
 
     expect(readReply()).toMatchObject({ id: "reply-1", feedback: null, text: "Rent was 12,000 SEK." });
   });
+
+  it("says the answer is being checked, then puts the warning on the reply", () => {
+    const { actions, readReply } = buildActions();
+    const verification = {
+      status: "unbacked" as const,
+      claims: [{ claim: "Rent was 45,000 SEK", reason: "not in records" }],
+    };
+
+    applyAgentEvent({ type: "text", delta: "Rent was 45,000 SEK." }, actions);
+    applyAgentEvent({ type: "verifying" }, actions);
+
+    expect(actions.setAgentStatus).toHaveBeenLastCalledWith("Checking against your records…");
+
+    applyAgentEvent({ type: "verification", verification }, actions);
+    applyAgentEvent({ type: "done", end: "answered", messageId: "reply-1" }, actions);
+
+    expect(readReply()).toMatchObject({ text: "Rent was 45,000 SEK.", verification, id: "reply-1" });
+    expect(actions.setAgentStatus).toHaveBeenLastCalledWith(null);
+  });
 });

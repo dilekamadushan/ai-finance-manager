@@ -6,7 +6,9 @@ import { readPlainTextQuestion } from "./readPlainTextQuestion.ts";
 import { prepareToolCallChoiceForLastStep } from "../../shared/limits/prepareToolCallChoiceForLastStep.ts";
 import { shouldStopAfterTurnEndingTool } from "./shouldStopAfterTurnEndingTool.ts";
 import { loadConversationEvidence } from "../verify/loadConversationEvidence.ts";
-import { verifyAnswerFigures } from "../verify/verifyAnswerFigures.ts";
+import { buildToolEvidence } from "../verify/buildToolEvidence.ts";
+import { buildUserEvidence } from "../verify/buildUserEvidence.ts";
+import { verifyAnswerClaims } from "../verify/verifyAnswerClaims.ts";
 import { verifySuggestedAccounts } from "../verify/verifySuggestedAccounts.ts";
 import { SUGGEST_ACCOUNTS_TOOL } from "../tools/constants.ts";
 import { mapMastraChunkToStreamEvents } from "../../../mappers/mapMastraChunkToStreamEvents.ts";
@@ -38,7 +40,7 @@ export const runAgentReply = async ({
   reply,
   emit,
 }: AgentReplyRun): Promise<AgentReplyResult> => {
-  const { agent, memory, limits, logger } = accountingAgentRuntime;
+  const { agent, memory, verifyClaims, limits, logger } = accountingAgentRuntime;
 
   const startedAt = Date.now();
 
@@ -59,7 +61,7 @@ export const runAgentReply = async ({
     drafted: false,
     suggested: false,
     answer: "",
-    evidence: [reply.text, getTodayIsoDate()],
+    evidence: [buildUserEvidence(reply.text), `today is ${getTodayIsoDate()}`],
   };
 
   for await (const chunk of agentActivityStream.fullStream as AsyncIterable<ChunkLike>) {
@@ -71,9 +73,9 @@ export const runAgentReply = async ({
     // Handled: the model sees the reason and carries on, so the reply still answers.
     if (toolFailure) logger.warn({ conversationId: reply.conversationId, ...toolFailure }, "tool call failed");
 
-    // Only what a tool returned backs a figure; a failure's message and suggest_accounts echo the model's own input.
+    // Only what a tool returned backs a claim; a failure's message and suggest_accounts echo the model's own input.
     if (chunk.type === "tool-result" && !toolFailure && chunk.payload?.toolName !== SUGGEST_ACCOUNTS_TOOL) {
-      summary.evidence.push(JSON.stringify(chunk.payload?.result ?? null));
+      summary.evidence.push(buildToolEvidence(String(chunk.payload?.toolName), chunk.payload?.result));
     }
 
     mapMastraChunkToStreamEvents(chunk).forEach((event) => {
@@ -110,15 +112,6 @@ export const runAgentReply = async ({
     logger,
   });
 
-  verifyAnswerFigures({
-    answer: summary.answer,
-    evidence: [...summary.evidence, ...conversationEvidence],
-    conversationType,
-    conversationId: reply.conversationId,
-    logger,
-    emit,
-  });
-
   if (notice) {
     logger.warn(
       { conversationId: reply.conversationId, reason: notice.reason, finishReason, ...limits },
@@ -128,17 +121,29 @@ export const runAgentReply = async ({
     emit({ type: "text", delta: notice.text });
   }
 
+  // Last before done: the answer and any limit note are complete, so the warning sits under all of it.
+  const verification = await verifyAnswerClaims({
+    answer: summary.answer,
+    evidence: [...summary.evidence, ...conversationEvidence],
+    conversationId: reply.conversationId,
+    verifyClaims,
+    run: { limits, abortSignal: reply.abortSignal },
+    logger,
+    emit,
+  });
+
   logger.info(
     {
       conversationId: reply.conversationId,
       end,
       toolsUsed: summary.toolsUsed,
       drafted: summary.drafted,
+      verification: verification?.status ?? "backed",
       usage: summarizeUsage(await agentActivityStream.usage),
       durationMs: Date.now() - startedAt,
     },
     "agent reply finished"
   );
 
-  return { end, messageId: agentActivityStream.messageId };
+  return { end, messageId: agentActivityStream.messageId, verification };
 };

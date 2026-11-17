@@ -3,6 +3,8 @@ import { CONVERSATION_LIST_LIMIT, CONVERSATION_NOT_FOUND, TITLE_MAX_LENGTH } fro
 import { mapChatMessages } from "../mappers/mapChatMessages.ts";
 import { mapConversation } from "../mappers/mapConversation.ts";
 import { selectConversationFeedback } from "../repositories/messageFeedbackRepository.ts";
+import { selectConversationVerifications } from "../repositories/answerVerificationsRepository.ts";
+import { mapAnswerVerification } from "../mappers/mapAnswerVerification.ts";
 import type {
   ConversationMessagesOptions,
   ConversationRef,
@@ -40,7 +42,7 @@ export const findConversation = async ({ memory, userId, conversationId }: Conve
   return { conversationThread, conversation: mapConversation(conversationThread) };
 };
 
-/** The conversation as the chat shows it, with the user's 👍 or 👎 on each reply they rated. */
+/** The conversation as the chat shows it: each reply with the user's 👍 or 👎 and the warning it was shown with. */
 export const listConversationMessages = async ({
   memory,
   dbClient,
@@ -50,12 +52,19 @@ export const listConversationMessages = async ({
   await findConversation({ memory, userId, conversationId });
 
   const { messages } = await memory.recall({ threadId: conversationId, resourceId: userId, perPage: false });
-  const feedbackRows = await selectConversationFeedback(dbClient, { userId, conversationId });
+  const [feedbackRows, verificationRows] = await Promise.all([
+    selectConversationFeedback(dbClient, { userId, conversationId }),
+    selectConversationVerifications(dbClient, { userId, conversationId }),
+  ]);
   const ratingByMessageId = new Map(feedbackRows.map((feedbackRow) => [feedbackRow.messageId, feedbackRow.rating]));
+  const verificationByMessageId = new Map(
+    verificationRows.map((verificationRow) => [verificationRow.messageId, mapAnswerVerification(verificationRow)])
+  );
 
   return mapChatMessages(messages).map((chatMessage) => ({
     ...chatMessage,
     feedback: chatMessage.id ? (ratingByMessageId.get(chatMessage.id) ?? null) : null,
+    verification: chatMessage.id ? (verificationByMessageId.get(chatMessage.id) ?? null) : null,
   }));
 };
 

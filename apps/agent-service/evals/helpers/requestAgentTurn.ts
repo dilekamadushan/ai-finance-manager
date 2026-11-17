@@ -1,6 +1,6 @@
 import type { AgentStreamEvent } from "@spiich/shared";
 import { sendMessage, startConversation } from "../../tests/helpers/agentClient.ts";
-import { FIGURES_WARNING_PATTERN, MAX_ANSWERED_QUESTIONS } from "../constants.ts";
+import { MAX_ANSWERED_QUESTIONS } from "../constants.ts";
 import type { AgentTurn, AgentTurnRequest } from "../types.ts";
 
 const findQuestionOption = (events: AgentStreamEvent[]) =>
@@ -18,7 +18,9 @@ const buildAgentTurn = (events: AgentStreamEvent[]): AgentTurn => {
     toolsUsed: events.flatMap((event) => (event.type === "tool" && event.status === "started" ? [event.name] : [])),
     resultKinds: events.flatMap((event) => (event.type === "result" ? [event.result.kind] : [])),
     asked: events.some((event) => event.type === "question"),
-    hasFiguresWarning: FIGURES_WARNING_PATTERN.test(text),
+    hasUnsupportedClaims: events.some(
+      (event) => event.type === "verification" && event.verification.status === "unbacked"
+    ),
     log: `reply events: ${JSON.stringify(events)}`,
   };
 };
