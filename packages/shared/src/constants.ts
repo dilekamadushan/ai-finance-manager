@@ -17,6 +17,9 @@ export const ACCOUNT_NAME_MAX_LENGTH = 100;
 
 export const ENTRY_SIDES = ["debit", "credit"] as const;
 
+/** A line's side in short, as accountants write it: "Dr 5010 Office rent". */
+export const ENTRY_SIDE_SHORT_LABELS = { debit: "Dr", credit: "Cr" } as const;
+
 export const ENTRY_STATUS_FILTERS = ["all", "draft", "posted"] as const;
 
 /** Positive decimal with up to 4 decimals, as stored in NUMERIC(19,4). */
@@ -40,6 +43,7 @@ export const MAX_PAGE_SIZE = 100;
 export const HTTP_STATUS = {
   ok: 200,
   created: 201,
+  noContent: 204,
   accepted: 202,
   badRequest: 400,
   unauthorized: 401,
@@ -63,6 +67,11 @@ export const DEMO_AUTH_TOKEN =
 export const CONVERSATION_TYPES = ["entry", "chat", "suggestion"] as const;
 
 export const AGENT_MESSAGE_MAX_LENGTH = 2000;
+
+/** An account as a correction names it, "5460 Cleaning": a code, a space and the name. */
+export const ACCOUNT_LABEL_MAX_LENGTH = 120;
+
+export const ACCOUNT_CORRECTION_MAX_ACCOUNTS = 20;
 
 export const ANOMALY_TYPES = ["duplicate", "unusual_amount", "unusual_pattern"] as const;
 

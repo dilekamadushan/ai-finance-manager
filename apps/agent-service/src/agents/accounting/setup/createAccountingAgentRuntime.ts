@@ -2,7 +2,10 @@ import { Agent } from "@mastra/core/agent";
 import { getTodayIsoDate } from "@spiich/shared";
 import { buildInstructions } from "../prompts/buildInstructions.ts";
 import { readConversationType } from "./readConversationType.ts";
-import { AGENT_ID, AGENT_NAME } from "../constants.ts";
+import { AGENT_ID, AGENT_NAME, COUNTERPARTY_FINDER_ID } from "../constants.ts";
+import { buildCounterpartyInstructions } from "../prompts/buildCounterpartyInstructions.ts";
+import { counterpartySchema } from "../schemas/counterpartySchema.ts";
+import { createStructuredCall } from "../../shared/llm/createStructuredCall.ts";
 import type { AccountingAgentRuntime, RuntimeOptions } from "../types.ts";
 import { askUserTool } from "../tools/askUserTool.ts";
 import { suggestAccountsTool } from "../tools/suggestAccountsTool.ts";
@@ -24,6 +27,7 @@ export const createAccountingAgentRuntime = ({
 }: RuntimeOptions): AccountingAgentRuntime => {
   const agentLogger = logger.child({ feature: "agent" });
   const listAnomaliesTool = createListAnomaliesTool(dbClient);
+  const chatModel = model ?? createChatModel(config.llm);
 
   const agent = new Agent({
     id: AGENT_ID,
@@ -39,7 +43,7 @@ export const createAccountingAgentRuntime = ({
         providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } },
       },
     ],
-    model: model ?? createChatModel(config.llm),
+    model: chatModel,
     memory,
     // accounting-mcp's tools load on first use
     tools: async ({ requestContext }) => {
@@ -67,5 +71,12 @@ export const createAccountingAgentRuntime = ({
     },
   });
 
-  return { agent, memory, limits: config.agentLimits, logger: agentLogger };
+  const findCounterparty = createStructuredCall({
+    name: COUNTERPARTY_FINDER_ID,
+    instructions: buildCounterpartyInstructions(),
+    schema: counterpartySchema,
+    model: chatModel,
+  });
+
+  return { agent, findCounterparty, memory, limits: config.agentLimits, logger: agentLogger };
 };

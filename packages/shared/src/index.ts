@@ -24,6 +24,7 @@ export type {
   AnomalyDetectionStatus,
   DismissedAnomaly,
   DismissAnomalyRequest,
+  AccountCorrectionRequest,
   ListAnomaliesQuery,
   Account,
   AgentQuestion,
@@ -99,6 +100,9 @@ export {
   DEMO_USER_ID,
   ENTRY_NUMBER_PREFIX,
   ENTRY_SIDES,
+  ENTRY_SIDE_SHORT_LABELS,
+  ACCOUNT_LABEL_MAX_LENGTH,
+  ACCOUNT_CORRECTION_MAX_ACCOUNTS,
   ENTRY_STATUS_FILTERS,
   EXCHANGE_RATE_PATTERN,
   HTTP_STATUS,
@@ -120,6 +124,7 @@ export { reportAsOfQuerySchema } from "./schemas/reportAsOfQuerySchema.ts";
 export { reportPeriodQuerySchema } from "./schemas/reportPeriodQuerySchema.ts";
 export { getNormalSide } from "./getNormalSide.ts";
 export { dismissAnomalyRequestSchema } from "./schemas/dismissAnomalyRequestSchema.ts";
+export { accountCorrectionRequestSchema } from "./schemas/accountCorrectionRequestSchema.ts";
 export { listAnomaliesQuerySchema } from "./schemas/listAnomaliesQuerySchema.ts";
 export { dashboardTrendsQuerySchema } from "./schemas/dashboardTrendsQuerySchema.ts";
 export {

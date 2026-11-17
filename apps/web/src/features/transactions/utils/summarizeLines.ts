@@ -1,5 +1,5 @@
+import { ENTRY_SIDE_SHORT_LABELS } from "@spiich/shared";
 import type { Account, JournalLine } from "@spiich/shared";
-import { ENTRY_SIDE_SHORT_LABELS } from "@/lib/accounts/constants.ts";
 
 export const summarizeLines = (lines: JournalLine[], accountsById: Map<string, Account>) => {
   if (lines.length > 2) return `Split · ${lines.length} accounts`;

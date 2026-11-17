@@ -3,6 +3,9 @@ import type { ConversationType } from "@spiich/shared";
 export const AGENT_ID = "tally-bookkeeper";
 export const AGENT_NAME = "Tally";
 
+/** The structured call that finds who a corrected entry is about. */
+export const COUNTERPARTY_FINDER_ID = "tally-counterparty-finder";
+
 export const MEMORY_LAST_MESSAGES = 20;
 
 /** Mastra's built-in tool that updates the user profile; internal, so the UI doesn't show it as a step. */

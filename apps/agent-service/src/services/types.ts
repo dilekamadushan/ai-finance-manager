@@ -1,5 +1,6 @@
 import type { Memory } from "@mastra/memory";
-import type { AnomalyStatusFilter, ConversationType } from "@spiich/shared";
+import type { AccountCorrectionRequest, AnomalyStatusFilter, ConversationType } from "@spiich/shared";
+import type { AccountingAgentRuntime } from "../agents/accounting/types.ts";
 import type { DbClient } from "../db/types.ts";
 import type { ConfirmedAnomaly, StoredThread } from "../mappers/types.ts";
 import type { AnomalyDetectionCounts, NewAnomalyDetectionRunRow } from "../repositories/types.ts";
@@ -45,3 +46,10 @@ export type CreateConversationOptions = { memory: Memory; userId: string; conver
 export type TitleUpdate = { memory: Memory; thread: StoredThread; text: string };
 
 export type ListConversationsOptions = { memory: Memory; userId: string; conversationType?: ConversationType };
+
+export type AccountCorrectionOptions = {
+  accountingAgentRuntime: AccountingAgentRuntime;
+  userId: string;
+  conversationId: string;
+  correction: AccountCorrectionRequest;
+};

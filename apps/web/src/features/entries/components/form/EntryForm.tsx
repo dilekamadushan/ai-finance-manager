@@ -21,6 +21,7 @@ export const EntryForm = ({ initialValues, accounts, suggestedByAi, suggestsAcco
   });
   const { saveEntry, isSaving, savedDraftNumber } = useSaveEntry({
     handleSubmit,
+    accounts,
     isDirty: formState.isDirty,
     setError,
   });

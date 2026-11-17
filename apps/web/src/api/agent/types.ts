@@ -1,4 +1,4 @@
-import type { AccountSuggestion, AgentStreamEvent } from "@spiich/shared";
+import type { AccountCorrectionRequest, AccountSuggestion, AgentStreamEvent } from "@spiich/shared";
 import type { ApiError } from "../http/ApiError.ts";
 
 /** What a suggestion reply streamed: the suggested lines, or the error it ended with. */
@@ -10,3 +10,5 @@ export type AgentReplyOptions = {
   onAgentEvent: (event: AgentStreamEvent) => void;
   abortSignal?: AbortSignal;
 };
+
+export type AccountCorrectionOptions = { conversationId: string; correction: AccountCorrectionRequest };
