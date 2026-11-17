@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { createAccountRequestSchema } from "./schemas/createAccountRequestSchema.ts";
+import type { updateAccountRequestSchema } from "./schemas/updateAccountRequestSchema.ts";
 import type { createEntryRequestSchema } from "./schemas/createEntryRequestSchema.ts";
 import type { listEntriesQuerySchema } from "./schemas/listEntriesQuerySchema.ts";
 import type { accountLedgerQuerySchema } from "./schemas/accountLedgerQuerySchema.ts";
@@ -26,6 +27,7 @@ export type CurrencyCode = "SEK" | "USD" | "EUR" | "GBP";
 /** Decimal amount as a string (e.g. "2400.00"); never a JS number. */
 export type Money = string;
 
+/** `hasEntries`: a draft or posted entry uses the account, so its code and type are locked. */
 export type Account = {
   id: string;
   code: string;
@@ -34,6 +36,7 @@ export type Account = {
   parentId: string | null;
   currency: CurrencyCode;
   archived: boolean;
+  hasEntries: boolean;
 };
 
 export type EntrySide = "debit" | "credit";
@@ -64,6 +67,8 @@ export type JournalEntry = {
 export type JournalEntryPage = { items: JournalEntry[]; total: number; page: number; pageSize: number };
 
 export type CreateAccountRequest = z.infer<typeof createAccountRequestSchema>;
+
+export type UpdateAccountRequest = z.infer<typeof updateAccountRequestSchema>;
 
 export type CreateEntryRequest = z.input<typeof createEntryRequestSchema>;
 

@@ -16,5 +16,5 @@ export const anomalyChanges = new ChangeListener({
   connectionString: config.databaseUrl,
   applicationName: SERVICE_NAME,
   channel: ANOMALY_CHANGES_CHANNEL,
-  logger: logger.child({ feature: "live-updates" }),
+  logger: logger.child({ feature: "change-listener" }),
 });

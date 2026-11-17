@@ -9,8 +9,8 @@ import { TEST_DATABASE_URL } from "../../helpers/constants.ts";
 import { createTestContext } from "../../helpers/createTestContext.ts";
 import { createTestToken } from "../../helpers/createTestToken.ts";
 import type { TestContext } from "../../helpers/types.ts";
-import { openTestEventStream } from "./helpers/openTestEventStream.ts";
-import type { TestEventStream } from "./helpers/types.ts";
+import { openTestSseConnection } from "./helpers/openTestSseConnection.ts";
+import type { TestSseConnection } from "./helpers/types.ts";
 
 // A real listener on the test database: a notice is sent inside the write's transaction, so it arrives only after a
 // commit. Each test ends with a write that does notify, then checks the count stays put.
@@ -23,7 +23,7 @@ const ledgerChanges = new ChangeListener({
 let context: TestContext;
 let otherUser: TestContext;
 let server: Server;
-let stream: TestEventStream;
+let stream: TestSseConnection;
 const accounts: Record<string, string> = {};
 const SETTLE_MS = 300;
 
@@ -60,7 +60,7 @@ beforeAll(async () => {
     await context.api.post("/api/accounts").send({ code: "5010", name: "Rent", type: "expense" })
   ).body.id;
 
-  stream = await openTestEventStream({
+  stream = await openTestSseConnection({
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/dashboard/events`,
     token: createTestToken(context.userId),
   });

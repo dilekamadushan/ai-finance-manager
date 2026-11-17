@@ -104,6 +104,14 @@ Endpoints:
 - **Notices go through Postgres `NOTIFY`**, sent inside the write's transaction: delivered only after commit, and every instance of a service hears them, including the one holding the user's stream. One `LISTEN` connection per instance (`ChangeListener`, `@spiich/db`) forwards a user's notices to that user's open streams. A keep-alive every 25s; after a dropped stream the app reconnects and refreshes once. This replaced polling while a detection run is going.
 - Charts are Recharts, generic in `components/charts` (callers pass labels and series).
 
+### Chart of accounts
+
+- **API:** `GET /api/accounts` (with `includeArchived`; each account says whether entries use it, `hasEntries`), `POST`, `PATCH /:id` (code, name, type, parent), `POST /:id/archive` and `/restore`. No delete: archiving retires an account and keeps its history, so old entries and reports still show it.
+- **Rules:** code and type lock once any entry (draft or posted) uses the account; the currency is set on creation. A parent is active, of the same type, and outside the account's own branch; an account with sub-accounts keeps its type. Archive needs a zero balance and no active sub-accounts; restore needs an active parent. Checks run on locked rows inside the transaction, so they can't race an entry or another change.
+- **Tree:** sub-accounts sit under a parent (`parent_id`); reports and balances don't roll children up: each account is its own row, in code order. The demo seed has sub-accounts under 1930, 5420 and 6550 (`0008_seed_demo_sub_accounts`).
+- **Web (`/accounts`):** grouped by type, sub-accounts indented with ↳ and a count on the parent, search and "Show archived" in the URL, a side panel to add or edit (locked fields greyed, with the reason) and archive or restore. Balances stay in the reports; the panel links to the account's ledger. One cached account list (archived included) serves every page; pickers filter archived accounts out.
+- **Account type under its name** wherever one account is shown on its own (entry lines, transaction detail, ledger title); pickers group by type.
+
 ### Stack
 
 TypeScript everywhere · Express 5 · Zod · PostgreSQL · Mastra + Claude · MCP TS SDK · React + Vite · Vitest · Caddy · Docker Compose.

@@ -1,11 +1,11 @@
 import { Outlet } from "react-router";
-import { useAnomalyLiveUpdates } from "@/features/anomalies/index.ts";
+import { useAnomalySseUpdates } from "@/features/anomalies/index.ts";
 import { Sidebar } from "./Sidebar.tsx";
 import { TopBar } from "./TopBar.tsx";
 
 /** The alerts stream stays open on every page, so the bell count is always current. */
 export const AppShell = () => {
-  useAnomalyLiveUpdates();
+  useAnomalySseUpdates();
 
   return (
     <div className="flex min-h-screen">

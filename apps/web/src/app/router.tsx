@@ -1,6 +1,7 @@
 import { createBrowserRouter } from "react-router";
 import { AppShell } from "@/components/layout/AppShell.tsx";
 import { ComingSoonPage } from "@/pages/ComingSoonPage.tsx";
+import { AccountsPage } from "@/pages/AccountsPage.tsx";
 import { AlertsPage } from "@/pages/AlertsPage.tsx";
 import { DashboardPage } from "@/pages/DashboardPage.tsx";
 import { NewEntryPage } from "@/pages/NewEntryPage.tsx";
@@ -31,7 +32,7 @@ export const router = createBrowserRouter([
       { path: "reports/ledger/:accountId", element: <AccountLedgerPage /> },
       { path: "alerts", element: <AlertsPage /> },
       { path: "chat", element: <ChatPage /> },
-      { path: "accounts", element: <ComingSoonPage title="Accounts" /> },
+      { path: "accounts", element: <AccountsPage /> },
       { path: "recurring", element: <ComingSoonPage title="Recurring" /> },
       { path: "*", element: <NotFoundPage /> },
     ],

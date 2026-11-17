@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { BASE_CURRENCY } from "@spiich/shared";
+import { AccountName } from "@/components/common/AccountName.tsx";
 import { Money } from "@/components/common/Money.tsx";
 import { StatusBadge } from "@/components/common/StatusBadge.tsx";
 import { Button } from "@/components/ui/Button.tsx";
@@ -38,7 +39,13 @@ export const TransactionDetail = ({ entry, accountsById, onSelect, onClose }: Tr
 
             return (
               <tr key={index} className="border-b border-border last:border-b-0">
-                <td className="py-2.5">{account ? `${account.code} · ${account.name}` : line.accountId}</td>
+                <td className="py-2.5">
+                  {account ? (
+                    <AccountName code={account.code} name={account.name} type={account.type} />
+                  ) : (
+                    line.accountId
+                  )}
+                </td>
                 <td className="py-2.5 text-right">
                   {line.side === "debit" ? <Money amount={line.amount} currency={entry.currency} /> : "—"}
                 </td>

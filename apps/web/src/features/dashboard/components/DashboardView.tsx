@@ -1,6 +1,6 @@
 import { PageHeader } from "@/components/common/PageHeader.tsx";
 import { AnomaliesSummaryCard } from "@/features/anomalies/index.ts";
-import { useLedgerLiveUpdates } from "../hooks/useLedgerLiveUpdates.ts";
+import { useLedgerSseUpdates } from "../hooks/useLedgerSseUpdates.ts";
 import { AccountsAtAGlance } from "./accounts/AccountsAtAGlance.tsx";
 import { BiggestChangeBanner } from "./BiggestChangeBanner.tsx";
 import { CashAtMonthEndCard } from "./cash/CashAtMonthEndCard.tsx";
@@ -15,7 +15,7 @@ import { TrendsCard } from "./trends/TrendsCard.tsx";
 
 /** An overview of all accounts: key figures on top, trends and balances in the wide column, alerts beside them. */
 export const DashboardView = () => {
-  useLedgerLiveUpdates();
+  useLedgerSseUpdates();
 
   return (
     <div className="flex flex-col gap-6">

@@ -13,7 +13,8 @@ import { TileFigure } from "./TileFigure.tsx";
 export const LedgerTile = () => {
   const { data: accounts } = useQuery(accountQueries.list());
   const [chosenAccountId, setChosenAccountId] = useState<string | null>(null);
-  const accountId = chosenAccountId ?? accounts?.find((account) => account.type === "asset")?.id ?? "";
+  const accountId =
+    chosenAccountId ?? accounts?.find((account) => account.type === "asset" && !account.archived)?.id ?? "";
   const {
     data: accountLedger,
     isPending,

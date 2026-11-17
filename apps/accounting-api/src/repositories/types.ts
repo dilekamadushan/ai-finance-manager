@@ -16,7 +16,8 @@ export type AccountLookup = { id: string; type: AccountType; archivedAt: Date | 
 
 export type LineAccount = { id: string; code: string; archivedAt: Date | null; currencyId: string };
 
-export type SelectAccountsFilter = { userId: string; includeArchived: boolean };
+/** `accountId` narrows the list to one account, e.g. to answer a write with the account as saved. */
+export type SelectAccountsFilter = { userId: string; includeArchived: boolean; accountId?: string };
 
 export type FindAccountFilter = { userId: string; accountId: string };
 
@@ -102,7 +103,8 @@ export type IdempotencyRecord = {
 };
 
 /** Posted lines up to `to` (and from `from`, when set). */
-export type AccountTotalsFilter = { userId: string; from: string | null; to: string };
+/** `to: null` takes every posted entry; `accountId` narrows the totals to one account. */
+export type AccountTotalsFilter = { userId: string; from: string | null; to: string | null; accountId?: string };
 
 /** One account's posted debits and credits in the base currency, unrounded. */
 export type AccountTotalsRow = {
@@ -142,3 +144,21 @@ export type LedgerSummaryRow = {
   periodCredits: string;
   lineCount: number;
 };
+
+/** An account as stored, for a write that may change it. */
+export type AccountRecord = {
+  id: string;
+  code: string;
+  name: string;
+  type: AccountType;
+  parentId: string | null;
+  currencyId: string;
+  archivedAt: Date | null;
+};
+
+export type AccountTreeNode = { id: string; parentId: string | null; archivedAt: Date | null };
+
+/** The columns a change may set; a missing field is left as it is. */
+export type AccountChanges = Partial<Pick<AccountRecord, "code" | "name" | "type" | "parentId">>;
+
+export type AccountArchiveChange = { accountId: string; archivedAt: Date | null };

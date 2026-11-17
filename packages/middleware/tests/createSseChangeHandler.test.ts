@@ -2,7 +2,7 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import express from "express";
 import { afterEach, describe, expect, it } from "vitest";
-import { createChangeStreamHandler } from "../src/createChangeStreamHandler.ts";
+import { createSseChangeHandler } from "../src/createSseChangeHandler.ts";
 
 const USER_ID = "user-1";
 
@@ -29,7 +29,7 @@ const startServer = (changeSource: ReturnType<typeof createFakeChangeSource>) =>
     next();
   });
 
-  app.get("/events", createChangeStreamHandler({ changeSource, event: { type: "ledger.changed" } }));
+  app.get("/events", createSseChangeHandler({ changeSource, event: { type: "ledger.changed" } }));
   server = app.listen(0);
 
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}/events`;
@@ -39,7 +39,7 @@ afterEach(() => {
   server.close();
 });
 
-describe("createChangeStreamHandler", () => {
+describe("createSseChangeHandler", () => {
   it("opens an event stream and sends the event each time the user's data changes", async () => {
     const changeSource = createFakeChangeSource();
     const abortController = new AbortController();

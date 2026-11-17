@@ -1,10 +1,11 @@
+import type { AccountType } from "@spiich/shared";
 import type { ReactNode } from "react";
 
 export type EmptyStateProps = { title: string; description: string; actions?: ReactNode };
 
 export type ErrorStateProps = { title: string; description: string; onRetry?: () => void };
 
-export type PageHeaderProps = { title: string; description?: string; actions?: ReactNode };
+export type PageHeaderProps = { title: string; description?: ReactNode; actions?: ReactNode };
 
 /** Each row is a list of placeholder shapes (Tailwind size classes), laid out left to right. */
 export type SkeletonLayoutProps = { label: string; rows: readonly (readonly string[])[]; className?: string };
@@ -26,3 +27,5 @@ export type PaginationProps = {
 };
 
 export type BreadcrumbsProps = { crumbs: { label: string; to?: string }[] };
+
+export type AccountNameProps = { code: string; name: string; type: AccountType; className?: string };

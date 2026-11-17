@@ -1,2 +1,2 @@
 export { dashboardQueries } from "./dashboardQueries.ts";
-export { streamLedgerChanges } from "./requests/streamLedgerChanges.ts";
+export { openLedgerSse } from "./requests/openLedgerSse.ts";

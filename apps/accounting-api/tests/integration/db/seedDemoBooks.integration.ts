@@ -33,6 +33,26 @@ describe("demo books seed migration", () => {
     expect(result.rows.map((row) => row.code).sort()).toEqual(SEEDED_ACCOUNT_CODES);
   });
 
+  it("puts sub-accounts under parents of the same type, so the chart shows a tree", async () => {
+    const result = await context.pool.query<{ code: string; parentCode: string; sameType: boolean }>(
+      `SELECT child.code, parent.code AS "parentCode", child.type = parent.type AS "sameType"
+         FROM ledger.accounts child
+         JOIN ledger.accounts parent ON parent.id = child.parent_id
+        WHERE child.user_id = $1 AND child.code = ANY($2)
+        ORDER BY child.code`,
+      [DEMO_USER_ID, ["1931", "1932", "5421", "5422", "6551", "6552"]]
+    );
+
+    expect(result.rows).toEqual([
+      { code: "1931", parentCode: "1930", sameType: true },
+      { code: "1932", parentCode: "1930", sameType: true },
+      { code: "5421", parentCode: "5420", sameType: true },
+      { code: "5422", parentCode: "5420", sameType: true },
+      { code: "6551", parentCode: "6550", sameType: true },
+      { code: "6552", parentCode: "6550", sameType: true },
+    ]);
+  });
+
   it("posts balanced demo entries and keeps one draft", async () => {
     const result = await context.pool.query<{ status: string; entries: string; debits: string; credits: string }>(
       `SELECT e.status, count(DISTINCT e.id) AS entries,

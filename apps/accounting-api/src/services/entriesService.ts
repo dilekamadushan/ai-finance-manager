@@ -42,7 +42,10 @@ export const loadEntryCurrency = async (
   { userId, currencyCode, exchangeRate }: EntryCurrencyRequest
 ) => {
   const baseCurrency = await findUserBaseCurrency(databaseExecutor, userId);
-  const entryCurrency = currencyCode ? await findCurrencyByCode(databaseExecutor, currencyCode) : baseCurrency;
+
+  let entryCurrency = baseCurrency;
+
+  if (currencyCode) entryCurrency = await findCurrencyByCode(databaseExecutor, currencyCode);
 
   return assertEntryCurrency({ base: baseCurrency, currency: entryCurrency, exchangeRate });
 };

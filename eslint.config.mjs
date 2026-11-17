@@ -70,6 +70,7 @@ const FUNCTION_VERBS = [
   "require",
   "reset",
   "resolve",
+  "restore",
   "reverse",
   "run",
   "save",

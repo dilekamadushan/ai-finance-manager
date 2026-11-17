@@ -17,12 +17,13 @@ const baseAmount = sql`${journalLinesTable.amount} * ${journalEntriesTable.excha
 const buildSignedAmount = (normalSide: LedgerRange["normalSide"]) =>
   sql`CASE WHEN ${journalLinesTable.side} = ${normalSide} THEN ${baseAmount} ELSE -(${baseAmount}) END`;
 
-const buildPostedConditions = ({ userId, from, to }: AccountTotalsFilter): SQL | undefined =>
+const buildPostedConditions = ({ userId, from, to, accountId }: AccountTotalsFilter): SQL | undefined =>
   and(
     eq(journalEntriesTable.userId, userId),
     eq(journalEntriesTable.status, "posted"),
-    lte(journalEntriesTable.entryDate, to),
-    from ? gte(journalEntriesTable.entryDate, from) : undefined
+    to ? lte(journalEntriesTable.entryDate, to) : undefined,
+    from ? gte(journalEntriesTable.entryDate, from) : undefined,
+    accountId ? eq(accountsTable.id, accountId) : undefined
   );
 
 /** Each account's posted debits and credits in the period; accounts without posted lines are left out. */
