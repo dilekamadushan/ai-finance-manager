@@ -1,20 +1,12 @@
-import type { AccountType } from "@spiich/shared";
 import { fieldClassName } from "@/components/ui/fieldClassName.ts";
+import { ACCOUNT_TYPE_GROUPS } from "@/lib/accounts/constants.ts";
 import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import type { AccountSelectProps } from "../../types.ts";
-
-const GROUPS: { type: AccountType; label: string }[] = [
-  { type: "asset", label: "Assets" },
-  { type: "liability", label: "Liabilities" },
-  { type: "equity", label: "Equity" },
-  { type: "revenue", label: "Revenue" },
-  { type: "expense", label: "Expenses" },
-];
 
 export const AccountSelect = ({ accounts, className, ...props }: AccountSelectProps) => (
   <select className={mergeClassNames(fieldClassName, className)} {...props}>
     <option value="">Choose account…</option>
-    {GROUPS.map((group) => (
+    {ACCOUNT_TYPE_GROUPS.map((group) => (
       <optgroup key={group.type} label={group.label}>
         {accounts
           .filter((account) => account.type === group.type && !account.archived)

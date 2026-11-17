@@ -1,14 +1,14 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { EventStreamListener } from "@/api/http/types.ts";
+import type { SseListener } from "@/api/http/types.ts";
 
-/** `streamChanges` opens one stream and resolves when it closes; `queryKeys` must be a stable (module) constant. */
-export type LiveUpdatesOptions = {
-  streamChanges: (listener: EventStreamListener) => Promise<void>;
+/** `openSse` opens one stream and resolves when it closes; `queryKeys` must be a stable (module) constant. */
+export type SseUpdatesOptions = {
+  openSse: (listener: SseListener) => Promise<void>;
   queryKeys: readonly QueryKey[];
 };
 
-export type FollowStreamOptions = {
-  streamChanges: LiveUpdatesOptions["streamChanges"];
+export type SseFollowOptions = {
+  openSse: SseUpdatesOptions["openSse"];
   onChange: () => void;
   abortSignal: AbortSignal;
 };

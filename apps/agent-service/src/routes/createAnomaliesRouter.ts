@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { getCorrelationId } from "@spiich/logger";
-import { createChangeStreamHandler, parseRequest } from "@spiich/middleware";
+import { createSseChangeHandler, parseRequest } from "@spiich/middleware";
 import { dismissAnomalyRequestSchema, HTTP_STATUS, LIVE_UPDATE_EVENTS, listAnomaliesQuerySchema } from "@spiich/shared";
 import type { AnomalyDetectionStart, AnomalyDetectionStatus } from "@spiich/shared";
 import { Router } from "express";
@@ -19,7 +19,7 @@ export const createAnomaliesRouter = ({
   // Stays open: an event each time the user's alerts or checks change, so the bell and alerts refetch.
   router.get(
     "/events",
-    createChangeStreamHandler({ changeSource: anomalyChanges, event: { type: LIVE_UPDATE_EVENTS.anomaliesChanged } })
+    createSseChangeHandler({ changeSource: anomalyChanges, event: { type: LIVE_UPDATE_EVENTS.anomaliesChanged } })
   );
 
   router.get("/", async (request, response) => {

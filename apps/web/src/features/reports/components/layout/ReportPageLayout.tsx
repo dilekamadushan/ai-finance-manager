@@ -2,11 +2,22 @@ import { Breadcrumbs } from "@/components/common/Breadcrumbs.tsx";
 import type { ReportPageLayoutProps } from "../../types.ts";
 
 /** A report page: breadcrumb and title, filters on the right, the report, and a side panel. */
-export const ReportPageLayout = ({ title, crumbs, filters, toolbar, aside, children }: ReportPageLayoutProps) => (
+export const ReportPageLayout = ({
+  title,
+  subtitle,
+  crumbs,
+  filters,
+  toolbar,
+  aside,
+  children,
+}: ReportPageLayoutProps) => (
   <div className="flex flex-col gap-5">
     <Breadcrumbs crumbs={crumbs} />
     <header className="flex flex-wrap items-end justify-between gap-4">
-      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+      <div className="flex flex-col gap-1">
+        <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+        {subtitle ? <p className="text-sm text-text-muted">{subtitle}</p> : null}
+      </div>
       {filters ? <div className="flex flex-wrap items-end gap-3">{filters}</div> : null}
     </header>
     {toolbar}

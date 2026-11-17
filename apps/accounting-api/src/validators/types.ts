@@ -1,6 +1,12 @@
-import type { AccountType } from "@spiich/shared";
+import type { AccountType, UpdateAccountRequest } from "@spiich/shared";
 import type { LineInput } from "../mappers/types.ts";
-import type { CurrencyRef, LineAccount } from "../repositories/types.ts";
+import type {
+  AccountRecord,
+  AccountTotalsRow,
+  AccountTreeNode,
+  CurrencyRef,
+  LineAccount,
+} from "../repositories/types.ts";
 
 export type ParentCheck = { type: AccountType };
 
@@ -14,3 +20,14 @@ export type EntryCurrency = { currency: CurrencyRef; base: CurrencyRef; exchange
 
 /** The lines and the accounts the service read for them (missing ids are simply absent). */
 export type LineAccountCheck = { lines: LineInput[]; accounts: LineAccount[]; entryCurrency: EntryCurrency };
+
+/** What a change asks for, and what the service read: whether entries use the account. */
+export type AccountChangeCheck = { account: AccountRecord; changes: UpdateAccountRequest; hasEntries: boolean };
+
+/** A parent the account would move under, checked against the whole tree. */
+export type ParentPlacement = { accountId: string; parentId: string; tree: AccountTreeNode[] };
+
+/** `totals` is null when the account has no posted lines. */
+export type ArchiveCheck = { account: AccountRecord; tree: AccountTreeNode[]; totals: AccountTotalsRow | null };
+
+export type RestoreCheck = { account: AccountRecord; tree: AccountTreeNode[] };

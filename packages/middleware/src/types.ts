@@ -56,4 +56,4 @@ export type ChangeSource = {
   unsubscribe: (userId: string, onChange: () => void) => void;
 };
 
-export type ChangeStreamOptions = { changeSource: ChangeSource; event: SseEvent };
+export type SseChangeHandlerOptions = { changeSource: ChangeSource; event: SseEvent };

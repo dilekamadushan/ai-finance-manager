@@ -7,7 +7,7 @@ import { createQueryWrapper } from "../../helpers/createQueryWrapper.tsx";
 import { mockFetch } from "../../helpers/mockFetch.ts";
 
 describe("posting an entry", () => {
-  it("marks the entry lists, the reports and the dashboard stale, and leaves the rest", async () => {
+  it("marks the entry lists, account balances, the reports and the dashboard stale, and leaves the rest", async () => {
     const queryClient = createQueryClient();
 
     mockFetch([{ method: "POST", path: "/api/entries/entry-1/post", body: buildEntry() }]);
@@ -15,6 +15,7 @@ describe("posting an entry", () => {
     queryClient.setQueryData(["reports", "trial-balance", null], {});
     queryClient.setQueryData(["dashboard", "summary"], {});
     queryClient.setQueryData(["accounts", "list"], []);
+    queryClient.setQueryData(["conversations", "list"], []);
 
     const { result } = renderHook(() => usePostEntryMutation(), { wrapper: createQueryWrapper(queryClient) });
 
@@ -23,6 +24,7 @@ describe("posting an entry", () => {
     expect(queryClient.getQueryState(["entries", "list"])?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(["reports", "trial-balance", null])?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(["dashboard", "summary"])?.isInvalidated).toBe(true);
-    expect(queryClient.getQueryState(["accounts", "list"])?.isInvalidated).toBe(false);
+    expect(queryClient.getQueryState(["accounts", "list"])?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(["conversations", "list"])?.isInvalidated).toBe(false);
   });
 });

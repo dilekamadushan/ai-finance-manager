@@ -1,4 +1,4 @@
-import { createChangeStreamHandler, parseRequest } from "@spiich/middleware";
+import { createSseChangeHandler, parseRequest } from "@spiich/middleware";
 import { LIVE_UPDATE_EVENTS, dashboardTrendsQuerySchema, reportAsOfQuerySchema } from "@spiich/shared";
 import { Router } from "express";
 import { getDashboardAccounts, getDashboardSummary, getDashboardTrends } from "../services/dashboardService.ts";
@@ -43,7 +43,7 @@ export const createDashboardRouter = ({ dbClient, ledgerChanges, logger }: Dashb
   // Stays open: an event each time the user's entries change, so the dashboard refetches.
   router.get(
     "/events",
-    createChangeStreamHandler({ changeSource: ledgerChanges, event: { type: LIVE_UPDATE_EVENTS.ledgerChanged } })
+    createSseChangeHandler({ changeSource: ledgerChanges, event: { type: LIVE_UPDATE_EVENTS.ledgerChanged } })
   );
 
   return router;

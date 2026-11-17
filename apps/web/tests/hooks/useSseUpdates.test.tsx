@@ -1,8 +1,8 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { EventStreamListener } from "@/api/http/types.ts";
+import type { SseListener } from "@/api/http/types.ts";
 import { createQueryClient } from "@/app/createQueryClient.ts";
-import { useLiveUpdates } from "@/hooks/useLiveUpdates.ts";
+import { useSseUpdates } from "@/hooks/useSseUpdates.ts";
 import { createQueryWrapper } from "../helpers/createQueryWrapper.tsx";
 
 const DASHBOARD_KEY = ["dashboard"];
@@ -11,25 +11,25 @@ const RECONNECT_MS = 5000;
 
 /** A stream that stays open until the hook aborts it; the test sends notices through `listeners`. */
 const createOpenStream = () => {
-  const listeners: EventStreamListener[] = [];
-  const streamChanges = vi.fn(
-    (listener: EventStreamListener) =>
+  const listeners: SseListener[] = [];
+  const openSse = vi.fn(
+    (listener: SseListener) =>
       new Promise<void>((resolve) => {
         listeners.push(listener);
         listener.abortSignal.addEventListener("abort", () => resolve());
       })
   );
 
-  return { listeners, streamChanges };
+  return { listeners, openSse };
 };
 
-const renderLiveUpdates = (streamChanges: (listener: EventStreamListener) => Promise<void>) => {
+const renderSseUpdates = (openSse: (listener: SseListener) => Promise<void>) => {
   const queryClient = createQueryClient();
 
   queryClient.setQueryData([...DASHBOARD_KEY, "summary"], { cash: "100" });
   queryClient.setQueryData(["accounts"], []);
 
-  const view = renderHook(() => useLiveUpdates({ streamChanges, queryKeys: QUERY_KEYS }), {
+  const view = renderHook(() => useSseUpdates({ openSse, queryKeys: QUERY_KEYS }), {
     wrapper: createQueryWrapper(queryClient),
   });
 
@@ -40,10 +40,10 @@ beforeEach(() => vi.useFakeTimers());
 
 afterEach(() => vi.useRealTimers());
 
-describe("useLiveUpdates", () => {
+describe("useSseUpdates", () => {
   it("marks only the given queries stale on each notice", () => {
-    const { listeners, streamChanges } = createOpenStream();
-    const { queryClient } = renderLiveUpdates(streamChanges);
+    const { listeners, openSse } = createOpenStream();
+    const { queryClient } = renderSseUpdates(openSse);
 
     listeners[0]!.onEvent({ type: "ledger.changed" });
 
@@ -52,21 +52,21 @@ describe("useLiveUpdates", () => {
   });
 
   it("opens the stream again after it fails, and refreshes once for what it missed", async () => {
-    const streamChanges = vi
+    const openSse = vi
       .fn()
       .mockRejectedValueOnce(new Error("Can't reach the server"))
       .mockReturnValue(new Promise(() => {}));
-    const { queryClient } = renderLiveUpdates(streamChanges);
+    const { queryClient } = renderSseUpdates(openSse);
 
     await vi.advanceTimersByTimeAsync(RECONNECT_MS);
 
-    expect(streamChanges).toHaveBeenCalledTimes(2);
+    expect(openSse).toHaveBeenCalledTimes(2);
     expect(queryClient.getQueryState([...DASHBOARD_KEY, "summary"])?.isInvalidated).toBe(true);
   });
 
   it("closes the stream when the screen goes away", () => {
-    const { listeners, streamChanges } = createOpenStream();
-    const { view } = renderLiveUpdates(streamChanges);
+    const { listeners, openSse } = createOpenStream();
+    const { view } = renderSseUpdates(openSse);
 
     view.unmount();
 

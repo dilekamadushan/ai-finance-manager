@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router";
 import { reportQueries } from "@/api/reports/index.ts";
+import { ACCOUNT_TYPE_LABELS } from "@/lib/accounts/constants.ts";
 import { Pagination } from "@/components/common/Pagination.tsx";
 import { LEDGER_PAGE_SIZE, REPORT_QUESTIONS } from "../../constants.ts";
 import { useReportSearch } from "../../hooks/useReportSearch.ts";
@@ -49,6 +50,7 @@ export const AccountLedgerReport = () => {
   return (
     <ReportPageLayout
       title={accountLabel}
+      subtitle={accountLedger ? ACCOUNT_TYPE_LABELS[accountLedger.account.type] : undefined}
       crumbs={buildLedgerCrumbs({ search, accountLabel })}
       filters={
         <>

@@ -23,6 +23,8 @@ describe("list_accounts", () => {
       parentId: null,
       currency: "SEK" as const,
       archived: false,
+
+      hasEntries: false,
     };
 
     connection = await connectTestClient(createFakeApiClient({ listAccounts: vi.fn(async () => [account]) }));

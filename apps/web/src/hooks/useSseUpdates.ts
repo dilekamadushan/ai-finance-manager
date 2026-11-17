@@ -1,11 +1,11 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { LIVE_UPDATES_RECONNECT_MS } from "./constants.ts";
-import type { FollowStreamOptions, LiveUpdatesOptions } from "./types.ts";
+import { SSE_RECONNECT_MS } from "./constants.ts";
+import type { SseFollowOptions, SseUpdatesOptions } from "./types.ts";
 
 const resolveAfterReconnectDelay = (abortSignal: AbortSignal) =>
   new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, LIVE_UPDATES_RECONNECT_MS);
+    const timer = setTimeout(resolve, SSE_RECONNECT_MS);
 
     abortSignal.addEventListener("abort", () => {
       clearTimeout(timer);
@@ -14,10 +14,10 @@ const resolveAfterReconnectDelay = (abortSignal: AbortSignal) =>
   });
 
 /** Keeps a stream open until aborted, opening it again after it drops or fails. */
-const streamUntilAborted = async ({ streamChanges, onChange, abortSignal }: FollowStreamOptions) => {
+const streamSseUntilAborted = async ({ openSse, onChange, abortSignal }: SseFollowOptions) => {
   while (!abortSignal.aborted) {
     try {
-      await streamChanges({ onEvent: onChange, abortSignal });
+      await openSse({ onEvent: onChange, abortSignal });
     } catch {
       // A dropped or refused stream is opened again below; without it the page still works, just not live.
     }
@@ -30,19 +30,19 @@ const streamUntilAborted = async ({ streamChanges, onChange, abortSignal }: Foll
 };
 
 /** While mounted, keeps a change stream open; each notice (and each reconnect) marks `queryKeys` stale. */
-export const useLiveUpdates = ({ streamChanges, queryKeys }: LiveUpdatesOptions) => {
+export const useSseUpdates = ({ openSse, queryKeys }: SseUpdatesOptions) => {
   const queryClient = useQueryClient();
 
   // Syncs with the server's event stream, an outside system; closing it on unmount.
   useEffect(() => {
     const abortController = new AbortController();
 
-    void streamUntilAborted({
-      streamChanges,
+    void streamSseUntilAborted({
+      openSse,
       abortSignal: abortController.signal,
       onChange: () => queryKeys.forEach((queryKey) => void queryClient.invalidateQueries({ queryKey })),
     });
 
     return () => abortController.abort();
-  }, [streamChanges, queryKeys, queryClient]);
+  }, [openSse, queryKeys, queryClient]);
 };

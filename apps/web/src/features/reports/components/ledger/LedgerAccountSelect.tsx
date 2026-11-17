@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { accountQueries } from "@/api/accounts/accountQueries.ts";
 import { FormField } from "@/components/common/FormField.tsx";
 import { fieldClassName } from "@/components/ui/fieldClassName.ts";
+import { ACCOUNT_TYPE_GROUPS } from "@/lib/accounts/constants.ts";
 import type { LedgerAccountSelectProps } from "../../types.ts";
 
 export const LedgerAccountSelect = ({ accountId, onChange }: LedgerAccountSelectProps) => {
@@ -11,10 +12,17 @@ export const LedgerAccountSelect = ({ accountId, onChange }: LedgerAccountSelect
     <FormField label="Account">
       <select className={fieldClassName} value={accountId ?? ""} onChange={(event) => onChange(event.target.value)}>
         <option value="">Choose an account</option>
-        {accounts?.map((account) => (
-          <option key={account.id} value={account.id}>
-            {account.code} · {account.name}
-          </option>
+        {ACCOUNT_TYPE_GROUPS.map((group) => (
+          <optgroup key={group.type} label={group.label}>
+            {accounts
+              ?.filter((account) => account.type === group.type)
+              .map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.code} · {account.name}
+                  {account.archived ? " (archived)" : ""}
+                </option>
+              ))}
+          </optgroup>
         ))}
       </select>
     </FormField>

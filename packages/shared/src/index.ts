@@ -49,6 +49,7 @@ export type {
   ConversationType,
   AccountType,
   CreateAccountRequest,
+  UpdateAccountRequest,
   CreateEntryRequest,
   CurrencyCode,
   EntrySide,
@@ -97,6 +98,7 @@ export {
   MIN_ENTRY_LINES,
 } from "./constants.ts";
 export { createAccountRequestSchema } from "./schemas/createAccountRequestSchema.ts";
+export { updateAccountRequestSchema } from "./schemas/updateAccountRequestSchema.ts";
 export { createEntryRequestSchema } from "./schemas/createEntryRequestSchema.ts";
 export { listEntriesQuerySchema } from "./schemas/listEntriesQuerySchema.ts";
 export { reverseEntryRequestSchema } from "./schemas/reverseEntryRequestSchema.ts";

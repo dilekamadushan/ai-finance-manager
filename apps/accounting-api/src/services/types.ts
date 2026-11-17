@@ -2,6 +2,7 @@ import type { Logger } from "@spiich/logger";
 import type {
   AccountLedgerQuery,
   CreateAccountRequest,
+  UpdateAccountRequest,
   DashboardTrendsQuery,
   ListEntriesQuery,
   ReportAsOfQuery,
@@ -21,6 +22,11 @@ export type CreateAccountOptions = {
   userId: string;
   request: CreateAccountRequest;
 };
+
+export type AccountActionOptions = { dbClient: DbClient; logger: Logger; userId: string; accountId: string };
+
+/** Only the fields being changed. */
+export type UpdateAccountOptions = AccountActionOptions & { request: UpdateAccountRequest };
 
 export type CreateEntryInput = z.output<typeof createEntryRequestSchema>;
 

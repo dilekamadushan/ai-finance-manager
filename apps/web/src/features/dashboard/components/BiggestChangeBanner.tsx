@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { dashboardQueries } from "@/api/dashboard/index.ts";
 import { buildChatQuestionPath } from "@/features/agent-chat/index.ts";
+import { ACCOUNT_TYPE_LABELS } from "@/lib/accounts/constants.ts";
 import { getAmountSign } from "@/lib/money/getAmountSign.ts";
 import { formatWholeMoney } from "@/lib/money/formatWholeMoney.ts";
 import { getAbsoluteAmount } from "@/lib/money/getAbsoluteAmount.ts";
@@ -22,8 +23,8 @@ export const BiggestChangeBanner = () => {
       className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3.5 text-sm"
     >
       <p>
-        <b>Biggest change this month:</b> {biggestChange.name} is {direction}{" "}
-        {formatWholeMoney(getAbsoluteAmount(biggestChange.change))} on the same days last month (
+        <b>Biggest change this month:</b> {biggestChange.name} ({ACCOUNT_TYPE_LABELS[biggestChange.type].toLowerCase()})
+        is {direction} {formatWholeMoney(getAbsoluteAmount(biggestChange.change))} on the same days last month (
         {formatWholeMoney(biggestChange.previous)} → {formatWholeMoney(biggestChange.amount)}).
       </p>
       <Link

@@ -66,7 +66,7 @@ describe("Dashboard", () => {
 
     const biggestChange = await screen.findByRole("region", { name: "Biggest change" });
 
-    expect(biggestChange).toHaveTextContent(/Consulting services is down SEK\s44,500/);
+    expect(biggestChange).toHaveTextContent(/Consulting services \(revenue\) is down SEK\s44,500/);
 
     expect(within(biggestChange).getByRole("link", { name: "Ask AI about this →" })).toHaveAttribute(
       "href",

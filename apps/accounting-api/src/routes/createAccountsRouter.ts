@@ -1,9 +1,14 @@
-import { accountLedgerQuerySchema, createAccountRequestSchema } from "@spiich/shared";
+import { accountLedgerQuerySchema, createAccountRequestSchema, updateAccountRequestSchema } from "@spiich/shared";
 import { Router } from "express";
 import { HTTP_STATUS } from "@spiich/shared";
 import { parseRequest } from "@spiich/middleware";
-import { createAccount } from "../services/accountsService.ts";
-import { listAccounts } from "../services/accountsService.ts";
+import {
+  archiveAccount,
+  createAccount,
+  listAccounts,
+  restoreAccount,
+  updateAccount,
+} from "../services/accountsService.ts";
 import { getAccountLedger } from "../services/reportsService.ts";
 import { accountParamsSchema } from "./accountParamsSchema.ts";
 import type { AccountsDependencies } from "./types.ts";
@@ -22,11 +27,42 @@ export const createAccountsRouter = ({ dbClient, logger }: AccountsDependencies)
   });
 
   router.post("/", async (request, response) => {
-    const parsedAccountsBody = parseRequest(createAccountRequestSchema, request.body);
+    const parsedAccountBody = parseRequest(createAccountRequestSchema, request.body);
     const userId = request.userId;
-    const account = await createAccount({ dbClient, logger: accountsLogger, userId, request: parsedAccountsBody });
+    const account = await createAccount({ dbClient, logger: accountsLogger, userId, request: parsedAccountBody });
 
     response.status(HTTP_STATUS.created).json(account);
+  });
+
+  router.patch("/:accountId", async (request, response) => {
+    const { accountId } = parseRequest(accountParamsSchema, request.params);
+    const parsedAccountChanges = parseRequest(updateAccountRequestSchema, request.body);
+    const userId = request.userId;
+    const account = await updateAccount({
+      dbClient,
+      logger: accountsLogger,
+      userId,
+      accountId,
+      request: parsedAccountChanges,
+    });
+
+    response.json(account);
+  });
+
+  router.post("/:accountId/archive", async (request, response) => {
+    const { accountId } = parseRequest(accountParamsSchema, request.params);
+    const userId = request.userId;
+    const account = await archiveAccount({ dbClient, logger: accountsLogger, userId, accountId });
+
+    response.json(account);
+  });
+
+  router.post("/:accountId/restore", async (request, response) => {
+    const { accountId } = parseRequest(accountParamsSchema, request.params);
+    const userId = request.userId;
+    const account = await restoreAccount({ dbClient, logger: accountsLogger, userId, accountId });
+
+    response.json(account);
   });
 
   router.get("/:accountId/ledger", async (request, response) => {

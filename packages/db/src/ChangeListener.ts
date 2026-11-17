@@ -69,7 +69,9 @@ export class ChangeListener {
     if (this.isClosed || this.isReconnecting) return;
 
     this.isReconnecting = true;
+
     this.options.logger.warn({ err: error, channel: this.options.channel }, "change listener lost its connection");
+
     void this.client?.end().catch(() => undefined);
     this.client = null;
 

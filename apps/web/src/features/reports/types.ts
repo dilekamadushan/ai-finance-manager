@@ -20,8 +20,10 @@ export type ReportQuery = Partial<Record<ReportSearchKey, string | number | unde
 
 export type QuickRange = { label: string; from: string; to: string };
 
+/** `subtitle` sits under the title, e.g. the account type on a ledger. */
 export type ReportPageLayoutProps = {
   title: string;
+  subtitle?: string;
   crumbs: { label: string; to?: string }[];
   filters?: ReactNode;
   toolbar?: ReactNode;

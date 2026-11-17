@@ -21,7 +21,10 @@ export const collectJudgeEvidence = async (
     to: flaggedEntry.date,
     pageSize: JUDGE_HISTORY_LINES,
   };
-  const accountHistory = flaggedAccountId ? await apiClient.getAccountLedger(flaggedAccountId, historySearch) : null;
+
+  let accountHistory: JudgeEvidence["accountHistory"] = null;
+
+  if (flaggedAccountId) accountHistory = await apiClient.getAccountLedger(flaggedAccountId, historySearch);
 
   return { flaggedEntry, relatedEntry, accountHistory };
 };

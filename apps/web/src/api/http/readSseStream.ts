@@ -9,9 +9,9 @@ export const readSseStream = async <Event>(response: Response, onEvent: (event: 
   let pendingText = "";
 
   for (let textChunk = await streamReader.read(); !textChunk.done; textChunk = await streamReader.read()) {
-    const parsedEventStream = parseSseEvents<Event>(pendingText + textChunk.value);
+    const parsedSseChunk = parseSseEvents<Event>(pendingText + textChunk.value);
 
-    pendingText = parsedEventStream.incompleteBlock;
-    parsedEventStream.events.forEach(onEvent);
+    pendingText = parsedSseChunk.incompleteBlock;
+    parsedSseChunk.events.forEach(onEvent);
   }
 };
