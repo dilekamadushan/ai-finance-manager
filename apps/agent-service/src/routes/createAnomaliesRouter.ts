@@ -47,7 +47,6 @@ export const createAnomaliesRouter = ({
   router.post("/detection-runs", async (request, response) => {
     const identity = {
       userId: request.userId,
-      authorization: request.header("authorization") ?? "",
       correlationId: getCorrelationId() ?? randomUUID(),
     };
     const { status } = await anomalyDetectionRunner.startDetection(identity, "manual");

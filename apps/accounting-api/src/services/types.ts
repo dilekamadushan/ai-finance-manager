@@ -106,3 +106,5 @@ export type RecurringContext = { dbClient: DbClient; logger: Logger };
 
 /** No `currencyCode` means the user's base currency. */
 export type RunCurrencyRequest = { userId: string; currencyCode: string | undefined; onDate: string };
+
+export type ListUsersOptions = { dbClient: DbClient; logger: Logger };

@@ -55,6 +55,8 @@ browser / Claude / ChatGPT
 - Built: `list_accounts`, `search_transactions`, `get_transaction`, `get_trial_balance`, `get_income_statement`, `get_balance_sheet`, `get_account_ledger` (read only), `create_draft_entry` (draft only).
 - Stateless Streamable HTTP on Express (official MCP TypeScript SDK); calls accounting-api only, forwarding the caller's token and correlation id.
 - Exposing `/mcp` publicly would need OAuth or an API key first (not needed for the assignment).
+- **Service credentials:** services call each other with one shared secret, `SERVICE_API_KEY` (`X-Api-Key`), plus the user they act for (`X-User-Id`), never a browser's token. accounting-api trusts `X-User-Id` only with the key; a wrong key is 401, the key without a user 400. agent-service calls accounting-mcp this way, and accounting-mcp passes it on; an outside MCP client without the key keeps using its own token (or the demo user), so it can't act for someone else. `GET /internal/users` (key only, outside `/api`, so the gateway never exposes it) lists every user.
+- **Nightly anomaly checks** run for every user from `/internal/users`, one at a time; a user already checked that day is skipped, and one failure is logged without stopping the rest.
 
 ### Agent service
 

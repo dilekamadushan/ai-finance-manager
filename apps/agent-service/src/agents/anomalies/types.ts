@@ -41,7 +41,8 @@ export type AnomaliesAgentsOptions = {
 };
 
 /** What a check needs to act as one user: their token for every call, and a correlation id for its logs. */
-export type AnomalyDetectionIdentity = { userId: string; authorization: string; correlationId: string };
+/** Who a check is for; its calls act for that user with the service key, under this correlation id. */
+export type AnomalyDetectionIdentity = { userId: string; correlationId: string };
 
 /** The whole period, loaded by code: every posted entry in it and the chart of accounts. */
 export type PeriodRecords = { accounts: Account[]; entries: JournalEntry[] };

@@ -57,6 +57,11 @@ export const HTTP_STATUS = {
   serviceUnavailable: 503,
 } as const;
 
+/** A service calling another sends the shared key here, and the user it acts for in the next header. */
+export const SERVICE_API_KEY_HEADER = "x-api-key";
+
+export const ACTING_USER_ID_HEADER = "x-user-id";
+
 export const DEMO_USER_ID = "00000000-0000-4000-8000-000000000001";
 
 /** Used when a request has no token (there is no login yet). Its `sub` is the demo user's id. */

@@ -16,9 +16,12 @@ import {
   DEFAULT_RATE_LIMIT_WRITE_MAX,
   API_KEY_REQUIRED,
   MAX_HOUR_UTC,
+  MIN_SERVICE_API_KEY_LENGTH,
 } from "./constants.ts";
 
 export const configSchema = z.object({
+  // Shared by Tally's services to call each other; a secret, from the environment only.
+  SERVICE_API_KEY: z.string().min(MIN_SERVICE_API_KEY_LENGTH),
   PORT: z.coerce.number().int().positive().default(DEFAULT_PORT),
   DATABASE_URL: z.url(),
   ACCOUNTING_MCP_URL: z.url(),

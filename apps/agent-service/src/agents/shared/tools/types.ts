@@ -1,7 +1,8 @@
 import type { MCPClient } from "@mastra/mcp";
 import type { CALCULATION_OPERATIONS } from "./constants.ts";
 
-export type McpToolLoaderOptions = { url: string; timeoutMs: number };
+/** `serviceApiKey` authenticates agent-service to accounting-mcp; each call says which user it acts for. */
+export type McpToolLoaderOptions = { url: string; timeoutMs: number; serviceApiKey: string };
 
 export type McpTools = Awaited<ReturnType<MCPClient["listToolsets"]>>[string];
 

@@ -7,10 +7,12 @@ import { EVAL_JUDGE_ID } from "../constants.ts";
 import { judgementSchema } from "./judgementSchema.ts";
 import { JUDGE_INSTRUCTIONS } from "./judgeInstructions.ts";
 import type { AgentTurn } from "../types.ts";
+import { TEST_SERVICE_API_KEY } from "../../../accounting-api/tests/helpers/constants.ts";
 
 const config = loadConfig({
   ...process.env,
   DATABASE_URL: TEST_DATABASE_URL,
+  SERVICE_API_KEY: TEST_SERVICE_API_KEY,
   ACCOUNTING_MCP_URL: UNUSED_ACCOUNTING_API_URL,
   ACCOUNTING_API_URL: UNUSED_ACCOUNTING_API_URL,
 });

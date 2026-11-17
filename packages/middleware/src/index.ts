@@ -13,6 +13,8 @@ export { openSseStream, sendSseEvent } from "./openSseStream.ts";
 export { parseRequest } from "./parseRequest.ts";
 export { hashRequest } from "./hashRequest.ts";
 export { requireIdempotencyKey } from "./requireIdempotencyKey.ts";
+export { requireServiceApiKey } from "./requireServiceApiKey.ts";
+export { isValidServiceApiKey } from "./isValidServiceApiKey.ts";
 export type {
   AuthOptions,
   ChangeSource,
@@ -24,5 +26,6 @@ export type {
   RateLimitDependencies,
   RequestLoggerOptions,
   RequestTimeLimitOptions,
+  ServiceKeyOptions,
   SseEvent,
 } from "./types.ts";

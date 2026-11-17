@@ -1,6 +1,7 @@
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { type Request, type Response, Router } from "express";
 import { createAccountingApiClient } from "@spiich/accounting-client";
+import { SERVICE_API_KEY_HEADER } from "@spiich/shared";
 import { createMcpServer } from "../mcp/createMcpServer.ts";
 import { JSON_RPC_SERVER_ERROR, METHOD_NOT_ALLOWED_STATUS } from "./constants.ts";
 import type { McpRouterDependencies } from "./types.ts";
@@ -13,17 +14,22 @@ const rejectMethod = (_request: Request, response: Response) => {
     .json({ jsonrpc: "2.0", error: { code: JSON_RPC_SERVER_ERROR, message: "Method not allowed." }, id: null });
 };
 
-/** One MCP server per request, acting as the caller: their Authorization header goes to accounting-api. */
+/**
+ * One MCP server per request, acting as the caller: agent-service (its key, checked by the auth middleware, and the user
+ * it acts for) calls accounting-api with the key; an outside MCP client's own Authorization header is forwarded as it is.
+ */
 export const createMcpRouter = ({ config, logger }: McpRouterDependencies) => {
   const router = Router();
   const mcpLogger = logger.child({ feature: "mcp" });
   const clientLogger = logger.child({ feature: "accounting-api-client" });
 
   router.post("/", async (request, response) => {
+    const isServiceCall = request.header(SERVICE_API_KEY_HEADER) !== undefined;
     const apiClient = createAccountingApiClient({
       ...config.accountingApi,
       logger: clientLogger,
       authorization: request.header("authorization"),
+      serviceCredentials: isServiceCall ? { apiKey: config.serviceApiKey, userId: request.userId } : undefined,
     });
     const server = createMcpServer({ apiClient, logger: mcpLogger });
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });

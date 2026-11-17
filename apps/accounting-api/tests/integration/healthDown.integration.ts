@@ -6,6 +6,7 @@ import { SILENT_CHANGE_SOURCE } from "../helpers/constants.ts";
 import { createApp } from "../../src/app/createApp.ts";
 import { loadConfig } from "../../src/config/loadConfig.ts";
 import { createDrizzleClient } from "../../src/db/createDrizzleClient.ts";
+import { TEST_SERVICE_API_KEY } from "../helpers/constants.ts";
 
 const UNREACHABLE_DATABASE_URL = "postgres://postgres:wrong@localhost:1/nowhere";
 
@@ -16,7 +17,7 @@ describe("GET /api/health when the database is unreachable", () => {
     const pool = createPool({ connectionString: UNREACHABLE_DATABASE_URL, applicationName: "health-down-test" });
     const healthPool = createHealthPool(UNREACHABLE_DATABASE_URL, "health-down-test");
     const app = createApp({
-      config: loadConfig({ DATABASE_URL: UNREACHABLE_DATABASE_URL }),
+      config: loadConfig({ DATABASE_URL: UNREACHABLE_DATABASE_URL, SERVICE_API_KEY: TEST_SERVICE_API_KEY }),
       dbClient: createDrizzleClient(pool),
       pool,
       healthPool,

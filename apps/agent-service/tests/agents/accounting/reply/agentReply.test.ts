@@ -1,5 +1,5 @@
 import type { Logger } from "@spiich/logger";
-import { DEMO_AUTH_TOKEN } from "@spiich/shared";
+import { DEMO_AUTH_TOKEN, DEMO_USER_ID } from "@spiich/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { listConversations, sendMessage, startConversation } from "../../../helpers/agentClient.ts";
 import { createScriptedModel } from "../../../helpers/createScriptedModel.ts";
@@ -7,6 +7,7 @@ import { startAgentService } from "../../../helpers/startAgentService.ts";
 import { createCapturingLogger } from "../../../helpers/createCapturingLogger.ts";
 import { findClosedPortUrl } from "../../../helpers/findClosedPortUrl.ts";
 import { startFakeAccountingMcp } from "../../../helpers/startFakeAccountingMcp.ts";
+import { TEST_SERVICE_API_KEY } from "../../../../../accounting-api/tests/helpers/constants.ts";
 
 const ERROR_LEVEL = 50;
 const WARN_LEVEL = 40;
@@ -98,7 +99,14 @@ describe("'pay rent 200 SEK'", () => {
     ]);
 
     expect(mcp.calls.map((call) => call.tool)).toEqual(["list_accounts", "create_draft_entry"]);
-    expect(mcp.calls[1]!.headers).toEqual({ authorization: auth.authorization, correlationId: "agent-int-0001" });
+
+    // agent-service calls accounting-mcp with its own key for the user, never with the browser's token.
+    expect(mcp.calls[1]!.headers).toEqual({
+      authorization: undefined,
+      serviceApiKey: TEST_SERVICE_API_KEY,
+      actingUserId: DEMO_USER_ID,
+      correlationId: "agent-int-0001",
+    });
   });
 });
 

@@ -8,8 +8,9 @@ export type AnomalyDetectionSettings = { scheduled: boolean; hourUtc: number; li
 export type Config = {
   port: number;
   databaseUrl: string;
-  accountingMcp: { url: string; timeoutMs: number };
-  accountingApi: { url: string; timeoutMs: number };
+  /** Both are called with the shared service key, acting for the user a reply or check is for. */
+  accountingMcp: { url: string; timeoutMs: number; serviceApiKey: string };
+  accountingApi: { url: string; timeoutMs: number; serviceApiKey: string };
   llm: { apiKey: string; model: string };
   agentLimits: AgentLimits;
   anomalyDetection: AnomalyDetectionSettings;

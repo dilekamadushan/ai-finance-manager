@@ -32,12 +32,9 @@ export const ACCOUNTING_SERVER = "accounting";
 
 /** Request context keys carried from the HTTP request into tool calls. */
 export const REQUEST_CONTEXT_KEYS = {
-  authorization: "authorization",
   correlationId: "correlationId",
   conversationType: "conversationType",
   userId: "userId",
 } as const;
-
-export const AUTHORIZATION_HEADER = "authorization";
 
 export const MCP_TOOLS_UNAVAILABLE = "accounting-mcp tools are unavailable";

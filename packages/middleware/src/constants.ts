@@ -4,6 +4,8 @@ export const READ_ONLY_METHODS: readonly string[] = ["GET", "HEAD", "OPTIONS"];
 
 export const BEARER_PREFIX = "Bearer ";
 
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const IDEMPOTENCY_KEY_HEADER = "idempotency-key";
 export const IDEMPOTENCY_REPLAYED_HEADER = "idempotent-replayed";
 export const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_-]{8,128}$/;

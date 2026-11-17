@@ -11,12 +11,14 @@ import { createApp } from "../../src/app/createApp.ts";
 import { loadConfig } from "../../src/config/loadConfig.ts";
 import { createDrizzleClient } from "../../src/db/createDrizzleClient.ts";
 import { TEST_DATABASE_URL, UNUSED_ACCOUNTING_API_URL } from "./constants.ts";
+import { TEST_SERVICE_API_KEY } from "../../../accounting-api/tests/helpers/constants.ts";
 
 /** The real agent-service with Claude and agent_test; anomaly checks need `accountingApiUrl` to read the records. */
 export const startRealAgentService = async (accountingMcpUrl: string, accountingApiUrl = UNUSED_ACCOUNTING_API_URL) => {
   const config = loadConfig({
     ...process.env,
     DATABASE_URL: TEST_DATABASE_URL,
+    SERVICE_API_KEY: TEST_SERVICE_API_KEY,
     ACCOUNTING_MCP_URL: accountingMcpUrl,
     ACCOUNTING_API_URL: accountingApiUrl,
     ANOMALY_DETECTION_ENABLED: "false",

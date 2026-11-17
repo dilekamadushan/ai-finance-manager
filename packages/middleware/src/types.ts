@@ -38,7 +38,10 @@ export type IdempotencyStore = {
 
 export type IdempotencyOptions = { store: IdempotencyStore; logger: Logger };
 
-export type AuthOptions = { defaultToken: string };
+/** `serviceApiKey` lets agent-service and accounting-mcp act for a user with the shared key instead of a token. */
+export type AuthOptions = { defaultToken: string; serviceApiKey: string };
+
+export type ServiceKeyOptions = { serviceApiKey: string };
 
 declare module "express-serve-static-core" {
   interface Request {

@@ -11,3 +11,6 @@ export const EXIT_CODE_FAILURE = 1;
 
 /** Recurring recurring transactions are checked for due runs this often, and once at start-up. */
 export const DEFAULT_RECURRING_INTERVAL_MS = 3_600_000;
+
+/** Long enough that it can't be guessed. */
+export const MIN_SERVICE_API_KEY_LENGTH = 32;

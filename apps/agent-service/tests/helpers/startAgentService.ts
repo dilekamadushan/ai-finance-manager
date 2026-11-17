@@ -14,6 +14,7 @@ import { createDrizzleClient } from "../../src/db/createDrizzleClient.ts";
 import { ALL_CLAIMS_BACKED, TEST_DATABASE_URL, UNUSED_ACCOUNTING_API_URL } from "./constants.ts";
 import { createScriptedModel } from "./createScriptedModel.ts";
 import type { AgentServiceOptions } from "./types.ts";
+import { TEST_SERVICE_API_KEY } from "../../../accounting-api/tests/helpers/constants.ts";
 
 /** agent-service on a random port with a scripted model and in-memory storage: no Claude, no database. */
 export const startAgentService = async ({
@@ -26,6 +27,7 @@ export const startAgentService = async ({
 }: AgentServiceOptions) => {
   const config = loadConfig({
     DATABASE_URL: TEST_DATABASE_URL,
+    SERVICE_API_KEY: TEST_SERVICE_API_KEY,
     ACCOUNTING_MCP_URL: mcpUrl,
     ANTHROPIC_API_KEY: "test-key-unused",
     ACCOUNTING_API_URL: UNUSED_ACCOUNTING_API_URL,

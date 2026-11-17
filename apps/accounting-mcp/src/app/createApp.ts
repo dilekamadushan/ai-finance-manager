@@ -33,7 +33,7 @@ export const createApp = ({ config, logger }: AppDependencies) => {
   app.use(
     MCP_PATH,
     limiters.allRequests,
-    createAuthMiddleware({ defaultToken: DEMO_AUTH_TOKEN }),
+    createAuthMiddleware({ defaultToken: DEMO_AUTH_TOKEN, serviceApiKey: config.serviceApiKey }),
     createMcpRouter({ config, logger })
   );
 

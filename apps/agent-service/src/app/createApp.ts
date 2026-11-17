@@ -63,7 +63,7 @@ export const createApp = ({
     `${AGENT_PREFIX}/conversations`,
     limiters.allRequests,
     limiters.writes,
-    createAuthMiddleware({ defaultToken: DEMO_AUTH_TOKEN }),
+    createAuthMiddleware({ defaultToken: DEMO_AUTH_TOKEN, serviceApiKey: config.accountingApi.serviceApiKey }),
     createConversationsRouter({
       accountingAgentRuntime,
       dbClient,
@@ -76,7 +76,7 @@ export const createApp = ({
     `${AGENT_PREFIX}/anomalies`,
     limiters.allRequests,
     limiters.writes,
-    createAuthMiddleware({ defaultToken: DEMO_AUTH_TOKEN }),
+    createAuthMiddleware({ defaultToken: DEMO_AUTH_TOKEN, serviceApiKey: config.accountingApi.serviceApiKey }),
     createAnomaliesRouter({ dbClient, anomalyChanges, anomalyDetectionRunner: anomaliesRuntime.detectionRunner })
   );
 

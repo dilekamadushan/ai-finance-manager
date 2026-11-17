@@ -381,3 +381,6 @@ export type RecurringTransaction = {
   total: Money;
   lines: JournalLine[];
 };
+
+/** Every user, for services that work for each of them (the nightly anomaly checks); internal only. */
+export type UserList = { items: { id: string }[] };

@@ -6,14 +6,22 @@ import { createAuthMiddleware } from "@spiich/middleware";
 import { createErrorHandler } from "@spiich/middleware";
 import { createIdempotencyMiddleware } from "@spiich/middleware";
 import { createRateLimiters } from "@spiich/middleware";
-import { API_PREFIX, HEALTH_PATH, JSON_BODY_LIMIT, REQUEST_TIME_LIMIT_MS, TRUSTED_PROXY_HOPS } from "./constants.ts";
-import { handleNotFound } from "@spiich/middleware";
+import {
+  API_PREFIX,
+  HEALTH_PATH,
+  INTERNAL_PREFIX,
+  JSON_BODY_LIMIT,
+  REQUEST_TIME_LIMIT_MS,
+  TRUSTED_PROXY_HOPS,
+} from "./constants.ts";
+import { handleNotFound, requireServiceApiKey } from "@spiich/middleware";
 import { createAccountsRouter } from "../routes/createAccountsRouter.ts";
 import { createEntriesRouter } from "../routes/createEntriesRouter.ts";
 import { createHealthRouter } from "../routes/createHealthRouter.ts";
 import { createReportsRouter } from "../routes/createReportsRouter.ts";
 import { createDashboardRouter } from "../routes/createDashboardRouter.ts";
 import { createRecurringTransactionsRouter } from "../routes/createRecurringTransactionsRouter.ts";
+import { createInternalRouter } from "../routes/createInternalRouter.ts";
 import { createIdempotencyStore } from "./createIdempotencyStore.ts";
 import type { AppDependencies } from "./types.ts";
 
@@ -32,7 +40,19 @@ export const createApp = ({ config, dbClient, healthPool, ledgerChanges, logger 
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
 
   app.use(HEALTH_PATH, createHealthRouter({ pool: healthPool, logger: logger.child({ feature: "health" }) }));
-  app.use(API_PREFIX, limiters.allRequests, limiters.writes, createAuthMiddleware({ defaultToken: DEMO_AUTH_TOKEN }));
+
+  app.use(
+    API_PREFIX,
+    limiters.allRequests,
+    limiters.writes,
+    createAuthMiddleware({ defaultToken: DEMO_AUTH_TOKEN, serviceApiKey: config.serviceApiKey })
+  );
+
+  app.use(
+    INTERNAL_PREFIX,
+    requireServiceApiKey({ serviceApiKey: config.serviceApiKey }),
+    createInternalRouter({ dbClient, logger })
+  );
 
   app.use(
     `${API_PREFIX}/accounts`,

@@ -15,8 +15,16 @@ export const loadConfig = (environment: NodeJS.ProcessEnv = process.env): Config
   return {
     port: values.PORT,
     databaseUrl: values.DATABASE_URL,
-    accountingMcp: { url: values.ACCOUNTING_MCP_URL, timeoutMs: values.MCP_TIMEOUT_MS },
-    accountingApi: { url: values.ACCOUNTING_API_URL, timeoutMs: values.MCP_TIMEOUT_MS },
+    accountingMcp: {
+      url: values.ACCOUNTING_MCP_URL,
+      timeoutMs: values.MCP_TIMEOUT_MS,
+      serviceApiKey: values.SERVICE_API_KEY,
+    },
+    accountingApi: {
+      url: values.ACCOUNTING_API_URL,
+      timeoutMs: values.MCP_TIMEOUT_MS,
+      serviceApiKey: values.SERVICE_API_KEY,
+    },
     llm: { apiKey: values.ANTHROPIC_API_KEY, model: values.AGENT_MODEL },
     agentLimits: {
       maxSteps: values.AGENT_MAX_STEPS,

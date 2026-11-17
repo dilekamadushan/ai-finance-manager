@@ -1,7 +1,5 @@
-import { randomUUID } from "node:crypto";
-import { DEMO_AUTH_TOKEN, DEMO_USER_ID } from "@spiich/shared";
-import { hasFinishedAnomalyDetectionOn } from "../services/anomalyDetectionRunsService.ts";
-import { getTodayIsoDate } from "@spiich/shared";
+import { createAccountingApiClient } from "@spiich/accounting-client";
+import { checkEveryUser } from "./checkEveryUser.ts";
 import type { DailySchedule, DailyScheduleOptions, ScheduleState } from "./types.ts";
 
 export const getMillisecondsUntilHour = (now: Date, hourUtc: number) => {
@@ -14,20 +12,15 @@ export const getMillisecondsUntilHour = (now: Date, hourUtc: number) => {
   return nextRun.getTime() - now.getTime();
 };
 
-const startScheduledCheck = async ({ runner, dbClient, logger }: DailyScheduleOptions) => {
-  const identity = { userId: DEMO_USER_ID, authorization: `Bearer ${DEMO_AUTH_TOKEN}`, correlationId: randomUUID() };
-  const today = getTodayIsoDate();
-  const alreadyChecked = await hasFinishedAnomalyDetectionOn({ dbClient, userId: identity.userId, runDate: today });
+const startScheduledChecks = ({ runner, dbClient, accountingApi, logger }: DailyScheduleOptions) => {
+  const apiClient = createAccountingApiClient({
+    baseUrl: accountingApi.url,
+    timeoutMs: accountingApi.timeoutMs,
+    logger,
+    serviceCredentials: { apiKey: accountingApi.serviceApiKey },
+  });
 
-  if (alreadyChecked) {
-    logger.info({ userId: identity.userId }, "scheduled anomaly detection skipped: already checked today");
-
-    return;
-  }
-
-  const { status } = await runner.startDetection(identity, "scheduled");
-
-  logger.info({ userId: identity.userId, status }, "scheduled anomaly detection");
+  return checkEveryUser({ apiClient, runner, dbClient, logger });
 };
 
 const scheduleNextCheck = (options: DailyScheduleOptions, schedule: ScheduleState) => {
@@ -35,8 +28,8 @@ const scheduleNextCheck = (options: DailyScheduleOptions, schedule: ScheduleStat
 
   schedule.timer = setTimeout(() => {
     // Background work: a failure is logged and the next day's check is still scheduled.
-    startScheduledCheck(options).catch((error: unknown) =>
-      options.logger.error({ err: error }, "scheduled anomaly detection could not start")
+    startScheduledChecks(options).catch((error: unknown) =>
+      options.logger.error({ err: error }, "scheduled anomaly detection could not list the users")
     );
 
     scheduleNextCheck(options, schedule);
