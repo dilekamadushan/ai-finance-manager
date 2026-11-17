@@ -1,4 +1,4 @@
-import type { AgentReplyEnd, AgentStreamEvent } from "@spiich/shared";
+import type { AgentStreamEvent } from "@spiich/shared";
 import { getTodayIsoDate } from "@spiich/shared";
 import { readConversationType } from "../setup/readConversationType.ts";
 import { decideReplyEnd } from "./decideReplyEnd.ts";
@@ -12,7 +12,7 @@ import { SUGGEST_ACCOUNTS_TOOL } from "../tools/constants.ts";
 import { mapMastraChunkToStreamEvents } from "../../../mappers/mapMastraChunkToStreamEvents.ts";
 import { readToolFailure } from "../../../mappers/readToolFailure.ts";
 import type { ChunkLike } from "../../shared/types.ts";
-import type { AgentReplyRun, ReplySummary, ReplyUsage } from "../types.ts";
+import type { AgentReplyResult, AgentReplyRun, ReplySummary, ReplyUsage } from "../types.ts";
 
 const summarizeUsage = ({ inputTokens, outputTokens, cachedInputTokens }: ReplyUsage) => ({
   inputTokens,
@@ -32,7 +32,12 @@ const recordEvent = (summary: ReplySummary, event: AgentStreamEvent) => {
   if (event.type === "tool" && event.status === "started") summary.toolsUsed.push(event.name);
 };
 
-export const runAgentReply = async ({ accountingAgentRuntime, reply, emit }: AgentReplyRun): Promise<AgentReplyEnd> => {
+/** Streams one reply; the result says how it ended and the id it was saved under, which the user's rating refers to. */
+export const runAgentReply = async ({
+  accountingAgentRuntime,
+  reply,
+  emit,
+}: AgentReplyRun): Promise<AgentReplyResult> => {
   const { agent, memory, limits, logger } = accountingAgentRuntime;
 
   const startedAt = Date.now();
@@ -135,5 +140,5 @@ export const runAgentReply = async ({ accountingAgentRuntime, reply, emit }: Age
     "agent reply finished"
   );
 
-  return end;
+  return { end, messageId: agentActivityStream.messageId };
 };

@@ -81,7 +81,7 @@ describe("'pay rent 200 SEK'", () => {
       { type: "tool", name: "create_draft_entry", status: "finished" },
       { type: "draft", entry: expect.objectContaining({ number: "JE-1060", description: "Rent" }) },
       { type: "text", delta: "Drafted JE-1060: rent 200 SEK, from your business account." },
-      { type: "done", end: "answered" },
+      { type: "done", end: "answered", messageId: expect.any(String) },
     ]);
 
     expect(mcp.calls.map((call) => call.tool)).toEqual(["list_accounts", "create_draft_entry"]);
@@ -102,7 +102,7 @@ describe("asking the user", () => {
 
     expect(first.events).toEqual([
       { type: "question", question: "Paid from which account?", options: ["1930 Business account"] },
-      { type: "done", end: "asked" },
+      { type: "done", end: "asked", messageId: expect.any(String) },
     ]);
 
     expect(model.doStreamCalls).toHaveLength(1);
@@ -113,7 +113,7 @@ describe("asking the user", () => {
       text: "1930 Business account",
     });
 
-    expect(second.events.at(-1)).toEqual({ type: "done", end: "answered" });
+    expect(second.events.at(-1)).toEqual({ type: "done", end: "answered", messageId: expect.any(String) });
     expect(JSON.stringify(model.doStreamCalls[1]!.prompt)).toContain("Paid from which account?");
   });
 });
@@ -130,7 +130,7 @@ describe("limits and failures", () => {
 
     expect(model.doStreamCalls).toHaveLength(2);
     expect(events.at(-2)).toMatchObject({ type: "text", delta: expect.stringContaining("limit") });
-    expect(events.at(-1)).toEqual({ type: "done", end: "limit" });
+    expect(events.at(-1)).toEqual({ type: "done", end: "limit", messageId: expect.any(String) });
   });
 
   it("says so when the answer was cut off at the output token limit", async () => {
@@ -139,7 +139,7 @@ describe("limits and failures", () => {
     const { events } = await sendMessage({ baseUrl: service.url, conversationId: conversation.id, text: "pay rent" });
 
     expect(events.at(-2)).toMatchObject({ type: "text", delta: expect.stringContaining("cut off") });
-    expect(events.at(-1)).toEqual({ type: "done", end: "limit" });
+    expect(events.at(-1)).toEqual({ type: "done", end: "limit", messageId: expect.any(String) });
   });
 
   it("says so when the model ends without an answer, a question or a draft", async () => {
@@ -148,7 +148,7 @@ describe("limits and failures", () => {
     const { events } = await sendMessage({ baseUrl: service.url, conversationId: conversation.id, text: "pay rent" });
 
     expect(events.at(-2)).toMatchObject({ type: "text", delta: expect.stringContaining("couldn't give an answer") });
-    expect(events.at(-1)).toEqual({ type: "done", end: "answered" });
+    expect(events.at(-1)).toEqual({ type: "done", end: "answered", messageId: expect.any(String) });
   });
 
   it("gives the last allowed model call no tools, so the model answers instead of being cut off", async () => {
@@ -161,7 +161,7 @@ describe("limits and failures", () => {
 
     expect(model.doStreamCalls[0]!.toolChoice).not.toEqual({ type: "none" });
     expect(model.doStreamCalls[1]!.toolChoice).toEqual({ type: "none" });
-    expect(events.at(-1)).toEqual({ type: "done", end: "answered" });
+    expect(events.at(-1)).toEqual({ type: "done", end: "answered", messageId: expect.any(String) });
   });
 
   it("warns after an answer with a figure that isn't in the records or the message", async () => {
@@ -230,7 +230,7 @@ describe("limits and failures", () => {
 
     expect(events).toContainEqual({ type: "tool", name: "create_draft_entry", status: "failed" });
     expect(events.some((event) => event.type === "draft")).toBe(false);
-    expect(events.at(-1)).toEqual({ type: "done", end: "answered" });
+    expect(events.at(-1)).toEqual({ type: "done", end: "answered", messageId: expect.any(String) });
   });
 
   it("turns a model failure into a clear error event with the correlation id", async () => {
@@ -298,7 +298,7 @@ describe("a failed tool call", () => {
 
     expect(lastPrompt).toContain("A percentage change from zero has no value");
     expect(events).toContainEqual({ type: "tool", name: "calculate", status: "failed" });
-    expect(events.at(-1)).toEqual({ type: "done", end: "answered" });
+    expect(events.at(-1)).toEqual({ type: "done", end: "answered", messageId: expect.any(String) });
 
     expect(lines.filter((line) => line.level === WARN_LEVEL)).toEqual([
       expect.objectContaining({
@@ -355,7 +355,7 @@ describe("a question asked in plain text", () => {
       options: [],
     });
 
-    expect(events.at(-1)).toEqual({ type: "done", end: "asked" });
+    expect(events.at(-1)).toEqual({ type: "done", end: "asked", messageId: expect.any(String) });
 
     expect(lines.filter((line) => line.level === WARN_LEVEL)).toEqual([
       expect.objectContaining({
@@ -385,7 +385,7 @@ describe("suggesting accounts for the manual form", () => {
 
     expect(events.slice(-2)).toEqual([
       { type: "suggestion", lines: RENT_SUGGESTION.lines },
-      { type: "done", end: "answered" },
+      { type: "done", end: "answered", messageId: expect.any(String) },
     ]);
 
     expect(events.filter((event) => event.type === "text")).toEqual([]);

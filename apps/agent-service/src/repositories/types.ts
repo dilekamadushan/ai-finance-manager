@@ -1,6 +1,7 @@
 import type { AnomalyStatusFilter } from "@spiich/shared";
 import type { anomaliesTable } from "../db/schema/anomalies.ts";
 import type { anomalyDetectionRunsTable } from "../db/schema/anomalyDetectionRuns.ts";
+import type { messageFeedbackTable } from "../db/schema/messageFeedback.ts";
 
 export type AnomalyRow = typeof anomaliesTable.$inferSelect;
 
@@ -25,3 +26,9 @@ export type RunFinish = { runId: string; counts: AnomalyDetectionCounts & { newA
 export type RunFailure = { runId: string; failure: string };
 
 export type RunDayRef = { userId: string; runDate: string };
+
+export type MessageFeedbackRow = typeof messageFeedbackTable.$inferSelect;
+
+export type NewMessageFeedbackRow = typeof messageFeedbackTable.$inferInsert;
+
+export type ConversationFeedbackQuery = { userId: string; conversationId: string };

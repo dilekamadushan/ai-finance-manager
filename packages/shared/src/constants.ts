@@ -68,6 +68,11 @@ export const CONVERSATION_TYPES = ["entry", "chat", "suggestion"] as const;
 
 export const AGENT_MESSAGE_MAX_LENGTH = 2000;
 
+/** A user's rating of one AI reply: helpful or not. */
+export const FEEDBACK_RATINGS = ["up", "down"] as const;
+
+export const FEEDBACK_COMMENT_MAX_LENGTH = 1000;
+
 /** An account as a correction names it, "5460 Cleaning": a code, a space and the name. */
 export const ACCOUNT_LABEL_MAX_LENGTH = 120;
 

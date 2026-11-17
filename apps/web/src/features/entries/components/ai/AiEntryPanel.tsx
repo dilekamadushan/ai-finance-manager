@@ -12,7 +12,8 @@ const MANUAL_FORM_LINK = (
 );
 
 export const AiEntryPanel = () => {
-  const { messages, submitMessage, agentStatus, errorMessage, isAiUnavailable, isSending } = useAgentEntryChat();
+  const { messages, conversationId, submitMessage, agentStatus, errorMessage, isAiUnavailable, isSending } =
+    useAgentEntryChat();
   const [searchParams] = useSearchParams();
 
   return (
@@ -23,6 +24,7 @@ export const AiEntryPanel = () => {
       </div>
       <ChatThread
         messages={messages}
+        conversationId={conversationId}
         initialInputText={searchParams.get(DESCRIPTION_SEARCH_PARAM) ?? undefined}
         emptyHint="Describe a transaction, e.g. “Paid 12,000 kr office rent for December”."
         inputLabel="Describe a transaction"

@@ -249,7 +249,7 @@ describe("the agent with Claude on the demo data", () => {
     expect(debitAccount, replyLog).toMatchObject({ type: "expense", name: expect.stringMatching(/rent/i) });
     expect(creditAccount?.type, replyLog).toMatch(/^(asset|liability)$/);
     expect(listToolsUsed(events), replyLog).not.toContain(TOOLS.createDraftEntry);
-    expect(events.at(-1), replyLog).toEqual({ type: "done", end: "answered" });
+    expect(events.at(-1), replyLog).toEqual({ type: "done", end: "answered", messageId: expect.any(String) });
   });
 
   it("learns a correction: it is saved in the user's profile and the next draft for that counterparty uses it", async () => {

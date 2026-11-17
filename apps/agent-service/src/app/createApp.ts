@@ -66,6 +66,7 @@ export const createApp = ({
     createAuthMiddleware({ defaultToken: DEMO_AUTH_TOKEN }),
     createConversationsRouter({
       accountingAgentRuntime,
+      dbClient,
       limits: config.agentLimits,
       logger: logger.child({ feature: "conversations" }),
     })

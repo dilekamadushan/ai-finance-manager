@@ -54,6 +54,9 @@ export type ReplyNotice = { reason: "step-limit" | "output-limit" | "no-answer";
 
 export type ReplyOutcome = { end: AgentReplyEnd; notice: ReplyNotice | null };
 
+/** How a reply ended, and the id Mastra saved it under. */
+export type AgentReplyResult = { end: AgentReplyEnd; messageId: string };
+
 /** The token counts worth logging; the provider's raw usage is left out. */
 export type ReplyUsage = { inputTokens?: number; outputTokens?: number; cachedInputTokens?: number };
 

@@ -79,4 +79,13 @@ describe("applyAgentEvent", () => {
     expect(actions.setReplyErrorMessage).toHaveBeenCalledWith("The AI is busy. (reference abc-1)");
     expect(actions.setAgentStatus).toHaveBeenLastCalledWith(null);
   });
+
+  it("gives the finished reply the id it was saved under, so it can be rated", () => {
+    const { actions, readReply } = buildActions();
+
+    applyAgentEvent({ type: "text", delta: "Rent was 12,000 SEK." }, actions);
+    applyAgentEvent({ type: "done", end: "answered", messageId: "reply-1" }, actions);
+
+    expect(readReply()).toMatchObject({ id: "reply-1", feedback: null, text: "Rent was 12,000 SEK." });
+  });
 });

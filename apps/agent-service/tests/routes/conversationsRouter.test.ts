@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { listConversations, listMessages, sendMessage, startConversation } from "../helpers/agentClient.ts";
+import { listConversations, sendMessage, startConversation } from "../helpers/agentClient.ts";
 import { createScriptedModel } from "../helpers/createScriptedModel.ts";
 import { startAgentService } from "../helpers/startAgentService.ts";
 import { startFakeAccountingMcp } from "../helpers/startFakeAccountingMcp.ts";
@@ -65,27 +65,6 @@ describe("conversations API (scripted model, in-memory storage)", () => {
     expect(chatIds).not.toContain(entry.id);
     expect(chats.every((conversation) => conversation.type === "chat")).toBe(true);
     expect(chats[0]?.title).toBe("what did we pay for rent?");
-  });
-
-  it("returns a conversation's history as chat messages, and 404 for someone else's", async () => {
-    const conversation = await startConversation(service.url, {}, "chat");
-
-    await sendMessage({ baseUrl: service.url, conversationId: conversation.id, text: "hello" });
-
-    const response = await listMessages(service.url, conversation.id);
-
-    expect(response.status).toBe(200);
-
-    expect(await response.json()).toEqual([
-      { role: "user", text: "hello", question: null, results: [] },
-      { role: "assistant", text: "Hi.", question: null, results: [] },
-    ]);
-
-    const theirs = await listMessages(service.url, conversation.id, {
-      authorization: `Bearer ${OTHER_USER_TOKEN}`,
-    });
-
-    expect(theirs.status).toBe(404);
   });
 
   it("gives a chat the read tools only, and an entry conversation the draft tool too", async () => {

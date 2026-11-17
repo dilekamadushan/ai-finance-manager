@@ -1,0 +1,68 @@
+name: Evals
+
+# How well the AI does, as a score: real Claude on the demo data. Slow and costs money, so never on pull requests.
+on:
+  workflow_dispatch:
+    inputs:
+      filter:
+        description: "Only these suites, e.g. askAi or addWithAi/bills (empty runs all)"
+        required: false
+        default: ""
+  schedule:
+    - cron: "0 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  evals:
+    name: Agent evals
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      ADMIN_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/accounting_test
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      AGENT_TEST_DATABASE_URL: postgres://agent_service:agent_service@localhost:5432/agent_test
+      EVAL_FILTER: ${{ inputs.filter }}
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: psql "$ADMIN_DATABASE_URL" -c 'CREATE DATABASE accounting_test'
+      - run: psql "$ADMIN_DATABASE_URL" -c "CREATE ROLE agent_service LOGIN PASSWORD 'agent_service'" -c 'CREATE DATABASE agent_test OWNER agent_service'
+      # Fails only below the pass threshold; the score and every failed case go to the run's summary.
+      - name: Run evals
+        run: |
+          set -o pipefail
+          npm run eval -- $EVAL_FILTER 2>&1 | tee eval.log
+      - name: Write the score to the summary
+        if: always()
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          sed -n '/^Eval score:/,$p' eval.log >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

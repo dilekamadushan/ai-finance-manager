@@ -28,6 +28,7 @@ const mapStoredMessage = (message: StoredMessage): ChatMessage => {
   const invocations = parts.map(readToolInvocation).filter((invocation) => invocation !== null);
 
   return {
+    id: message.id,
     role: message.role === "user" ? "user" : "assistant",
     text: readText(parts),
     question: readQuestion(invocations),
@@ -38,7 +39,7 @@ const mapStoredMessage = (message: StoredMessage): ChatMessage => {
 const hasContent = (message: ChatMessage) =>
   message.text.trim() !== "" || message.question !== null || message.results.length > 0;
 
-// One reply can be stored as several assistant messages (one per step); the chat shows it as one bubble.
+// One reply can be stored as several assistant messages (one per step); the chat shows it as one bubble, with the first id.
 const mergeReplySteps = (messages: ChatMessage[], next: ChatMessage): ChatMessage[] => {
   const previous = messages.at(-1);
 
@@ -47,6 +48,7 @@ const mergeReplySteps = (messages: ChatMessage[], next: ChatMessage): ChatMessag
   return [
     ...messages.slice(0, -1),
     {
+      id: previous.id,
       role: "assistant",
       text: previous.text + next.text,
       question: next.question ?? previous.question,

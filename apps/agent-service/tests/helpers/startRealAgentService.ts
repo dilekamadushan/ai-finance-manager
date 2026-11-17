@@ -12,13 +12,13 @@ import { loadConfig } from "../../src/config/loadConfig.ts";
 import { createDrizzleClient } from "../../src/db/createDrizzleClient.ts";
 import { TEST_DATABASE_URL, UNUSED_ACCOUNTING_API_URL } from "./constants.ts";
 
-/** The real agent-service with Claude and agent_test, calling accounting-mcp at `accountingMcpUrl`. */
-export const startRealAgentService = async (accountingMcpUrl: string) => {
+/** The real agent-service with Claude and agent_test; anomaly checks need `accountingApiUrl` to read the records. */
+export const startRealAgentService = async (accountingMcpUrl: string, accountingApiUrl = UNUSED_ACCOUNTING_API_URL) => {
   const config = loadConfig({
     ...process.env,
     DATABASE_URL: TEST_DATABASE_URL,
     ACCOUNTING_MCP_URL: accountingMcpUrl,
-    ACCOUNTING_API_URL: UNUSED_ACCOUNTING_API_URL,
+    ACCOUNTING_API_URL: accountingApiUrl,
     ANOMALY_DETECTION_ENABLED: "false",
   });
   const logger = createLogger({ service: "agent-service", level: process.env.TEST_LOG_LEVEL ?? "silent" });

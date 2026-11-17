@@ -39,5 +39,12 @@ export const applyAgentEvent = (event: AgentStreamEvent, actions: AgentEventActi
     );
   }
 
+  // The reply is saved now, so it has the id its rating refers to.
+  if (event.type === "done" && event.messageId) {
+    const messageId = event.messageId;
+
+    actions.updateReply((reply) => ({ ...reply, id: messageId, feedback: null }));
+  }
+
   if (event.type === "done" || event.type === "error") actions.setAgentStatus(null);
 };

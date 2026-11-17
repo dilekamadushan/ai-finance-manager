@@ -2,11 +2,12 @@ import { MarkdownText } from "@/components/common/MarkdownText.tsx";
 import { Button } from "@/components/ui/Button.tsx";
 import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import type { AiChatMessageProps } from "../types.ts";
+import { MessageFeedback } from "./MessageFeedback.tsx";
 import { ReportResult } from "./ReportResult.tsx";
 import { TransactionsResult } from "./TransactionsResult.tsx";
 
-/** One chat bubble: the AI's Markdown answer, the entries it found, and answer buttons for an open question. */
-export const AiChatMessage = ({ message, showOptions, onChooseOption }: AiChatMessageProps) => (
+/** One chat bubble: the AI's Markdown answer, the entries it found, answer buttons for an open question, and 👍 / 👎. */
+export const AiChatMessage = ({ message, conversationId, showOptions, onChooseOption }: AiChatMessageProps) => (
   <div
     className={mergeClassNames(
       "flex max-w-[90%] flex-col gap-2 rounded-2xl px-3.5 py-3 text-sm",
@@ -41,6 +42,9 @@ export const AiChatMessage = ({ message, showOptions, onChooseOption }: AiChatMe
           </Button>
         ))}
       </div>
+    ) : null}
+    {message.role === "assistant" && message.id && conversationId ? (
+      <MessageFeedback conversationId={conversationId} messageId={message.id} savedRating={message.feedback ?? null} />
     ) : null}
   </div>
 );

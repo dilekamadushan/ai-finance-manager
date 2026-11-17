@@ -7,6 +7,7 @@ import {
   createConversationRequestSchema,
   HTTP_STATUS,
   listConversationsQuerySchema,
+  messageFeedbackRequestSchema,
   sendMessageRequestSchema,
 } from "@spiich/shared";
 import { type Request, Router } from "express";
@@ -21,10 +22,13 @@ import {
 } from "../services/conversationsService.ts";
 import { handleReplyError } from "../errors/handleReplyError.ts";
 import { recordAccountCorrection } from "../services/correctionsService.ts";
+import { saveMessageFeedback } from "../services/messageFeedbackService.ts";
 import { REQUEST_CONTEXT_KEYS } from "../agents/shared/tools/constants.ts";
 import type { ConversationsDependencies } from "./types.ts";
 
 const conversationParamsSchema = z.object({ conversationId: z.uuid() });
+
+const messageParamsSchema = z.object({ conversationId: z.uuid(), messageId: z.uuid() });
 
 // Carries the caller's token, id and correlation id into tool calls, and the conversation type that picks the prompt and tools
 const buildRequestContext = (request: Request, conversationType: ConversationType) => {
@@ -38,7 +42,12 @@ const buildRequestContext = (request: Request, conversationType: ConversationTyp
   return context;
 };
 
-export const createConversationsRouter = ({ accountingAgentRuntime, limits, logger }: ConversationsDependencies) => {
+export const createConversationsRouter = ({
+  accountingAgentRuntime,
+  dbClient,
+  limits,
+  logger,
+}: ConversationsDependencies) => {
   const router = Router();
   const { memory } = accountingAgentRuntime;
 
@@ -62,7 +71,7 @@ export const createConversationsRouter = ({ accountingAgentRuntime, limits, logg
   router.get("/:conversationId/messages", async (request, response) => {
     const { conversationId } = parseRequest(conversationParamsSchema, request.params);
     const userId = request.userId;
-    const messages = await listConversationMessages({ memory, userId, conversationId });
+    const messages = await listConversationMessages({ memory, dbClient, userId, conversationId });
 
     response.json(messages);
   });
@@ -86,7 +95,7 @@ export const createConversationsRouter = ({ accountingAgentRuntime, limits, logg
     openSseStream(response);
 
     try {
-      const agentReplyEnd = await runAgentReply({
+      const agentReplyResult = await runAgentReply({
         accountingAgentRuntime,
         reply: {
           conversationId,
@@ -98,7 +107,7 @@ export const createConversationsRouter = ({ accountingAgentRuntime, limits, logg
         emit: (event) => sendSseEvent(response, event),
       });
 
-      sendSseEvent(response, { type: "done", end: agentReplyEnd });
+      sendSseEvent(response, { type: "done", end: agentReplyResult.end, messageId: agentReplyResult.messageId });
     } catch (error) {
       sendSseEvent(response, handleReplyError(error, { logger, conversationId }));
     }
@@ -115,6 +124,23 @@ export const createConversationsRouter = ({ accountingAgentRuntime, limits, logg
     await recordAccountCorrection({ accountingAgentRuntime, userId, conversationId, correction: parsedCorrectionBody });
 
     response.status(HTTP_STATUS.noContent).end();
+  });
+
+  router.put("/:conversationId/messages/:messageId/feedback", async (request, response) => {
+    const { conversationId, messageId } = parseRequest(messageParamsSchema, request.params);
+    const parsedFeedbackBody = parseRequest(messageFeedbackRequestSchema, request.body);
+    const userId = request.userId;
+    const messageFeedback = await saveMessageFeedback({
+      memory,
+      dbClient,
+      userId,
+      conversationId,
+      messageId,
+      feedback: parsedFeedbackBody,
+    });
+
+    logger.info({ conversationId, messageId, rating: messageFeedback.rating }, "message feedback saved");
+    response.json(messageFeedback);
   });
 
   return router;

@@ -22,8 +22,8 @@ describe("mapChatMessages", () => {
     ]);
 
     expect(messages).toEqual([
-      { role: "user", text: "what did we pay for rent?", question: null, results: [] },
-      { role: "assistant", text: "You paid 12,000 SEK.", question: null, results: [] },
+      { id: expect.any(String), role: "user", text: "what did we pay for rent?", question: null, results: [] },
+      { id: expect.any(String), role: "assistant", text: "You paid 12,000 SEK.", question: null, results: [] },
     ]);
   });
 
@@ -41,6 +41,7 @@ describe("mapChatMessages", () => {
     expect(searched?.results).toEqual([{ kind: "transactions", entries: [entry], total: 1 }]);
 
     expect(asked).toEqual({
+      id: expect.any(String),
       role: "assistant",
       text: "Which year?",
       question: { question: "Which year?", options: ["2025", "2026"] },
@@ -48,14 +49,17 @@ describe("mapChatMessages", () => {
     });
   });
 
-  it("shows one reply stored over several steps as one message", () => {
+  it("shows one reply stored over several steps as one message, under its first step's id", () => {
+    const firstStep = buildStored("assistant", [buildTextPart("Let me check. ")]);
+    const firstStepId = firstStep.id;
     const messages = mapChatMessages([
       buildStored("user", [buildTextPart("rent?")]),
-      buildStored("assistant", [buildTextPart("Let me check. ")]),
+      firstStep,
       buildStored("assistant", [buildTextPart("You paid 12,000 SEK.")]),
     ]);
 
     expect(messages).toHaveLength(2);
     expect(messages[1]?.text).toBe("Let me check. You paid 12,000 SEK.");
+    expect(messages[1]?.id).toBe(firstStepId);
   });
 });
