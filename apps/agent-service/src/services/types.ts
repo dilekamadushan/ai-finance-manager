@@ -1,5 +1,10 @@
 import type { Memory } from "@mastra/memory";
-import type { AccountCorrectionRequest, AnomalyStatusFilter, ConversationType } from "@spiich/shared";
+import type {
+  AccountCorrectionRequest,
+  AnomalyStatusFilter,
+  ConversationType,
+  MessageFeedbackRequest,
+} from "@spiich/shared";
 import type { AccountingAgentRuntime } from "../agents/accounting/types.ts";
 import type { DbClient } from "../db/types.ts";
 import type { ConfirmedAnomaly, StoredThread } from "../mappers/types.ts";
@@ -52,4 +57,12 @@ export type AccountCorrectionOptions = {
   userId: string;
   conversationId: string;
   correction: AccountCorrectionRequest;
+};
+
+/** The conversation's messages with the user's ratings of the AI's replies, read from agent-service's own table. */
+export type ConversationMessagesOptions = ConversationRef & { dbClient: DbClient };
+
+export type SaveMessageFeedbackOptions = ConversationMessagesOptions & {
+  messageId: string;
+  feedback: Required<MessageFeedbackRequest>;
 };

@@ -10,6 +10,7 @@ import type { reportPeriodQuerySchema } from "./schemas/reportPeriodQuerySchema.
 import type { dashboardTrendsQuerySchema } from "./schemas/dashboardTrendsQuerySchema.ts";
 import type { dismissAnomalyRequestSchema } from "./schemas/dismissAnomalyRequestSchema.ts";
 import type { accountCorrectionRequestSchema } from "./schemas/accountCorrectionRequestSchema.ts";
+import type { messageFeedbackRequestSchema } from "./schemas/messageFeedbackRequestSchema.ts";
 import type { listAnomaliesQuerySchema } from "./schemas/listAnomaliesQuerySchema.ts";
 import type {
   ANOMALY_SEVERITIES,
@@ -17,6 +18,7 @@ import type {
   ANOMALY_STATUS_FILTERS,
   ANOMALY_STATUSES,
   CONVERSATION_TYPES,
+  FEEDBACK_RATINGS,
   LIVE_UPDATE_EVENTS,
   RECURRING_FREQUENCIES,
 } from "./constants.ts";
@@ -117,8 +119,15 @@ export type AgentResult =
 
 export type ReportResultKind = Exclude<AgentResult["kind"], "transactions">;
 
-/** One message of a conversation as the chat shows it; stored history and streamed replies use the same shape. */
+export type FeedbackRating = (typeof FEEDBACK_RATINGS)[number];
+
+/**
+ * One message of a conversation as the chat shows it; stored history and streamed replies use the same shape. `id` is
+ * set once the message is saved (a streamed reply gets it when it ends); `feedback` is the user's rating of a reply.
+ */
 export type ChatMessage = {
+  id?: string;
+  feedback?: FeedbackRating | null;
   role: "user" | "assistant";
   text: string;
   question: AgentQuestion | null;
@@ -139,7 +148,7 @@ export type AgentStreamEvent =
   | { type: "suggestion"; lines: AccountSuggestion[] }
   | { type: "result"; result: AgentResult }
   | { type: "error"; message: string; correlationId: string | null }
-  | { type: "done"; end: AgentReplyEnd };
+  | { type: "done"; end: AgentReplyEnd; messageId?: string };
 
 /** The account a report line is about. */
 export type ReportAccount = { accountId: string; code: string; name: string; type: AccountType };
@@ -252,6 +261,11 @@ export type AnomalyList = { items: Anomaly[]; lastCheckedAt: string | null };
 export type DismissAnomalyRequest = z.output<typeof dismissAnomalyRequestSchema>;
 
 export type AccountCorrectionRequest = z.output<typeof accountCorrectionRequestSchema>;
+
+export type MessageFeedbackRequest = z.input<typeof messageFeedbackRequestSchema>;
+
+/** The user's saved rating of one AI reply. */
+export type MessageFeedback = { messageId: string; rating: FeedbackRating; comment: string | null };
 
 export type ListAnomaliesQuery = z.output<typeof listAnomaliesQuerySchema>;
 

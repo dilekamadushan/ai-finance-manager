@@ -34,6 +34,7 @@ export const ChatConversation = ({
   return (
     <ChatThread
       messages={messages}
+      conversationId={conversationId}
       initialInputText={initialInputText}
       emptyHint="Ask about your finances, e.g. “When did we last pay rent?” or “Show this month’s software costs.”"
       inputLabel="Ask about your finances"

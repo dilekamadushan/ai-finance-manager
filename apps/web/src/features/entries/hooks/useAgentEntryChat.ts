@@ -27,5 +27,5 @@ export const useAgentEntryChat = () => {
     onDraft: applyDraftToForm,
   });
 
-  return { messages, ...chat };
+  return { messages, conversationId, ...chat };
 };

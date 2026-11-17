@@ -1,0 +1,573 @@
+{
+  "id": "6a32c041-8113-484b-85e0-b02c9d970354",
+  "prevId": "248132e2-0a5a-428f-ba98-b75aba31d346",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.anomalies": {
+      "name": "anomalies",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "anomaly_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "severity": {
+          "name": "severity",
+          "type": "anomaly_severity",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "figures_checked": {
+          "name": "figures_checked",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "entry_id": {
+          "name": "entry_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entry_number": {
+          "name": "entry_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entry_date": {
+          "name": "entry_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entry_description": {
+          "name": "entry_description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entry_total": {
+          "name": "entry_total",
+          "type": "numeric(19, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "related_entry_id": {
+          "name": "related_entry_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "related_entry_number": {
+          "name": "related_entry_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "related_entry_date": {
+          "name": "related_entry_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "related_entry_description": {
+          "name": "related_entry_description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "related_entry_total": {
+          "name": "related_entry_total",
+          "type": "numeric(19, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "anomaly_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'open'"
+        },
+        "dismiss_note": {
+          "name": "dismiss_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dismissed_at": {
+          "name": "dismissed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolved_at": {
+          "name": "resolved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "found_in_run_id": {
+          "name": "found_in_run_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "found_at": {
+          "name": "found_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "anomalies_user_pair_unique": {
+          "name": "anomalies_user_pair_unique",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "least(\"entry_id\", \"related_entry_id\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "greatest(\"entry_id\", \"related_entry_id\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"anomalies\".\"related_entry_id\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "anomalies_user_found_index": {
+          "name": "anomalies_user_found_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "found_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "anomalies_found_in_run_id_anomaly_detection_runs_id_fk": {
+          "name": "anomalies_found_in_run_id_anomaly_detection_runs_id_fk",
+          "tableFrom": "anomalies",
+          "tableTo": "anomaly_detection_runs",
+          "columnsFrom": ["found_in_run_id"],
+          "columnsTo": ["id"],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "anomalies_user_entry_type_unique": {
+          "name": "anomalies_user_entry_type_unique",
+          "nullsNotDistinct": false,
+          "columns": ["user_id", "entry_id", "type"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "anomalies_title_not_blank": {
+          "name": "anomalies_title_not_blank",
+          "value": "length(trim(\"anomalies\".\"title\")) > 0"
+        },
+        "anomalies_reason_not_blank": {
+          "name": "anomalies_reason_not_blank",
+          "value": "length(trim(\"anomalies\".\"reason\")) > 0"
+        },
+        "anomalies_duplicate_has_related": {
+          "name": "anomalies_duplicate_has_related",
+          "value": "\"anomalies\".\"type\" <> 'duplicate' OR \"anomalies\".\"related_entry_id\" IS NOT NULL"
+        },
+        "anomalies_related_snapshot_complete": {
+          "name": "anomalies_related_snapshot_complete",
+          "value": "(\"anomalies\".\"related_entry_id\" IS NULL) = (\"anomalies\".\"related_entry_number\" IS NULL)\n        AND (\"anomalies\".\"related_entry_id\" IS NULL) = (\"anomalies\".\"related_entry_date\" IS NULL)\n        AND (\"anomalies\".\"related_entry_id\" IS NULL) = (\"anomalies\".\"related_entry_description\" IS NULL)\n        AND (\"anomalies\".\"related_entry_id\" IS NULL) = (\"anomalies\".\"related_entry_total\" IS NULL)"
+        },
+        "anomalies_dismissed_at_matches_status": {
+          "name": "anomalies_dismissed_at_matches_status",
+          "value": "(\"anomalies\".\"status\" = 'dismissed') = (\"anomalies\".\"dismissed_at\" IS NOT NULL)"
+        },
+        "anomalies_resolved_at_matches_status": {
+          "name": "anomalies_resolved_at_matches_status",
+          "value": "(\"anomalies\".\"status\" = 'resolved') = (\"anomalies\".\"resolved_at\" IS NOT NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.anomaly_detection_runs": {
+      "name": "anomaly_detection_runs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "trigger": {
+          "name": "trigger",
+          "type": "anomaly_detection_run_trigger",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "anomaly_detection_run_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'running'"
+        },
+        "run_date": {
+          "name": "run_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "period_from": {
+          "name": "period_from",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "period_to": {
+          "name": "period_to",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "proposed_count": {
+          "name": "proposed_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verified_count": {
+          "name": "verified_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "confirmed_count": {
+          "name": "confirmed_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "new_alert_count": {
+          "name": "new_alert_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "failure": {
+          "name": "failure",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "finished_at": {
+          "name": "finished_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "anomaly_detection_runs_one_running": {
+          "name": "anomaly_detection_runs_one_running",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"anomaly_detection_runs\".\"status\" = 'running'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "anomaly_detection_runs_one_scheduled_per_day": {
+          "name": "anomaly_detection_runs_one_scheduled_per_day",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "run_date",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"anomaly_detection_runs\".\"trigger\" = 'scheduled'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "anomaly_detection_runs_user_started_index": {
+          "name": "anomaly_detection_runs_user_started_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "started_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "anomaly_detection_runs_finished_at_matches_status": {
+          "name": "anomaly_detection_runs_finished_at_matches_status",
+          "value": "(\"anomaly_detection_runs\".\"status\" = 'running') = (\"anomaly_detection_runs\".\"finished_at\" IS NULL)"
+        },
+        "anomaly_detection_runs_failure_matches_status": {
+          "name": "anomaly_detection_runs_failure_matches_status",
+          "value": "(\"anomaly_detection_runs\".\"status\" = 'failed') = (\"anomaly_detection_runs\".\"failure\" IS NOT NULL)"
+        },
+        "anomaly_detection_runs_counts_when_finished": {
+          "name": "anomaly_detection_runs_counts_when_finished",
+          "value": "(\"anomaly_detection_runs\".\"status\" = 'finished') = (\"anomaly_detection_runs\".\"confirmed_count\" IS NOT NULL AND \"anomaly_detection_runs\".\"new_alert_count\" IS NOT NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.message_feedback": {
+      "name": "message_feedback",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conversation_id": {
+          "name": "conversation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message_id": {
+          "name": "message_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rating": {
+          "name": "rating",
+          "type": "feedback_rating",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "comment": {
+          "name": "comment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "message_feedback_conversation_index": {
+          "name": "message_feedback_conversation_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "conversation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "message_feedback_user_message_unique": {
+          "name": "message_feedback_user_message_unique",
+          "nullsNotDistinct": false,
+          "columns": ["user_id", "message_id"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.anomaly_detection_run_status": {
+      "name": "anomaly_detection_run_status",
+      "schema": "public",
+      "values": ["running", "finished", "failed"]
+    },
+    "public.anomaly_detection_run_trigger": {
+      "name": "anomaly_detection_run_trigger",
+      "schema": "public",
+      "values": ["scheduled", "manual"]
+    },
+    "public.anomaly_severity": {
+      "name": "anomaly_severity",
+      "schema": "public",
+      "values": ["high", "medium", "low"]
+    },
+    "public.anomaly_status": {
+      "name": "anomaly_status",
+      "schema": "public",
+      "values": ["open", "dismissed", "resolved"]
+    },
+    "public.anomaly_type": {
+      "name": "anomaly_type",
+      "schema": "public",
+      "values": ["duplicate", "unusual_amount", "unusual_pattern"]
+    },
+    "public.feedback_rating": {
+      "name": "feedback_rating",
+      "schema": "public",
+      "values": ["up", "down"]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

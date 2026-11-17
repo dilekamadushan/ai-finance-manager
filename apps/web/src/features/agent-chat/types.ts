@@ -1,5 +1,12 @@
 import type { ReactNode } from "react";
-import type { AgentResult, AgentStreamEvent, ChatMessage, ConversationType, JournalEntry } from "@spiich/shared";
+import type {
+  AgentResult,
+  AgentStreamEvent,
+  ChatMessage,
+  ConversationType,
+  FeedbackRating,
+  JournalEntry,
+} from "@spiich/shared";
 
 export type ChangeReply = (reply: ChatMessage) => ChatMessage;
 
@@ -24,8 +31,10 @@ export type AgentChatOptions = ChatMessageActions & {
   onDraft?: (entry: JournalEntry) => void;
 };
 
+/** `conversationId` lets a finished reply be rated; null before the first message started the conversation. */
 export type AiChatMessageProps = {
   message: ChatMessage;
+  conversationId: string | null;
   showOptions: boolean;
   onChooseOption: (option: string) => void;
 };
@@ -41,6 +50,7 @@ export type AiMessageInputProps = {
 
 export type ChatThreadProps = {
   messages: ChatMessage[];
+  conversationId: string | null;
   initialInputText?: string;
   emptyHint: string;
   inputLabel: string;
@@ -74,3 +84,8 @@ export type ChatConversationProps = ChatConversationLoaderProps & { initialMessa
 export type ToolStatus = Extract<AgentStreamEvent, { type: "tool" }>["status"];
 
 export type ToolStepText = Record<ToolStatus, string>;
+
+/** One reply's rating: what was saved (from history, or null), and where to save a new one. */
+export type MessageFeedbackProps = { conversationId: string; messageId: string; savedRating: FeedbackRating | null };
+
+export type MessageFeedbackOptions = MessageFeedbackProps;

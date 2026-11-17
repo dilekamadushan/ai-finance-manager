@@ -1,4 +1,4 @@
-import type { AccountType } from "@spiich/shared";
+import type { AccountType, FeedbackRating } from "@spiich/shared";
 import type { ReactNode } from "react";
 
 export type EmptyStateProps = { title: string; description: string; actions?: ReactNode };
@@ -32,3 +32,14 @@ export type PaginationProps = {
 export type BreadcrumbsProps = { crumbs: { label: string; to?: string }[] };
 
 export type AccountNameProps = { code: string; name: string; type: AccountType; className?: string };
+
+/** A rating's look only: what is chosen, whether it is saving or thanked, and what to do on a click. */
+export type FeedbackButtonsProps = {
+  rating: FeedbackRating | null;
+  isSaving: boolean;
+  isThanked: boolean;
+  errorMessage: string | null;
+  onRate: (rating: FeedbackRating) => void;
+};
+
+export type FeedbackCommentFormProps = { isSaving: boolean; onSend: (comment: string) => void; onSkip: () => void };

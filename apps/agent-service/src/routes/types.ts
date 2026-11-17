@@ -8,6 +8,7 @@ import type { AgentLimits } from "../config/types.ts";
 
 export type ConversationsDependencies = {
   accountingAgentRuntime: AccountingAgentRuntime;
+  dbClient: DbClient;
   limits: AgentLimits;
   logger: Logger;
 };

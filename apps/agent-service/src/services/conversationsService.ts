@@ -2,7 +2,14 @@ import { createNotFoundError } from "@spiich/errors";
 import { CONVERSATION_LIST_LIMIT, CONVERSATION_NOT_FOUND, TITLE_MAX_LENGTH } from "./constants.ts";
 import { mapChatMessages } from "../mappers/mapChatMessages.ts";
 import { mapConversation } from "../mappers/mapConversation.ts";
-import type { ConversationRef, CreateConversationOptions, ListConversationsOptions, TitleUpdate } from "./types.ts";
+import { selectConversationFeedback } from "../repositories/messageFeedbackRepository.ts";
+import type {
+  ConversationMessagesOptions,
+  ConversationRef,
+  CreateConversationOptions,
+  ListConversationsOptions,
+  TitleUpdate,
+} from "./types.ts";
 
 export const createConversation = async ({ memory, userId, conversationType }: CreateConversationOptions) =>
   mapConversation(await memory.createThread({ resourceId: userId, metadata: { type: conversationType } }));
@@ -33,12 +40,23 @@ export const findConversation = async ({ memory, userId, conversationId }: Conve
   return { conversationThread, conversation: mapConversation(conversationThread) };
 };
 
-export const listConversationMessages = async ({ memory, userId, conversationId }: ConversationRef) => {
+/** The conversation as the chat shows it, with the user's 👍 or 👎 on each reply they rated. */
+export const listConversationMessages = async ({
+  memory,
+  dbClient,
+  userId,
+  conversationId,
+}: ConversationMessagesOptions) => {
   await findConversation({ memory, userId, conversationId });
 
   const { messages } = await memory.recall({ threadId: conversationId, resourceId: userId, perPage: false });
+  const feedbackRows = await selectConversationFeedback(dbClient, { userId, conversationId });
+  const ratingByMessageId = new Map(feedbackRows.map((feedbackRow) => [feedbackRow.messageId, feedbackRow.rating]));
 
-  return mapChatMessages(messages);
+  return mapChatMessages(messages).map((chatMessage) => ({
+    ...chatMessage,
+    feedback: chatMessage.id ? (ratingByMessageId.get(chatMessage.id) ?? null) : null,
+  }));
 };
 
 export const setTitleFromFirstMessage = async ({ memory, thread, text }: TitleUpdate) => {

@@ -5,3 +5,5 @@ export { anomalyStatus } from "./anomalyStatus.ts";
 export { anomalyType } from "./anomalyType.ts";
 export { anomalyDetectionRunStatus } from "./anomalyDetectionRunStatus.ts";
 export { anomalyDetectionRunTrigger } from "./anomalyDetectionRunTrigger.ts";
+export { feedbackRating } from "./feedbackRating.ts";
+export { messageFeedbackTable } from "./messageFeedback.ts";
