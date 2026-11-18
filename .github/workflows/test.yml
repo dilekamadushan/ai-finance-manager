@@ -1,9 +1,8 @@
 name: Test
 
+# Pull requests only: a merge to main already passed them, and the real-Claude tests cost money. Run by hand if needed.
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
