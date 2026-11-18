@@ -163,11 +163,17 @@ export type AgentStreamEvent =
   | { type: "verification"; verification: AnswerVerification }
   | { type: "done"; end: AgentReplyEnd; messageId?: string };
 
-/** The account a report line is about. */
-export type ReportAccount = { accountId: string; code: string; name: string; type: AccountType };
+/** The account a report line is about, with the currency it holds its balance in. */
+export type ReportAccount = {
+  accountId: string;
+  code: string;
+  name: string;
+  type: AccountType;
+  currency: CurrencyCode;
+};
 
 /** One account in the trial balance: its balance in the debit or the credit column, the other is zero. */
-export type TrialBalanceRow = ReportAccount & { debit: Money; credit: Money };
+export type TrialBalanceRow = ReportAccount & { debit: Money; credit: Money; ownBalance: Money | null };
 
 /** Every account with a balance on `asOf`, in the base currency; total debits equal total credits. */
 export type TrialBalance = {
@@ -179,8 +185,11 @@ export type TrialBalance = {
   difference: Money;
 };
 
-/** An account's balance in a report, on its normal side (positive when it holds what it normally holds). */
-export type ReportLine = ReportAccount & { amount: Money };
+/**
+ * An account's balance in a report, on its normal side (positive when it holds what it normally holds). `ownBalance`
+ * is the same balance in the account's own currency, for an account in another currency than the base; else null.
+ */
+export type ReportLine = ReportAccount & { amount: Money; ownBalance: Money | null };
 
 export type ReportSection = { lines: ReportLine[]; total: Money };
 
@@ -216,6 +225,8 @@ export type AccountLedgerLine = {
   side: EntrySide;
   amount: Money;
   balance: Money;
+  ownAmount: Money | null;
+  ownBalance: Money | null;
 };
 
 /** An account's posted lines in a period with a running balance; the balances are correct on every page. */
@@ -226,6 +237,8 @@ export type AccountLedger = {
   currency: CurrencyCode;
   openingBalance: Money;
   closingBalance: Money;
+  ownOpeningBalance: Money | null;
+  ownClosingBalance: Money | null;
   periodDebits: Money;
   periodCredits: Money;
   lines: AccountLedgerLine[];
@@ -283,7 +296,8 @@ export type MessageFeedback = { messageId: string; rating: FeedbackRating; comme
 export type ListAnomaliesQuery = z.output<typeof listAnomaliesQuerySchema>;
 
 /** What starting a check answers: "started", or "running" when one is already going for this user. */
-export type AnomalyDetectionStart = { status: "started" | "running" };
+/** "scheduled": a check after posting, which starts once the user has stopped posting for a moment. */
+export type AnomalyDetectionStart = { status: "started" | "running" | "scheduled" };
 
 /** `lastCheckFailed`: the latest check stopped with an error, so its results are missing. */
 export type AnomalyDetectionStatus = { running: boolean; lastCheckFailed: boolean };
@@ -381,3 +395,6 @@ export type RecurringTransaction = {
   total: Money;
   lines: JournalLine[];
 };
+
+/** Every user, for services that work for each of them (the nightly anomaly checks); internal only. */
+export type UserList = { items: { id: string }[] };

@@ -9,6 +9,7 @@ export const startSchedules = ({ config, dbClient, anomaliesRuntime }: Schedules
     runner: anomaliesRuntime.detectionRunner,
     dbClient,
     settings: config.anomalyDetection,
+    accountingApi: config.accountingApi,
     logger: anomaliesRuntime.logger,
   });
 

@@ -31,11 +31,10 @@ const conversationParamsSchema = z.object({ conversationId: z.uuid() });
 
 const messageParamsSchema = z.object({ conversationId: z.uuid(), messageId: z.uuid() });
 
-// Carries the caller's token, id and correlation id into tool calls, and the conversation type that picks the prompt and tools
+// Carries the caller's id and correlation id into tool calls, and the conversation type that picks the prompt and tools
 const buildRequestContext = (request: Request, conversationType: ConversationType) => {
   const context = new RequestContext();
 
-  context.set(REQUEST_CONTEXT_KEYS.authorization, request.header("authorization") ?? "");
   context.set(REQUEST_CONTEXT_KEYS.correlationId, getCorrelationId() ?? "");
   context.set(REQUEST_CONTEXT_KEYS.conversationType, conversationType);
   context.set(REQUEST_CONTEXT_KEYS.userId, request.userId);

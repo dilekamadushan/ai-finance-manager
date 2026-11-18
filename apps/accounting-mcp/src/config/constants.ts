@@ -13,3 +13,6 @@ export const DEFAULT_RATE_LIMIT_WRITE_MAX = 300;
 
 /** Non-zero exit makes Docker restart the container. */
 export const EXIT_CODE_FAILURE = 1;
+
+/** Long enough that it can't be guessed. */
+export const MIN_ACCOUNTING_API_KEY_LENGTH = 32;

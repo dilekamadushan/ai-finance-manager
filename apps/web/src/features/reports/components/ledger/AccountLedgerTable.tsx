@@ -1,7 +1,7 @@
 import { Link } from "react-router";
-import { Money } from "@/components/common/Money.tsx";
 import { formatEntryDate } from "@/lib/dates/formatEntryDate.ts";
 import type { AccountLedgerTableProps } from "../../types.ts";
+import { ReportAmount } from "../table/ReportAmount.tsx";
 
 /** Opening balance, each posted line with the balance after it, and the closing balance. */
 export const AccountLedgerTable = ({ report }: AccountLedgerTableProps) => (
@@ -22,7 +22,11 @@ export const AccountLedgerTable = ({ report }: AccountLedgerTableProps) => (
           Opening balance
         </td>
         <td className="py-1.5 text-right">
-          <Money amount={report.openingBalance} />
+          <ReportAmount
+            amount={report.openingBalance}
+            ownAmount={report.ownOpeningBalance}
+            currency={report.account.currency}
+          />
         </td>
       </tr>
       {report.lines.map((line, index) => (
@@ -34,10 +38,18 @@ export const AccountLedgerTable = ({ report }: AccountLedgerTableProps) => (
             </Link>
           </td>
           <td className="py-1.5 pr-4">{line.description}</td>
-          <td className="py-1.5 pr-4 text-right">{line.side === "debit" ? <Money amount={line.amount} /> : null}</td>
-          <td className="py-1.5 pr-4 text-right">{line.side === "credit" ? <Money amount={line.amount} /> : null}</td>
+          <td className="py-1.5 pr-4 text-right">
+            {line.side === "debit" ? (
+              <ReportAmount amount={line.amount} ownAmount={line.ownAmount} currency={report.account.currency} />
+            ) : null}
+          </td>
+          <td className="py-1.5 pr-4 text-right">
+            {line.side === "credit" ? (
+              <ReportAmount amount={line.amount} ownAmount={line.ownAmount} currency={report.account.currency} />
+            ) : null}
+          </td>
           <td className="py-1.5 text-right">
-            <Money amount={line.balance} />
+            <ReportAmount amount={line.balance} ownAmount={line.ownBalance} currency={report.account.currency} />
           </td>
         </tr>
       ))}
@@ -48,7 +60,11 @@ export const AccountLedgerTable = ({ report }: AccountLedgerTableProps) => (
           Closing balance
         </th>
         <td className="py-2 text-right">
-          <Money amount={report.closingBalance} />
+          <ReportAmount
+            amount={report.closingBalance}
+            ownAmount={report.ownClosingBalance}
+            currency={report.account.currency}
+          />
         </td>
       </tr>
     </tfoot>

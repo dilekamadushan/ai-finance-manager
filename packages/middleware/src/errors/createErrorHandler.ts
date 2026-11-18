@@ -2,9 +2,9 @@ import { HTTP_STATUS } from "@spiich/shared";
 import type { NextFunction, Request, Response } from "express";
 import { buildProblemDetails } from "@spiich/errors";
 import { DatabaseError, DomainError } from "@spiich/errors";
-import { PROBLEM_LOCALS_KEY } from "./constants.ts";
+import { PROBLEM_LOCALS_KEY } from "../constants.ts";
 import { readBodyParserError } from "./readBodyParserError.ts";
-import type { ErrorHandlerOptions } from "./types.ts";
+import type { ErrorHandlerOptions } from "../types.ts";
 
 const INTERNAL_ERROR = new DomainError({
   status: HTTP_STATUS.internalError,

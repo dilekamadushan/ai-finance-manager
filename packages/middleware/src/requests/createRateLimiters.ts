@@ -1,8 +1,8 @@
 import { rateLimit } from "express-rate-limit";
 import { HTTP_STATUS } from "@spiich/shared";
 import { DomainError } from "@spiich/errors";
-import { READ_ONLY_METHODS } from "./constants.ts";
-import type { RateLimitDependencies } from "./types.ts";
+import { READ_ONLY_METHODS } from "../constants.ts";
+import type { RateLimitDependencies } from "../types.ts";
 
 const TOO_MANY_REQUESTS = new DomainError({
   status: HTTP_STATUS.tooManyRequests,

@@ -12,8 +12,11 @@ const buildRow = ({ code, type, debits = "0", credits = "0" }: Partial<AccountTo
   code: code!,
   name: `Account ${code}`,
   type: type!,
+  currency: "SEK",
   debits,
   credits,
+  ownDebits: debits,
+  ownCredits: credits,
 });
 
 const buildBankRow = (debits: string, credits = "0") => buildRow({ code: "1930", type: "asset", debits, credits });

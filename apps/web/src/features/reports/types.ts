@@ -107,3 +107,6 @@ export type LedgerCrumbsInput = { search: ReportSearch; accountLabel: string };
 
 /** A report's dates: one day (trial balance, balance sheet) or a period (income statement, ledger). */
 export type ReportPeriodSource = { asOf: string } | { from: string; to: string };
+
+/** `ownAmount` is null for an account in the base currency, which shows only `amount`. */
+export type ReportAmountProps = { amount: string; ownAmount: string | null; currency: string };

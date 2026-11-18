@@ -1,7 +1,7 @@
 import type { Response } from "express";
 import { HTTP_STATUS } from "@spiich/shared";
-import { SSE_HEARTBEAT } from "./constants.ts";
-import type { SseEvent } from "./types.ts";
+import { SSE_HEARTBEAT } from "../constants.ts";
+import type { SseEvent } from "../types.ts";
 
 export const openSseStream = (response: Response) => {
   response.status(HTTP_STATUS.ok);

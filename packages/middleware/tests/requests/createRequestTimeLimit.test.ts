@@ -2,8 +2,8 @@ import express from "express";
 import { pino } from "pino";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { createErrorHandler } from "../src/createErrorHandler.ts";
-import { createRequestTimeLimit } from "../src/createRequestTimeLimit.ts";
+import { createErrorHandler } from "../../src/errors/createErrorHandler.ts";
+import { createRequestTimeLimit } from "../../src/requests/createRequestTimeLimit.ts";
 
 const logger = pino({ level: "silent" });
 

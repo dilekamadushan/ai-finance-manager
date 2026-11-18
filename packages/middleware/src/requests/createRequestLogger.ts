@@ -1,8 +1,8 @@
 import type { IncomingMessage } from "node:http";
 import { getCorrelationId, type Logger } from "@spiich/logger";
 import { pinoHttp } from "pino-http";
-import { CLIENT_ERROR_MIN_STATUS, PROBLEM_LOCALS_KEY, SERVER_ERROR_MIN_STATUS } from "./constants.ts";
-import type { LoggedRequest, LoggedResponse, RequestLoggerOptions } from "./types.ts";
+import { CLIENT_ERROR_MIN_STATUS, PROBLEM_LOCALS_KEY, SERVER_ERROR_MIN_STATUS } from "../constants.ts";
+import type { LoggedRequest, LoggedResponse, RequestLoggerOptions } from "../types.ts";
 
 // A refused request (4xx) is worth seeing: warn. A 5xx is already logged once at error where it failed: info here.
 const selectLogLevel = (_request: IncomingMessage, response: LoggedResponse) =>

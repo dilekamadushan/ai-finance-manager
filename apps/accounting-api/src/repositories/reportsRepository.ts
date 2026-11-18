@@ -1,5 +1,6 @@
+import type { CurrencyCode } from "@spiich/shared";
 import { and, asc, eq, gte, lte, sql, type SQL } from "drizzle-orm";
-import { accountsTable, journalEntriesTable, journalLinesTable } from "../db/schema/index.ts";
+import { accountsTable, currenciesTable, journalEntriesTable, journalLinesTable } from "../db/schema/index.ts";
 import type { DatabaseExecutor } from "../db/types.ts";
 import type {
   AccountTotalsFilter,
@@ -14,8 +15,24 @@ import type {
 // A line in the base currency, unrounded: NUMERIC keeps it exact, so debits still equal credits after converting.
 const baseAmount = sql`${journalLinesTable.amount} * ${journalEntriesTable.exchangeRate}`;
 
-const buildSignedAmount = (normalSide: LedgerRange["normalSide"]) =>
-  sql`CASE WHEN ${journalLinesTable.side} = ${normalSide} THEN ${baseAmount} ELSE -(${baseAmount}) END`;
+// The line as entered: in the entry's currency, which for an account in a foreign currency is always its own.
+const ownAmount = sql`${journalLinesTable.amount}`;
+
+const buildSignedAmount = (normalSide: LedgerRange["normalSide"], amount = baseAmount) =>
+  sql`CASE WHEN ${journalLinesTable.side} = ${normalSide} THEN ${amount} ELSE -(${amount}) END`;
+
+/** An account's posted debits and credits, in the base currency and in its own (the same for a base account). */
+const accountTotalsColumns = {
+  accountId: accountsTable.id,
+  code: accountsTable.code,
+  name: accountsTable.name,
+  type: accountsTable.type,
+  currency: sql<CurrencyCode>`${currenciesTable.code}`,
+  debits: sql<string>`coalesce(sum(${baseAmount}) FILTER (WHERE ${journalLinesTable.side} = 'debit'), 0)::text`,
+  credits: sql<string>`coalesce(sum(${baseAmount}) FILTER (WHERE ${journalLinesTable.side} = 'credit'), 0)::text`,
+  ownDebits: sql<string>`coalesce(sum(${ownAmount}) FILTER (WHERE ${journalLinesTable.side} = 'debit'), 0)::text`,
+  ownCredits: sql<string>`coalesce(sum(${ownAmount}) FILTER (WHERE ${journalLinesTable.side} = 'credit'), 0)::text`,
+};
 
 const buildPostedConditions = ({ userId, from, to, accountId }: AccountTotalsFilter): SQL | undefined =>
   and(
@@ -32,19 +49,13 @@ export const selectAccountTotals = (
   filter: AccountTotalsFilter
 ): Promise<AccountTotalsRow[]> =>
   databaseExecutor
-    .select({
-      accountId: accountsTable.id,
-      code: accountsTable.code,
-      name: accountsTable.name,
-      type: accountsTable.type,
-      debits: sql<string>`coalesce(sum(${baseAmount}) FILTER (WHERE ${journalLinesTable.side} = 'debit'), 0)::text`,
-      credits: sql<string>`coalesce(sum(${baseAmount}) FILTER (WHERE ${journalLinesTable.side} = 'credit'), 0)::text`,
-    })
+    .select(accountTotalsColumns)
     .from(journalLinesTable)
     .innerJoin(journalEntriesTable, eq(journalLinesTable.entryId, journalEntriesTable.id))
     .innerJoin(accountsTable, eq(journalLinesTable.accountId, accountsTable.id))
+    .innerJoin(currenciesTable, eq(accountsTable.currencyId, currenciesTable.id))
     .where(buildPostedConditions(filter))
-    .groupBy(accountsTable.id)
+    .groupBy(accountsTable.id, currenciesTable.code)
     .orderBy(asc(accountsTable.code));
 
 /** Each account's posted debits and credits per month ("2026-11") in the period; for the dashboard's trends. */
@@ -55,20 +66,13 @@ export const selectMonthlyAccountTotals = (
   const month = sql<string>`to_char(${journalEntriesTable.entryDate}, 'YYYY-MM')`;
 
   return databaseExecutor
-    .select({
-      month,
-      accountId: accountsTable.id,
-      code: accountsTable.code,
-      name: accountsTable.name,
-      type: accountsTable.type,
-      debits: sql<string>`coalesce(sum(${baseAmount}) FILTER (WHERE ${journalLinesTable.side} = 'debit'), 0)::text`,
-      credits: sql<string>`coalesce(sum(${baseAmount}) FILTER (WHERE ${journalLinesTable.side} = 'credit'), 0)::text`,
-    })
+    .select({ month, ...accountTotalsColumns })
     .from(journalLinesTable)
     .innerJoin(journalEntriesTable, eq(journalLinesTable.entryId, journalEntriesTable.id))
     .innerJoin(accountsTable, eq(journalLinesTable.accountId, accountsTable.id))
+    .innerJoin(currenciesTable, eq(accountsTable.currencyId, currenciesTable.id))
     .where(buildPostedConditions(filter))
-    .groupBy(month, accountsTable.id)
+    .groupBy(month, accountsTable.id, currenciesTable.code)
     .orderBy(asc(month), asc(accountsTable.code));
 };
 
@@ -78,8 +82,12 @@ export const selectLedgerSummary = async (
   { userId, accountId, normalSide, from, to }: LedgerRange
 ): Promise<LedgerSummaryRow> => {
   const signedAmount = buildSignedAmount(normalSide);
+  const signedOwnAmount = buildSignedAmount(normalSide, ownAmount);
   const openingBalance = from
     ? sql<string>`coalesce(sum(${signedAmount}) FILTER (WHERE ${journalEntriesTable.entryDate} < ${from}), 0)::text`
+    : sql<string>`'0'`;
+  const ownOpeningBalance = from
+    ? sql<string>`coalesce(sum(${signedOwnAmount}) FILTER (WHERE ${journalEntriesTable.entryDate} < ${from}), 0)::text`
     : sql<string>`'0'`;
   const inPeriod = from ? sql`${journalEntriesTable.entryDate} >= ${from}` : sql`true`;
   const lineCount = sql<number>`(count(*) FILTER (WHERE ${inPeriod}))::int`;
@@ -90,6 +98,8 @@ export const selectLedgerSummary = async (
     .select({
       openingBalance,
       closingBalance: sql<string>`coalesce(sum(${signedAmount}), 0)::text`,
+      ownOpeningBalance,
+      ownClosingBalance: sql<string>`coalesce(sum(${signedOwnAmount}), 0)::text`,
       periodDebits,
       periodCredits,
       lineCount,
@@ -119,6 +129,10 @@ export const selectLedgerLines = (
         balance: sql<string>`(sum(${buildSignedAmount(normalSide)}) OVER (
           ORDER BY ${journalEntriesTable.entryDate}, ${journalEntriesTable.number}, ${journalLinesTable.lineNo}
         ))::text`.as("balance"),
+        ownAmount: sql<string>`(${ownAmount})::text`.as("own_amount"),
+        ownBalance: sql<string>`(sum(${buildSignedAmount(normalSide, ownAmount)}) OVER (
+          ORDER BY ${journalEntriesTable.entryDate}, ${journalEntriesTable.number}, ${journalLinesTable.lineNo}
+        ))::text`.as("own_balance"),
       })
       .from(journalLinesTable)
       .innerJoin(journalEntriesTable, eq(journalLinesTable.entryId, journalEntriesTable.id))
@@ -135,6 +149,8 @@ export const selectLedgerLines = (
       side: accountLines.side,
       amount: accountLines.amount,
       balance: accountLines.balance,
+      ownAmount: accountLines.ownAmount,
+      ownBalance: accountLines.ownBalance,
     })
     .from(accountLines)
     .where(from ? sql`${accountLines.entryDate} >= ${from}` : undefined)

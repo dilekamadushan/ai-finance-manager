@@ -3,8 +3,8 @@ import { createNotFoundError } from "@spiich/errors";
 import { pino } from "pino";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { createErrorHandler } from "../src/createErrorHandler.ts";
-import { createRequestLogger } from "../src/createRequestLogger.ts";
+import { createErrorHandler } from "../../src/errors/createErrorHandler.ts";
+import { createRequestLogger } from "../../src/requests/createRequestLogger.ts";
 
 const WARN_LEVEL = 40;
 const INFO_LEVEL = 30;

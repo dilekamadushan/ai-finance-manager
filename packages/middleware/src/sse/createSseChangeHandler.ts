@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
-import { SSE_HEARTBEAT_MS } from "./constants.ts";
+import { SSE_HEARTBEAT_MS } from "../constants.ts";
 import { openSseStream, sendSseEvent, sendSseHeartbeat } from "./openSseStream.ts";
-import type { SseChangeHandlerOptions } from "./types.ts";
+import type { SseChangeHandlerOptions } from "../types.ts";
 
 /** A route handler that keeps an event stream open and sends `event` each time the user's data changes. */
 export const createSseChangeHandler =

@@ -1,4 +1,4 @@
-import type { AccountType, EntrySide, RecurringFrequency } from "@spiich/shared";
+import type { AccountType, EntrySide, RecurringFrequency, CurrencyCode } from "@spiich/shared";
 
 export type CurrencyRef = { id: string; code: string };
 
@@ -116,14 +116,23 @@ export type AccountTotalsRow = {
   code: string;
   name: string;
   type: AccountType;
+  currency: CurrencyCode;
   debits: string;
   credits: string;
+  ownDebits: string;
+  ownCredits: string;
 };
 
 /** One account's posted debits and credits in one month (`month` like "2026-11"). */
 export type MonthlyAccountTotalsRow = AccountTotalsRow & { month: string };
 
-export type AccountSummary = { accountId: string; code: string; name: string; type: AccountType };
+export type AccountSummary = {
+  accountId: string;
+  code: string;
+  name: string;
+  type: AccountType;
+  currency: CurrencyCode;
+};
 
 export type LedgerRange = { userId: string; accountId: string; normalSide: EntrySide; from: string | null; to: string };
 
@@ -138,12 +147,16 @@ export type LedgerLineRow = {
   side: EntrySide;
   amount: string;
   balance: string;
+  ownAmount: string;
+  ownBalance: string;
 };
 
 /** Balances before and at the end of the period, and the period's debits, credits and number of lines. */
 export type LedgerSummaryRow = {
   openingBalance: string;
   closingBalance: string;
+  ownOpeningBalance: string;
+  ownClosingBalance: string;
   periodDebits: string;
   periodCredits: string;
   lineCount: number;

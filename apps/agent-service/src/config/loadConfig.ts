@@ -15,8 +15,16 @@ export const loadConfig = (environment: NodeJS.ProcessEnv = process.env): Config
   return {
     port: values.PORT,
     databaseUrl: values.DATABASE_URL,
-    accountingMcp: { url: values.ACCOUNTING_MCP_URL, timeoutMs: values.MCP_TIMEOUT_MS },
-    accountingApi: { url: values.ACCOUNTING_API_URL, timeoutMs: values.MCP_TIMEOUT_MS },
+    accountingMcp: {
+      url: values.ACCOUNTING_MCP_URL,
+      timeoutMs: values.MCP_TIMEOUT_MS,
+      apiKey: values.ACCOUNTING_API_KEY,
+    },
+    accountingApi: {
+      url: values.ACCOUNTING_API_URL,
+      timeoutMs: values.MCP_TIMEOUT_MS,
+      apiKey: values.ACCOUNTING_API_KEY,
+    },
     llm: { apiKey: values.ANTHROPIC_API_KEY, model: values.AGENT_MODEL },
     agentLimits: {
       maxSteps: values.AGENT_MAX_STEPS,
@@ -27,6 +35,7 @@ export const loadConfig = (environment: NodeJS.ProcessEnv = process.env): Config
     anomalyDetection: {
       scheduled: values.ANOMALY_DETECTION_ENABLED === "true",
       hourUtc: values.ANOMALY_DETECTION_HOUR_UTC,
+      afterPostingDelayMs: values.ANOMALY_DETECTION_AFTER_POSTING_DELAY_MS,
       limits: {
         maxSteps: values.ANOMALY_MAX_STEPS,
         maxOutputTokens: values.ANOMALY_MAX_OUTPUT_TOKENS,

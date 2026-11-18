@@ -2,11 +2,11 @@ import express, { type Request } from "express";
 import { pino } from "pino";
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createErrorHandler } from "../src/createErrorHandler.ts";
-import { createIdempotencyMiddleware } from "../src/createIdempotencyMiddleware.ts";
-import { hashRequest } from "../src/hashRequest.ts";
-import { requireIdempotencyKey } from "../src/requireIdempotencyKey.ts";
-import type { IdempotencyRecord, IdempotencyStore } from "../src/types.ts";
+import { createErrorHandler } from "../../src/errors/createErrorHandler.ts";
+import { createIdempotencyMiddleware } from "../../src/idempotency/createIdempotencyMiddleware.ts";
+import { hashRequest } from "../../src/idempotency/hashRequest.ts";
+import { requireIdempotencyKey } from "../../src/idempotency/requireIdempotencyKey.ts";
+import type { IdempotencyRecord, IdempotencyStore } from "../../src/types.ts";
 
 const logger = pino({ level: "silent" });
 const KEY = "key-00000001";

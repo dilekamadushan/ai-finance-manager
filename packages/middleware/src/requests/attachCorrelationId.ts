@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { logContext } from "@spiich/logger";
 import type { NextFunction, Request, Response } from "express";
 import { CORRELATION_ID_HEADER } from "@spiich/logger";
-import { CORRELATION_ID_PATTERN } from "./constants.ts";
+import { CORRELATION_ID_PATTERN } from "../constants.ts";
 
 export const attachCorrelationId = (request: Request, response: Response, next: NextFunction) => {
   const incoming = request.header(CORRELATION_ID_HEADER);

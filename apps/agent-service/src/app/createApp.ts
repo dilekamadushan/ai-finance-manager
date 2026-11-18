@@ -77,7 +77,12 @@ export const createApp = ({
     limiters.allRequests,
     limiters.writes,
     createAuthMiddleware({ defaultToken: DEMO_AUTH_TOKEN }),
-    createAnomaliesRouter({ dbClient, anomalyChanges, anomalyDetectionRunner: anomaliesRuntime.detectionRunner })
+    createAnomaliesRouter({
+      dbClient,
+      anomalyChanges,
+      anomalyDetectionRunner: anomaliesRuntime.detectionRunner,
+      anomalyDetectionAfterPosting: anomaliesRuntime.detectionAfterPosting,
+    })
   );
 
   app.use(handleNotFound);

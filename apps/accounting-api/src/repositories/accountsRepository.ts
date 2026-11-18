@@ -1,3 +1,4 @@
+import type { CurrencyCode } from "@spiich/shared";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { accountsTable, currenciesTable, journalEntriesTable, journalLinesTable } from "../db/schema/index.ts";
 import type { DatabaseExecutor } from "../db/types.ts";
@@ -73,8 +74,10 @@ export const findAccountSummary = async (
       code: accountsTable.code,
       name: accountsTable.name,
       type: accountsTable.type,
+      currency: sql<CurrencyCode>`${currenciesTable.code}`,
     })
     .from(accountsTable)
+    .innerJoin(currenciesTable, eq(accountsTable.currencyId, currenciesTable.id))
     .where(and(eq(accountsTable.id, accountId), eq(accountsTable.userId, userId)));
 
   return accountSummary ?? null;

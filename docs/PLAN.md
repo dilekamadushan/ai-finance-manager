@@ -55,6 +55,9 @@ browser / Claude / ChatGPT
 - Built: `list_accounts`, `search_transactions`, `get_transaction`, `get_trial_balance`, `get_income_statement`, `get_balance_sheet`, `get_account_ledger` (read only), `create_draft_entry` (draft only).
 - Stateless Streamable HTTP on Express (official MCP TypeScript SDK); calls accounting-api only, forwarding the caller's token and correlation id.
 - Exposing `/mcp` publicly would need OAuth or an API key first (not needed for the assignment).
+- **Service credentials:** services call each other with one shared secret, `ACCOUNTING_API_KEY` (`X-Accounting-Api-Key`), plus the user they act for (`X-User-Id`), never a browser's token. accounting-api trusts `X-User-Id` only with the key; a wrong key is 401, the key without a user 400. agent-service calls accounting-mcp this way, and accounting-mcp passes it on; an outside MCP client without the key keeps using its own token (or the demo user), so it can't act for someone else. `GET /internal/users` (key only, outside `/api`, so the gateway never exposes it) lists every user.
+- **Nightly anomaly checks** run for every user from `/internal/users`, one at a time; a user already checked that day is skipped, and one failure is logged without stopping the rest.
+- **Check after posting:** every successful post (new entry, posted draft, reversal) asks agent-service for a check, not awaited. It waits until the user has stopped posting for `ANOMALY_DETECTION_AFTER_POSTING_DELAY_MS` (2 minutes) so a batch gets one check, per user, then runs it (trigger `posted`); if one is already running it waits again, so the new posts are still checked.
 
 ### Agent service
 
@@ -113,6 +116,8 @@ Endpoints:
 - **Tree:** sub-accounts sit under a parent (`parent_id`); reports and balances don't roll children up: each account is its own row, in code order. The demo seed has sub-accounts under 1930, 5420 and 6550 (`0008_seed_demo_sub_accounts`).
 - **Web (`/accounts`):** grouped by type, sub-accounts indented with ↳ and a count on the parent, search and "Show archived" in the URL, each account opens its own page (`/accounts/new`, `/accounts/:id`, with breadcrumbs) to add or edit (locked fields greyed, with the reason) and archive or restore. Balances stay in the reports; the page links to the account's ledger. One cached account list (archived included) serves every page; pickers filter archived accounts out.
 - **Account type under its name** wherever one account is shown on its own (entry lines, transaction detail, ledger title); pickers group by type.
+
+- **Accounts in another currency:** an entry has one currency and one rate to SEK; each line's account must be in that currency or SEK, so a EUR account only ever receives EUR. Reports stay in SEK (every line × its entry's rate), and an account in another currency also shows its balance in its own currency (`ownBalance`, the sum of its lines, no conversion): under the SEK figure in the trial balance, balance sheet and income statement, and for each line and the running balance in its ledger. No revaluation at today's rate.
 
 ### Recurring transactions
 

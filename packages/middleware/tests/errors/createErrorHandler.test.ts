@@ -3,7 +3,7 @@ import express from "express";
 import { pino } from "pino";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { createErrorHandler } from "../src/createErrorHandler.ts";
+import { createErrorHandler } from "../../src/errors/createErrorHandler.ts";
 
 const createTestApp = (error: unknown) => {
   const lines: string[] = [];

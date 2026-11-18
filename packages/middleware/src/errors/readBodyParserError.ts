@@ -1,6 +1,6 @@
 import { DomainError } from "@spiich/errors";
 import { HTTP_STATUS } from "@spiich/shared";
-import { BODY_PARSE_FAILED, BODY_TOO_LARGE } from "./constants.ts";
+import { BODY_PARSE_FAILED, BODY_TOO_LARGE } from "../constants.ts";
 
 /** A body express.json() couldn't read is the client's mistake: a 400 or 413, not a crash. */
 export const readBodyParserError = (error: unknown): DomainError | null => {

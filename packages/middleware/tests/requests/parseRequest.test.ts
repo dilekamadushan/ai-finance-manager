@@ -1,7 +1,7 @@
 import { DomainError } from "@spiich/errors";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { parseRequest } from "../src/parseRequest.ts";
+import { parseRequest } from "../../src/requests/parseRequest.ts";
 
 const QUERY_SCHEMA = z.object({
   page: z.coerce.number().int().positive(),

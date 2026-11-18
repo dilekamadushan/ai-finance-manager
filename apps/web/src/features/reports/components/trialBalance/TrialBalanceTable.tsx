@@ -3,6 +3,7 @@ import { Money } from "@/components/common/Money.tsx";
 import type { TrialBalanceTableProps } from "../../types.ts";
 import { AccountLink } from "../table/AccountLink.tsx";
 import { BalanceCheck } from "../table/BalanceCheck.tsx";
+import { ReportAmount } from "../table/ReportAmount.tsx";
 
 export const TrialBalanceTable = ({ report, ledgerQuery, showBalanceCheck = true }: TrialBalanceTableProps) => (
   <>
@@ -20,8 +21,16 @@ export const TrialBalanceTable = ({ report, ledgerQuery, showBalanceCheck = true
             <td className="py-1.5 pr-4">
               <AccountLink account={row} ledgerQuery={ledgerQuery} />
             </td>
-            <td className="py-1.5 pr-4 text-right">{Big(row.debit).eq(0) ? null : <Money amount={row.debit} />}</td>
-            <td className="py-1.5 text-right">{Big(row.credit).eq(0) ? null : <Money amount={row.credit} />}</td>
+            <td className="py-1.5 pr-4 text-right">
+              {Big(row.debit).eq(0) ? null : (
+                <ReportAmount amount={row.debit} ownAmount={row.ownBalance} currency={row.currency} />
+              )}
+            </td>
+            <td className="py-1.5 text-right">
+              {Big(row.credit).eq(0) ? null : (
+                <ReportAmount amount={row.credit} ownAmount={row.ownBalance} currency={row.currency} />
+              )}
+            </td>
           </tr>
         ))}
       </tbody>

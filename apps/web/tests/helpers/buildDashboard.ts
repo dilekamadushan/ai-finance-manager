@@ -1,8 +1,26 @@
 import type { DashboardAccounts, DashboardSummary, DashboardTrends } from "@spiich/shared";
 
-const BANK = { accountId: "acc-1930", code: "1930", name: "Business account", type: "asset" as const };
-const SALARIES = { accountId: "acc-7010", code: "7010", name: "Salaries", type: "expense" as const };
-const SOFTWARE = { accountId: "acc-5420", code: "5420", name: "Software subscriptions", type: "expense" as const };
+const BANK = {
+  accountId: "acc-1930",
+  code: "1930",
+  name: "Business account",
+  type: "asset" as const,
+  currency: "SEK" as const,
+};
+const SALARIES = {
+  accountId: "acc-7010",
+  code: "7010",
+  name: "Salaries",
+  type: "expense" as const,
+  currency: "SEK" as const,
+};
+const SOFTWARE = {
+  accountId: "acc-5420",
+  code: "5420",
+  name: "Software subscriptions",
+  type: "expense" as const,
+  currency: "SEK" as const,
+};
 
 /** November 1–16 against October 1–16, as the API sends it. */
 export const buildDashboardSummary = (overrides: Partial<DashboardSummary> = {}): DashboardSummary => ({
@@ -26,6 +44,7 @@ export const buildDashboardSummary = (overrides: Partial<DashboardSummary> = {})
     code: "3041",
     name: "Consulting services",
     type: "revenue",
+    currency: "SEK",
     amount: "500.0000",
     previous: "45000.0000",
     change: "-44500.0000",
@@ -82,6 +101,7 @@ export const buildDashboardAccounts = (): DashboardAccounts => ({
       code: "2890",
       name: "Company card",
       type: "liability",
+      currency: "SEK",
       balance: "20212.0000",
       change: "18362.0000",
     },
@@ -92,6 +112,7 @@ export const buildDashboardAccounts = (): DashboardAccounts => ({
       code: "2081",
       name: "Share capital",
       type: "equity",
+      currency: "SEK",
       balance: "250000.0000",
       change: "0.0000",
     },

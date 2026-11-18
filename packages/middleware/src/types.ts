@@ -38,7 +38,10 @@ export type IdempotencyStore = {
 
 export type IdempotencyOptions = { store: IdempotencyStore; logger: Logger };
 
-export type AuthOptions = { defaultToken: string };
+/** With `apiKey`, a caller holding it may act for the user it names; without, no caller may. */
+export type AuthOptions = { defaultToken: string; apiKey?: string };
+
+export type ApiKeyOptions = { apiKey: string };
 
 declare module "express-serve-static-core" {
   interface Request {

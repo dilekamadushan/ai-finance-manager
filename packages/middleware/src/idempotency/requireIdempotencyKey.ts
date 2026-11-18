@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { HTTP_STATUS } from "@spiich/shared";
 import { DomainError } from "@spiich/errors";
-import { IDEMPOTENCY_KEY_HEADER } from "./constants.ts";
+import { IDEMPOTENCY_KEY_HEADER } from "../constants.ts";
 
 const KEY_REQUIRED = new DomainError({
   status: HTTP_STATUS.preconditionRequired,

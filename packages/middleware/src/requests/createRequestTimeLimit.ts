@@ -2,7 +2,7 @@ import { HTTP_STATUS } from "@spiich/shared";
 import type { NextFunction, Request, Response } from "express";
 import { buildProblemDetails } from "@spiich/errors";
 import { DomainError } from "@spiich/errors";
-import type { RequestTimeLimitOptions } from "./types.ts";
+import type { RequestTimeLimitOptions } from "../types.ts";
 
 const TIMED_OUT = new DomainError({
   status: HTTP_STATUS.serviceUnavailable,

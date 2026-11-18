@@ -6,6 +6,7 @@ import {
   DEFAULT_AGENT_MODEL,
   DEFAULT_AGENT_TIMEOUT_MS,
   DEFAULT_ANOMALY_DETECTION_HOUR_UTC,
+  DEFAULT_ANOMALY_DETECTION_AFTER_POSTING_DELAY_MS,
   DEFAULT_ANOMALY_MAX_OUTPUT_TOKENS,
   DEFAULT_ANOMALY_MAX_STEPS,
   DEFAULT_ANOMALY_TIMEOUT_MS,
@@ -16,9 +17,12 @@ import {
   DEFAULT_RATE_LIMIT_WRITE_MAX,
   API_KEY_REQUIRED,
   MAX_HOUR_UTC,
+  MIN_ACCOUNTING_API_KEY_LENGTH,
 } from "./constants.ts";
 
 export const configSchema = z.object({
+  // Shared by Tally's services to call each other; a secret, from the environment only.
+  ACCOUNTING_API_KEY: z.string().min(MIN_ACCOUNTING_API_KEY_LENGTH),
   PORT: z.coerce.number().int().positive().default(DEFAULT_PORT),
   DATABASE_URL: z.url(),
   ACCOUNTING_MCP_URL: z.url(),
@@ -30,6 +34,11 @@ export const configSchema = z.object({
     .min(0)
     .max(MAX_HOUR_UTC)
     .default(DEFAULT_ANOMALY_DETECTION_HOUR_UTC),
+  ANOMALY_DETECTION_AFTER_POSTING_DELAY_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(DEFAULT_ANOMALY_DETECTION_AFTER_POSTING_DELAY_MS),
   ANOMALY_MAX_STEPS: z.coerce.number().int().min(1).default(DEFAULT_ANOMALY_MAX_STEPS),
   ANOMALY_MAX_OUTPUT_TOKENS: z.coerce.number().int().positive().default(DEFAULT_ANOMALY_MAX_OUTPUT_TOKENS),
   ANOMALY_TIMEOUT_MS: z.coerce.number().int().positive().default(DEFAULT_ANOMALY_TIMEOUT_MS),

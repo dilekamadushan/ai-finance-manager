@@ -1,4 +1,5 @@
 import { addCorrelationIdHeader } from "@spiich/logger";
+import { ACTING_USER_ID_HEADER, ACCOUNTING_API_KEY_HEADER } from "@spiich/shared";
 import type {
   Account,
   AccountLedger,
@@ -9,6 +10,7 @@ import type {
   ProblemDetails,
   RecurringTransaction,
   TrialBalance,
+  UserList,
 } from "@spiich/shared";
 import { AccountingApiError } from "./AccountingApiError.ts";
 import {
@@ -16,6 +18,7 @@ import {
   DRAFT_ENTRIES_PATH,
   ENTRIES_PATH,
   HEALTH_PATH,
+  INTERNAL_USERS_PATH,
   RECURRING_PATH,
   REPORTS_PATH,
   IDEMPOTENCY_KEY_HEADER,
@@ -29,7 +32,13 @@ import type { AccountingApiClient, AccountingApiClientOptions, ApiCall, QueryVal
 const buildHeaders = ({ options, request }: ApiCall) => {
   const headers: Record<string, string> = { "content-type": "application/json" };
 
-  if (options.authorization) headers.authorization = options.authorization;
+  const { accountingApiCredentials } = options;
+
+  if (accountingApiCredentials) headers[ACCOUNTING_API_KEY_HEADER] = accountingApiCredentials.apiKey;
+
+  if (accountingApiCredentials?.userId) headers[ACTING_USER_ID_HEADER] = accountingApiCredentials.userId;
+
+  if (!accountingApiCredentials && options.authorization) headers.authorization = options.authorization;
 
   if (request.idempotencyKey) headers[IDEMPOTENCY_KEY_HEADER] = request.idempotencyKey;
 
@@ -133,6 +142,7 @@ const buildQueryPath = (path: string, values: QueryValues) => {
 export const createAccountingApiClient = (options: AccountingApiClientOptions): AccountingApiClient => ({
   listAccounts: () => requestApi<Account[]>({ options, request: { path: ACCOUNTS_PATH } }),
   listRecurringTransactions: () => requestApi<RecurringTransaction[]>({ options, request: { path: RECURRING_PATH } }),
+  listUsers: () => requestApi<UserList>({ options, request: { path: INTERNAL_USERS_PATH } }),
   searchEntries: (search) =>
     requestApi<JournalEntryPage>({ options, request: { path: buildQueryPath(ENTRIES_PATH, search) } }),
   getEntry: (entryId) =>

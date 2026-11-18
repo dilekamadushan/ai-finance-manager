@@ -6,9 +6,9 @@ import {
   IDEMPOTENCY_REPLAYED_HEADER,
   READ_ONLY_METHODS,
   SERVER_ERROR_MIN_STATUS,
-} from "./constants.ts";
+} from "../constants.ts";
 import { hashRequest } from "./hashRequest.ts";
-import type { IdempotencyOptions } from "./types.ts";
+import type { IdempotencyOptions } from "../types.ts";
 
 /** Storage is passed in, so each service keeps the keys in its own schema. */
 export const createIdempotencyMiddleware =

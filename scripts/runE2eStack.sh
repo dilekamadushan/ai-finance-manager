@@ -7,6 +7,8 @@ PROJECT=tally-e2e
 export GATEWAY_PORT="${E2E_GATEWAY_PORT:-8090}"
 export POSTGRES_PORT="${E2E_POSTGRES_PORT:-5443}"
 export DEMO_LIST_DELAY_MS=0
+# A check right after posting, so the anomaly test doesn't wait two minutes.
+export ANOMALY_DETECTION_AFTER_POSTING_DELAY_MS=3000
 export E2E_BASE_URL="http://localhost:${GATEWAY_PORT}"
 
 # The real-model tests run only when a key is available (repo-root .env locally, a secret in CI).

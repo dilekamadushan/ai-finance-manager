@@ -2,7 +2,7 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import express from "express";
 import { afterEach, describe, expect, it } from "vitest";
-import { createSseChangeHandler } from "../src/createSseChangeHandler.ts";
+import { createSseChangeHandler } from "../../src/sse/createSseChangeHandler.ts";
 
 const USER_ID = "user-1";
 

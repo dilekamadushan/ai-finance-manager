@@ -1,28 +1,16 @@
-export { attachCorrelationId } from "./attachCorrelationId.ts";
-export { IDEMPOTENCY_KEY_HEADER, READ_ONLY_METHODS } from "./constants.ts";
-export { createAuthMiddleware } from "./createAuthMiddleware.ts";
-export { createSseChangeHandler } from "./createSseChangeHandler.ts";
-export { createIdempotencyMiddleware } from "./createIdempotencyMiddleware.ts";
-export { createErrorHandler } from "./createErrorHandler.ts";
-export { createRateLimiters } from "./createRateLimiters.ts";
-export { createRequestLogger } from "./createRequestLogger.ts";
-export { createRequestTimeLimit } from "./createRequestTimeLimit.ts";
-export { decodeTokenSubject } from "./decodeTokenSubject.ts";
-export { handleNotFound } from "./handleNotFound.ts";
-export { openSseStream, sendSseEvent } from "./openSseStream.ts";
-export { parseRequest } from "./parseRequest.ts";
-export { hashRequest } from "./hashRequest.ts";
-export { requireIdempotencyKey } from "./requireIdempotencyKey.ts";
-export type {
-  AuthOptions,
-  ChangeSource,
-  SseChangeHandlerOptions,
-  ErrorHandlerOptions,
-  IdempotencyOptions,
-  IdempotencyStore,
-  RateLimitConfig,
-  RateLimitDependencies,
-  RequestLoggerOptions,
-  RequestTimeLimitOptions,
-  SseEvent,
-} from "./types.ts";
+// What the services use; everything else in the package is how these work.
+export { createAuthMiddleware } from "./auth/createAuthMiddleware.ts";
+export { requireApiKey } from "./auth/requireApiKey.ts";
+export { createErrorHandler } from "./errors/createErrorHandler.ts";
+export { handleNotFound } from "./errors/handleNotFound.ts";
+export { createIdempotencyMiddleware } from "./idempotency/createIdempotencyMiddleware.ts";
+export { requireIdempotencyKey } from "./idempotency/requireIdempotencyKey.ts";
+export { attachCorrelationId } from "./requests/attachCorrelationId.ts";
+export { createRateLimiters } from "./requests/createRateLimiters.ts";
+export { createRequestLogger } from "./requests/createRequestLogger.ts";
+export { createRequestTimeLimit } from "./requests/createRequestTimeLimit.ts";
+export { parseRequest } from "./requests/parseRequest.ts";
+export { createSseChangeHandler } from "./sse/createSseChangeHandler.ts";
+export { openSseStream, sendSseEvent } from "./sse/openSseStream.ts";
+export { IDEMPOTENCY_KEY_HEADER } from "./constants.ts";
+export type { ChangeSource, IdempotencyStore, RateLimitConfig } from "./types.ts";

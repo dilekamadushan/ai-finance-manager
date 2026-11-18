@@ -12,10 +12,23 @@ import type {
   ReportPeriodQuery,
   TrialBalance,
   RecurringTransaction,
+  UserList,
 } from "@spiich/shared";
 
-/** `authorization` is the caller's header, forwarded so every call acts as that user. */
-export type AccountingApiClientOptions = { baseUrl: string; timeoutMs: number; logger: Logger; authorization?: string };
+/** A service's own credential: the accounting API key, and the user it acts for (none for internal calls like listUsers). */
+export type AccountingApiCredentials = { apiKey: string; userId?: string };
+
+/**
+ * Calls act as a user: with `accountingApiCredentials` (agent-service, accounting-mcp for it), or with `authorization`, an
+ * outside caller's own header forwarded as it is (an MCP client like Claude Desktop).
+ */
+export type AccountingApiClientOptions = {
+  baseUrl: string;
+  timeoutMs: number;
+  logger: Logger;
+  authorization?: string;
+  accountingApiCredentials?: AccountingApiCredentials;
+};
 
 export type ApiRequest = { path: string; method?: string; body?: unknown; idempotencyKey?: string };
 
@@ -45,6 +58,7 @@ export type AccountingApiClient = {
   getBalanceSheet: (query: ReportAsOfQuery) => Promise<BalanceSheet>;
   getAccountLedger: (accountId: string, search: LedgerSearch) => Promise<AccountLedger>;
   listRecurringTransactions: () => Promise<RecurringTransaction[]>;
+  listUsers: () => Promise<UserList>;
   checkHealth: () => Promise<boolean>;
 };
 
