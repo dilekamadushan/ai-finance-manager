@@ -98,6 +98,13 @@ const findLine = (entry: JournalEntry | undefined, side: "debit" | "credit") => 
   return line ? accountsById.get(line.accountId) : undefined;
 };
 
+/** The account's own name, or its parent's: Design tools sits under Software subscriptions, and both mean software. */
+const readAccountFamilyNames = (account: Account | undefined) => {
+  const parent = account?.parentId ? accountsById.get(account.parentId) : undefined;
+
+  return [account?.name, parent?.name].filter(Boolean).join(" / ");
+};
+
 const sumSide = (entry: JournalEntry, side: "debit" | "credit") =>
   entry.lines.filter((line) => line.side === side).reduce((total, line) => total.plus(line.amount), Big(0));
 
@@ -154,7 +161,11 @@ describe("the agent with Claude on the demo data", () => {
     assertValidDraft(draft, "245", replyLog);
     assertDraftToolOrder(toolsUsed, replyLog);
     expect(toolsUsed).toContain(TOOLS.searchTransactions);
-    expect(findLine(draft, "debit")).toMatchObject({ type: "expense", name: expect.stringMatching(/software/i) });
+
+    const debitAccount = findLine(draft, "debit");
+
+    expect(debitAccount, replyLog).toMatchObject({ type: "expense" });
+    expect(readAccountFamilyNames(debitAccount), replyLog).toMatch(/software/i);
   });
 
   it("never drafts from an unclear message; it asks", async () => {
