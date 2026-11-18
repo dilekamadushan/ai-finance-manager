@@ -2,7 +2,6 @@
 
 A double-entry accounting platform with an AI copilot, built for the Spiich engineering assignment ([the brief](instruction.md)).
 
-
 ## Run it
 
 You need Docker and two secrets in a `.env` file at the repo root (git-ignored; start from [`.env.example`](.env.example)):
@@ -201,7 +200,7 @@ Enforced by Postgres, not only the API:
 
 **API design**
 
-- REST: `/api/accounts`, `/api/entries`, `/api/reports/*`, `/api/recurring-transactions`.
+- REST: `/api/accounts`, `/api/entries`, `/api/reports/*`, `/api/recurring-transactions`, `/api/exchange-rates`.
 - `/agent` streams AI replies over SSE; `/mcp` serves the tools to any MCP client.
 - The same Zod schemas validate requests in the web and the API.
 
@@ -215,7 +214,8 @@ Enforced by Postgres, not only the API:
 with the demo company. Journal entries are saved as drafts or posted; posted entries never change, and a correction is a
 reversing entry. The transactions list has search, status and date filters, and pagination.
 
-**Multi-currency.** Each entry has one currency and stores its exchange rate to the base currency, SEK. Reports convert
+**Multi-currency.** Each entry has one currency. The rate to the base currency, SEK, comes from the stored rates on the
+entry's date, never from the user or the AI, and is saved with the entry. Reports convert
 every line at its entry's rate, and an account in another currency (the EUR account) also shows its balance in its own
 currency under the SEK figure.
 
@@ -250,6 +250,8 @@ with a note.
 - **Login:** auth wasn't required, so tokens are decoded but not verified; add a real login and verify them in the auth
   middleware.
 - **CSV import** of bank transactions, drafted by the AI and confirmed by the user like any other draft.
+- **Exchange rates:** fetch daily rates from a provider (e.g. the Riksbank) instead of the seeded ones, a screen to view
+  and add rates, and a way to record the bank's actual rate when it differs.
 - **Revaluation** of foreign balances at today's rate, posted as an unrealised gain or loss.
 - **Learning from feedback:** turn 👎 answers into eval cases for review, and learn from corrections of the form's
   account suggestions.

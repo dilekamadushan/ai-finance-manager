@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestContext } from "../../helpers/createTestContext.ts";
 import type { TestContext } from "../../helpers/types.ts";
+import { readStoredEntries } from "./helpers/readStoredEntries.ts";
 
 let context: TestContext;
 let otherUser: TestContext;
@@ -80,9 +81,9 @@ describe("POST /api/entries", () => {
 
     expect(response.body.detail).toContain("must be equal");
 
-    const list = await context.api.get("/api/entries").query({ search: "Unbalanced" });
+    const stored = await readStoredEntries({ context, description: "Unbalanced" });
 
-    expect(list.body.total).toBe(0);
+    expect(stored).toEqual([]);
   });
 
   it("saves an unbalanced entry only as a draft", async () => {
@@ -135,6 +136,11 @@ describe("POST /api/entries", () => {
 
     expect(posted.body).toMatchObject({ currency: "EUR", exchangeRate: "11.50000000", status: "posted" });
 
+    const [stored] = await readStoredEntries({ context, description: "Berlin client" });
+
+    expect(stored).toMatchObject({ currency: "EUR", exchangeRate: "11.50000000" });
+    expect(stored.lines.map((line) => line.amount)).toEqual(["800.0000", "800.0000"]);
+
     const beforeAnyRate = await sendEntry({
       date: "2019-06-01",
       description: "EUR before any rate",
@@ -184,6 +190,11 @@ describe("drafts, posting and reversing", () => {
 
     expect(posted.body.status).toBe("posted");
 
+    const stored = await readStoredEntries({ context, description: "Draft ok" });
+
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toMatchObject({ id: balanced.body.id, status: "posted", postedAt: expect.any(Date) });
+
     await context.api.post(`/api/entries/${balanced.body.id}/post`).set("idempotency-key", randomUUID()).expect(409);
   });
 
@@ -206,6 +217,21 @@ describe("drafts, posting and reversing", () => {
     const reloaded = await context.api.get(`/api/entries/${original.body.id}`).expect(200);
 
     expect(reloaded.body).toMatchObject({ status: "posted", reversedById: reversal.body.id });
+
+    const [storedOriginal] = await readStoredEntries({ context, description: "Rent paid twice" });
+    const [storedReversal] = await readStoredEntries({ context, description: reversal.body.description });
+
+    expect(storedOriginal.lines).toEqual([
+      { accountId: accounts.rent, side: "debit", amount: "4800.0000" },
+      { accountId: accounts.bank, side: "credit", amount: "4800.0000" },
+    ]);
+
+    expect(storedReversal).toMatchObject({ reversesId: original.body.id, status: "posted" });
+
+    expect(storedReversal.lines).toEqual([
+      { accountId: accounts.rent, side: "credit", amount: "4800.0000" },
+      { accountId: accounts.bank, side: "debit", amount: "4800.0000" },
+    ]);
 
     await context.api.post(`/api/entries/${original.body.id}/reverse`).set("idempotency-key", randomUUID()).expect(409);
 
