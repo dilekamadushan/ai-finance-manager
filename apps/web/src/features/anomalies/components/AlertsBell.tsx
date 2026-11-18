@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Bell, LoaderCircle } from "lucide-react";
 import { Link } from "react-router";
 import { anomalyQueries } from "@/api/anomalies/index.ts";
-import { buttonVariants } from "@/components/ui/buttonVariants.ts";
+import { buttonVariants } from "@/components/primitives/buttonVariants.ts";
 import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import { ALERTS_PATH, MAX_BELL_COUNT } from "../constants.ts";
 

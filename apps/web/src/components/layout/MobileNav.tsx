@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Dialog } from "radix-ui";
 import { Menu, X } from "lucide-react";
-import { Button } from "@/components/ui/Button.tsx";
+import { Button } from "@/components/primitives/Button.tsx";
 import { Brand } from "./Brand.tsx";
 import { SidebarNav } from "./SidebarNav.tsx";
 

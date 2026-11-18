@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/Button.tsx";
+import { Button } from "@/components/primitives/Button.tsx";
 import type { EntryFormActionsProps } from "../../types.ts";
 
 export const EntryFormActions = ({ isSaving, canPost, savedDraftNumber, onSaveDraft }: EntryFormActionsProps) => (

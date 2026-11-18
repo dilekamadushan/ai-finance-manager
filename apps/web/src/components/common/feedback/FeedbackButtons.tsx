@@ -1,6 +1,6 @@
 import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { FEEDBACK_RATINGS } from "@spiich/shared";
-import { Button } from "@/components/ui/Button.tsx";
+import { Button } from "@/components/primitives/Button.tsx";
 import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import { FEEDBACK_BUTTON_LABELS } from "../constants.ts";
 import type { FeedbackButtonsProps } from "../types.ts";

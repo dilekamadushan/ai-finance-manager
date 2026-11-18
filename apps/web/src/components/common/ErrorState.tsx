@@ -1,5 +1,5 @@
 import { AlertTriangle } from "lucide-react";
-import { Button } from "@/components/ui/Button.tsx";
+import { Button } from "@/components/primitives/Button.tsx";
 import type { ErrorStateProps } from "./types.ts";
 
 export const ErrorState = ({ title, description, onRetry }: ErrorStateProps) => (

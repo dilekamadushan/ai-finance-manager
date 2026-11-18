@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Button } from "@/components/ui/Button.tsx";
+import { Button } from "@/components/primitives/Button.tsx";
 import { BalanceStatus, EntryDetailsFields, EntryLines, useEntryTotals } from "@/features/entries/index.ts";
 import { useSaveRecurringTransaction } from "../../hooks/useSaveRecurringTransaction.ts";
 import { recurringFormSchema } from "../../recurringFormSchema.ts";

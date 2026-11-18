@@ -4,7 +4,7 @@ import {
   useResumeRecurringTransactionMutation,
 } from "@/api/recurringTransactions/index.ts";
 import { getErrorMessage } from "@/api/http/getErrorMessage.ts";
-import { Button } from "@/components/ui/Button.tsx";
+import { Button } from "@/components/primitives/Button.tsx";
 import type { PauseResumeProps } from "../../types.ts";
 
 /** Paused recurring transactions save no drafts; resuming carries on from today and skips the runs missed meanwhile. */

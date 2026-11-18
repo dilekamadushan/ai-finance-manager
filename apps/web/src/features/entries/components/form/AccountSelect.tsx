@@ -1,4 +1,4 @@
-import { fieldClassName } from "@/components/ui/fieldClassName.ts";
+import { fieldClassName } from "@/components/primitives/fieldClassName.ts";
 import { ACCOUNT_TYPE_GROUPS } from "@/lib/accounts/constants.ts";
 import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import type { AccountSelectProps } from "../../types.ts";

@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router";
 import { AiIcon } from "@/components/common/AiIcon.tsx";
-import { Button } from "@/components/ui/Button.tsx";
-import { fieldClassName } from "@/components/ui/fieldClassName.ts";
+import { Button } from "@/components/primitives/Button.tsx";
+import { fieldClassName } from "@/components/primitives/fieldClassName.ts";
 import { buildAiEntryPath } from "@/features/entries/index.ts";
 
 /** Opens Add with AI with the description filled in; the user sends it there and checks the draft. */

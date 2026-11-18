@@ -1,6 +1,6 @@
 import { BASE_CURRENCY, CURRENCIES } from "@spiich/shared";
 import { FormField } from "@/components/common/FormField.tsx";
-import { fieldClassName } from "@/components/ui/fieldClassName.ts";
+import { fieldClassName } from "@/components/primitives/fieldClassName.ts";
 import type { EntryFormBindingsProps } from "../../types.ts";
 
 /** Date, description and currency: what applies to the whole entry. */

@@ -2,7 +2,7 @@
 
 Product name: **Tally** (the books always tally).
 
-Everything agreed so far, so we don't re-discuss it. Source brief: `README.md`.
+Everything agreed so far, so we don't re-discuss it. Source brief: `instruction.md`.
 
 - Plan deck: https://claude.ai/artifact/Lq5YwxkAKomCtvjoxiVFd2
 - UI design canvas: https://claude.ai/artifact/K2kFUUPjDF52moNLcp7BSV
@@ -233,7 +233,7 @@ apps/web/src/
   features/     UI per feature: components/, hooks/, store/ (Zustand), types.ts, constants.ts, index.ts
     dashboard/  entries/  transactions/  reports/  accounts/  recurring/  chat/
   components/
-    ui/           shadcn primitives
+    primitives/   Button, SidePanel, Skeleton (Radix + Tailwind, shadcn style)
     layout/       AppShell, Sidebar, TopBar, ProfileMenu
     common/       Money, StatusBadge, EmptyState, ErrorState, Skeleton
   hooks/        generic reusable hooks (useDebounce, useUrlFilters)

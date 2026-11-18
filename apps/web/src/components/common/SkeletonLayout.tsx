@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui/Skeleton.tsx";
+import { Skeleton } from "@/components/primitives/Skeleton.tsx";
 import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import type { SkeletonLayoutProps } from "./types.ts";
 

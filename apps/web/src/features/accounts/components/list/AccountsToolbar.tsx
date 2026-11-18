@@ -1,5 +1,5 @@
 import { Search } from "lucide-react";
-import { fieldClassName } from "@/components/ui/fieldClassName.ts";
+import { fieldClassName } from "@/components/primitives/fieldClassName.ts";
 import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import type { AccountsToolbarProps } from "../../types.ts";
 

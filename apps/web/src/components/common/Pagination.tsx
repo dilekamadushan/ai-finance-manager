@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/Button.tsx";
+import { Button } from "@/components/primitives/Button.tsx";
 import type { PaginationProps } from "./types.ts";
 
 export const Pagination = ({ page, pageSize, total, itemName = "entries", onPageChange }: PaginationProps) => {

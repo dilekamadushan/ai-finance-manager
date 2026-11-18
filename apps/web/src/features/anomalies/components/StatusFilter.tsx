@@ -1,5 +1,5 @@
 import { ANOMALY_STATUS_FILTERS } from "@spiich/shared";
-import { Button } from "@/components/ui/Button.tsx";
+import { Button } from "@/components/primitives/Button.tsx";
 import { STATUS_FILTER_LABELS } from "../constants.ts";
 import type { StatusFilterProps } from "../types.ts";
 

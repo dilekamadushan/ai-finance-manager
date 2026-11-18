@@ -1,5 +1,5 @@
 import { FormField } from "@/components/common/FormField.tsx";
-import { fieldClassName } from "@/components/ui/fieldClassName.ts";
+import { fieldClassName } from "@/components/primitives/fieldClassName.ts";
 import type { ReportDateInputProps } from "../../types.ts";
 
 /** A report's date; until one is picked it shows the date the report used, marked as the default. */

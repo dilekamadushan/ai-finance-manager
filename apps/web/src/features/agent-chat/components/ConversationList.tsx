@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { conversationQueries } from "@/api/agent/index.ts";
-import { Button } from "@/components/ui/Button.tsx";
+import { Button } from "@/components/primitives/Button.tsx";
 import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import type { ConversationListProps } from "../types.ts";
 

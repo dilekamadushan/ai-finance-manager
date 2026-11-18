@@ -4,7 +4,7 @@ Guide for developers (and Claude Code) working in this repo.
 
 ## What this is
 
-**Tally**, a double-entry accounting platform with an AI copilot, built for the Spiich engineering assignment (brief: `README.md`).
+**Tally**, a double-entry accounting platform with an AI copilot, built for the Spiich engineering assignment (brief: `instruction.md`).
 All agreed decisions are in `docs/PLAN.md`. Read it before changing architecture, the data model or the UI.
 
 - Plan deck: https://claude.ai/artifact/Lq5YwxkAKomCtvjoxiVFd2
@@ -61,7 +61,7 @@ src/
   api/<domain>/ mirrors the backend: requests/ (fetch only), <domain>Queries.ts (queryOptions), hooks/ (mutations)
   features/<f>/ components/ (grouped by screen section, e.g. form/, ai/), hooks/, store/, utils/ (the feature's
                 plain helpers), types.ts, constants.ts, index.ts
-  components/   ui/ (shadcn), layout/, common/
+  components/   primitives/ (Button, SidePanel, Skeleton: Radix + Tailwind), layout/, common/, charts/
   hooks/        generic hooks
   store/        the few global Zustand stores (theme); feature stores stay in features/<f>/store/
   lib/          money/, dates/

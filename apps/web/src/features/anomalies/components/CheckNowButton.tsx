@@ -1,6 +1,6 @@
 import { LoaderCircle } from "lucide-react";
 import { AiIcon } from "@/components/common/AiIcon.tsx";
-import { Button } from "@/components/ui/Button.tsx";
+import { Button } from "@/components/primitives/Button.tsx";
 import type { CheckNowButtonProps } from "../types.ts";
 
 export const CheckNowButton = ({ isChecking, onCheck }: CheckNowButtonProps) => (

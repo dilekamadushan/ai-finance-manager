@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { useFieldArray, useWatch } from "react-hook-form";
 import { X } from "lucide-react";
-import { Button } from "@/components/ui/Button.tsx";
-import { fieldClassName } from "@/components/ui/fieldClassName.ts";
+import { Button } from "@/components/primitives/Button.tsx";
+import { fieldClassName } from "@/components/primitives/fieldClassName.ts";
 import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import { MIN_LINES } from "../../constants.ts";
 import { createEmptyLine } from "../../utils/createEmptyLine.ts";

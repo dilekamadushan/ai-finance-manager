@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { EmptyState } from "@/components/common/EmptyState.tsx";
-import { Button } from "@/components/ui/Button.tsx";
+import { Button } from "@/components/primitives/Button.tsx";
 import type { TransactionsEmptyStateProps } from "../types.ts";
 
 export const TransactionsEmptyState = ({ hasFilters, onClearFilters }: TransactionsEmptyStateProps) => {
