@@ -227,3 +227,6 @@ export type RecurringTransactionSchedule = {
 
 /** The rate from one currency to another in effect on a date: the latest one dated on or before it. */
 export type ExchangeRateLookup = { fromCurrencyId: string; toCurrencyId: string; onDate: string };
+
+/** A stored rate and the day it took effect. */
+export type StoredRate = { rate: string; effectiveDate: string };

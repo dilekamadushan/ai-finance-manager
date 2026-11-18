@@ -14,7 +14,8 @@ export const registerCreateDraftEntryTool: RegisterTool = (server, { apiClient, 
         "Saves a journal entry as a DRAFT; it does not post it. The user reviews and posts it in Tally. " +
         "date is YYYY-MM-DD; lines need at least two, each with an accountId from list_accounts, side 'debit' or " +
         "'credit' and a positive amount like '2400.00'. Total debits must equal total credits for it to be postable. " +
-        "currency defaults to the user's base currency (SEK); another currency needs exchangeRate to the base.",
+        "currency defaults to the user's base currency (SEK). For another currency, Tally applies its stored rate " +
+        "on the entry's date; there is no rate to send.",
       inputSchema: createEntryRequestSchema,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },

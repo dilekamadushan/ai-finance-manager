@@ -74,12 +74,15 @@ test("clears the balance message once the entry is posted", async ({ page }) => 
   await expect(page.getByRole("button", { name: "Post entry" })).toBeDisabled();
 });
 
-test("posts an entry in another currency at the rate given, on accounts in the base currency", async ({ page }) => {
+test("posts an entry in another currency at the stored rate, on accounts in the base currency", async ({ page }) => {
   const description = buildDescription("usd subscription");
 
   await page.goto("/entries/new?mode=manual");
   await page.getByLabel("Currency").selectOption("USD");
-  await page.getByLabel(/Exchange rate/).fill("10.5");
+
+  // The stored rate is shown, not asked for.
+  await expect(page.getByText("1 USD = 10.5 SEK")).toBeVisible();
+  await expect(page.getByLabel(/Exchange rate/)).toHaveCount(0);
 
   await fillTwoLineEntry(page, {
     description,
@@ -89,7 +92,7 @@ test("posts an entry in another currency at the rate given, on accounts in the b
   });
 
   // The form shows what it will be in the base currency before posting.
-  await expect(page.getByText(/Total ≈ SEK\s1,050\.00 in SEK/)).toBeVisible();
+  await expect(page.getByText(/\$100\.00 ≈ SEK\s1,050\.00/)).toBeVisible();
 
   const entryNumber = await postFormEntry(page);
 
@@ -105,7 +108,6 @@ test("posts an entry in another currency at the rate given, on accounts in the b
 test("refuses a line on an account in a third currency, and says so on that line", async ({ page }) => {
   await page.goto("/entries/new?mode=manual");
   await page.getByLabel("Currency").selectOption("USD");
-  await page.getByLabel(/Exchange rate/).fill("10.5");
 
   await fillTwoLineEntry(page, {
     description: buildDescription("usd into eur account"),
@@ -123,7 +125,6 @@ test("refuses a line on an account in a third currency, and says so on that line
 test("shows an account in another currency in its own currency in the reports, next to SEK", async ({ page }) => {
   await page.goto("/entries/new?mode=manual");
   await page.getByLabel("Currency").selectOption("EUR");
-  await page.getByLabel(/Exchange rate/).fill("11.5");
 
   await fillTwoLineEntry(page, {
     description: buildDescription("eur transfer"),

@@ -1,8 +1,6 @@
 export const MIN_LINES = 2;
 
-export const RATE_PATTERN = /^\d+(\.\d{1,6})?$/;
-
-export const FORM_FIELDS = ["date", "description", "currency", "exchangeRate"] as const;
+export const FORM_FIELDS = ["date", "description", "currency"] as const;
 
 /** API line errors look like "lines.0.accountId"; the form shows an amount error on the debit field. */
 export const SERVER_LINE_FIELD_PATTERN = /^lines\.(\d+)\.(accountId|amount|memo)$/;

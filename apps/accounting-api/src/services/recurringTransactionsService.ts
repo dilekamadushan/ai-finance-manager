@@ -25,13 +25,8 @@ import {
   assertRecurringTransactionFound,
   assertValidSchedule,
 } from "../validators/recurringTransactionValidator.ts";
-import { checkLineAccounts } from "./entriesService.ts";
-import {
-  getFirstRunFrom,
-  getRunAfter,
-  loadRunCurrency,
-  runRecurringTransaction,
-} from "./recurringTransactionRunsService.ts";
+import { checkLineAccounts, loadEntryCurrency } from "./entriesService.ts";
+import { getFirstRunFrom, getRunAfter, runRecurringTransaction } from "./recurringTransactionRunsService.ts";
 import { getTodayIsoDate } from "@spiich/shared";
 import type {
   ListRecurringOptions,
@@ -74,7 +69,7 @@ const checkRecurringTransactionContent = async (
   userId: string,
   request: RecurringTransactionInput
 ) => {
-  const entryCurrency = await loadRunCurrency(databaseExecutor, {
+  const entryCurrency = await loadEntryCurrency(databaseExecutor, {
     userId,
     currencyCode: request.currency,
     onDate: getTodayIsoDate(),

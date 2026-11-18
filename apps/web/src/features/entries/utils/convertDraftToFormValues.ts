@@ -9,7 +9,6 @@ export const convertDraftToFormValues = (entry: JournalEntry): EntryFormValues =
   date: entry.date,
   description: entry.description,
   currency: entry.currency,
-  exchangeRate: formatPlainAmount(entry.exchangeRate),
   lines: entry.lines.map((line) => ({
     accountId: line.accountId,
     debit: line.side === "debit" ? formatPlainAmount(line.amount) : "",

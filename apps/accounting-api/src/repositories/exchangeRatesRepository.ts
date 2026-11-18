@@ -8,7 +8,7 @@ export const findExchangeRate = async (
   { fromCurrencyId, toCurrencyId, onDate }: ExchangeRateLookup
 ) => {
   const [exchangeRate] = await databaseExecutor
-    .select({ rate: exchangeRatesTable.rate })
+    .select({ rate: exchangeRatesTable.rate, effectiveDate: exchangeRatesTable.effectiveDate })
     .from(exchangeRatesTable)
     .where(
       and(
@@ -20,5 +20,5 @@ export const findExchangeRate = async (
     .orderBy(desc(exchangeRatesTable.effectiveDate))
     .limit(1);
 
-  return exchangeRate?.rate ?? null;
+  return exchangeRate ?? null;
 };

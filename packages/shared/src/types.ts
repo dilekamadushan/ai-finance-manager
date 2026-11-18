@@ -54,6 +54,14 @@ export type JournalLine = {
   memo: string | null;
 };
 
+/** A stored rate into the base currency: `rate` base units for 1 `currency`, in effect from `effectiveDate`. */
+export type ExchangeRate = {
+  currency: CurrencyCode;
+  baseCurrency: CurrencyCode;
+  rate: string;
+  effectiveDate: string;
+};
+
 export type JournalEntry = {
   id: string;
   number: string;

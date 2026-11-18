@@ -11,7 +11,13 @@ import {
   updateEntryHeader,
 } from "../repositories/entriesRepository.ts";
 import { assertBalanced, assertCanPost, assertCanUpdateDraft } from "../validators/entryValidator.ts";
-import { checkLineAccounts, loadEntry, loadEntryCurrency, saveNewEntry } from "./entriesService.ts";
+import {
+  checkLineAccounts,
+  loadEntry,
+  loadEntryCurrency,
+  loadSavedEntryCurrency,
+  saveNewEntry,
+} from "./entriesService.ts";
 import type { CreateEntryOptions, EntryActionOptions, UpdateDraftOptions } from "./types.ts";
 
 // Drafts may be unbalanced; the balance is checked when they are posted.
@@ -41,7 +47,7 @@ export const updateDraftEntry = async ({ dbClient, logger, userId, entryId, requ
       const entryCurrency = await loadEntryCurrency(transaction, {
         userId,
         currencyCode: request.currency,
-        exchangeRate: request.exchangeRate,
+        onDate: request.date,
       });
 
       await checkLineAccounts(transaction, { userId, lines: request.lines, entryCurrency });
@@ -80,7 +86,7 @@ export const postEntry = async ({ dbClient, logger, userId, entryId }: EntryActi
     const draft = assertCanPost(entryHeader);
     const draftLines = await selectEntryLines(transaction, [entryId]);
 
-    const entryCurrency = await loadEntryCurrency(transaction, {
+    const entryCurrency = await loadSavedEntryCurrency(transaction, {
       userId,
       currencyCode: draft.currency,
       exchangeRate: draft.exchangeRate,

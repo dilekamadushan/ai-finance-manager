@@ -8,6 +8,9 @@ import type {
   LineAccount,
 } from "../repositories/types.ts";
 
+/** The currency and entry date a stored rate was looked up for, named in the error when there is none. */
+export type RateSearch = { currencyCode: string; onDate: string };
+
 export type ParentCheck = { type: AccountType };
 
 /** A report period once the defaults are filled in. */

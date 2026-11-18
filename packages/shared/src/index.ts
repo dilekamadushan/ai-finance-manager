@@ -1,4 +1,5 @@
 export type {
+  ExchangeRate,
   DashboardAccountBalance,
   DashboardAccountChange,
   DashboardAccounts,
@@ -116,7 +117,6 @@ export {
   VERIFICATION_STATUSES,
   FEEDBACK_COMMENT_MAX_LENGTH,
   ENTRY_STATUS_FILTERS,
-  EXCHANGE_RATE_PATTERN,
   HTTP_STATUS,
   ISO_DATE_PATTERN,
   MAX_PAGE_SIZE,
@@ -140,6 +140,7 @@ export { messageFeedbackRequestSchema } from "./schemas/messageFeedbackRequestSc
 export { accountCorrectionRequestSchema } from "./schemas/accountCorrectionRequestSchema.ts";
 export { listAnomaliesQuerySchema } from "./schemas/listAnomaliesQuerySchema.ts";
 export { dashboardTrendsQuerySchema } from "./schemas/dashboardTrendsQuerySchema.ts";
+export { latestExchangeRateQuerySchema } from "./schemas/latestExchangeRateQuerySchema.ts";
 export {
   addDays,
   addMonths,

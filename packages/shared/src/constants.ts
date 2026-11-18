@@ -25,9 +25,6 @@ export const ENTRY_STATUS_FILTERS = ["all", "draft", "posted"] as const;
 /** Positive decimal with up to 4 decimals, as stored in NUMERIC(19,4). */
 export const AMOUNT_PATTERN = /^\d{1,15}(\.\d{1,4})?$/;
 
-/** Exchange rate with up to 8 decimals, as stored in NUMERIC(18,8). */
-export const EXCHANGE_RATE_PATTERN = /^\d{1,10}(\.\d{1,8})?$/;
-
 export const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export const MIN_ENTRY_LINES = 2;

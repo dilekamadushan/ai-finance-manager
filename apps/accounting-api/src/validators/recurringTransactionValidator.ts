@@ -30,14 +30,3 @@ export const assertCanPause = (recurringTransaction: RecurringTransactionRow) =>
 export const assertCanResume = (recurringTransaction: RecurringTransactionRow) => {
   if (!recurringTransaction.pausedAt) throw createConflictError("This recurring transaction isn't paused");
 };
-
-/** A recurring transaction in another currency needs a rate into the base currency for each run's date. */
-export const assertRateFound = (rate: string | null, currencyCode: string) => {
-  if (!rate) {
-    throw createUnprocessableError(`No exchange rate for ${currencyCode} yet`, [
-      { field: "currency", message: `Add a rate for ${currencyCode} first, or use the base currency` },
-    ]);
-  }
-
-  return rate;
-};

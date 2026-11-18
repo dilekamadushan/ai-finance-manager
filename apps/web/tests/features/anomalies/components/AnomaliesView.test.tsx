@@ -87,4 +87,17 @@ describe("Alerts page", () => {
 
     expect(requests.some((request) => request.method === "POST" && request.url === DETECTION_RUNS_PATH)).toBe(true);
   });
+
+  it("shows a spinner and says it's checking while a check runs, from a post or the nightly schedule", async () => {
+    mockFetch([
+      { method: "GET", path: ANOMALIES_PATH, body: buildAnomalyList() },
+      { method: "GET", path: `${DETECTION_RUNS_PATH}/current`, body: { running: true, lastCheckFailed: false } },
+    ]);
+
+    renderWithProviders(<AnomaliesView />, { route: "/alerts" });
+
+    expect(await screen.findByRole("button", { name: "Checking…" })).toBeDisabled();
+    expect(screen.getByText(/Checking the last 30 days\. New alerts appear here when it's done\./)).toBeInTheDocument();
+    expect(screen.queryByText(/about a minute/)).not.toBeInTheDocument();
+  });
 });

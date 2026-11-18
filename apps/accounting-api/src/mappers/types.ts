@@ -5,10 +5,12 @@ import type Big from "big.js";
 import type {
   AccountSummary,
   AccountTotalsRow,
+  CurrencyRef,
   MonthlyAccountTotalsRow,
   EntryHeader,
   LedgerLineRow,
   LedgerSummaryRow,
+  StoredRate,
 } from "../repositories/types.ts";
 
 export type LineInput = Pick<JournalLine, "accountId" | "side" | "amount"> & { memo?: string | null };
@@ -72,5 +74,5 @@ export type AccountComparison = { account: AccountTotalsRow; amount: Big; previo
 /** A scheduled run's draft, shaped like a request to create an entry. */
 export type RunEntryRequest = z.output<typeof createEntryRequestSchema>;
 
-/** A run's date and the exchange rate in effect on it ("1" in the base currency). */
-export type RunDetails = { runDate: string; exchangeRate: string };
+/** A rate found for the user's base currency ("1" from the date asked when the currency is the base itself). */
+export type ExchangeRateSource = { currency: CurrencyRef; base: CurrencyRef; storedRate: StoredRate };

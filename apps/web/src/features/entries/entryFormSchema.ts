@@ -1,7 +1,7 @@
-import { BASE_CURRENCY, CURRENCIES } from "@spiich/shared";
+import { CURRENCIES } from "@spiich/shared";
 import { z } from "zod";
 import { isValidAmount } from "@/lib/money/isValidAmount.ts";
-import { MIN_LINES, RATE_PATTERN } from "./constants.ts";
+import { MIN_LINES } from "./constants.ts";
 
 const amountField = z
   .string()
@@ -19,15 +19,10 @@ const lineSchema = z
     path: ["debit"],
   });
 
-export const entryFormSchema = z
-  .object({
-    date: z.string().min(1, { error: "Choose a date" }),
-    description: z.string().trim().min(1, { error: "Add a description" }),
-    currency: z.enum(CURRENCIES as [string, ...string[]]),
-    exchangeRate: z.string(),
-    lines: z.array(lineSchema).min(MIN_LINES, { error: "An entry needs at least two lines" }),
-  })
-  .refine((values) => values.currency === BASE_CURRENCY || RATE_PATTERN.test(values.exchangeRate), {
-    error: "Enter the exchange rate, e.g. 1.08",
-    path: ["exchangeRate"],
-  });
+/** No rate: accounting-api saves the stored rate on the entry's date. */
+export const entryFormSchema = z.object({
+  date: z.string().min(1, { error: "Choose a date" }),
+  description: z.string().trim().min(1, { error: "Add a description" }),
+  currency: z.enum(CURRENCIES as [string, ...string[]]),
+  lines: z.array(lineSchema).min(MIN_LINES, { error: "An entry needs at least two lines" }),
+});

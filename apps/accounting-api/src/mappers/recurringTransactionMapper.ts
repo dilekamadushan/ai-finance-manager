@@ -2,7 +2,7 @@ import type { CurrencyCode, RecurringTransaction, RecurringTransactionStatus } f
 import { MONEY_SCALE } from "./constants.ts";
 import type { RecurringTransactionLineRow, RecurringTransactionRow } from "../repositories/types.ts";
 import { sumSide } from "./entryMapper.ts";
-import type { RunDetails, RunEntryRequest } from "./types.ts";
+import type { RunEntryRequest } from "./types.ts";
 
 const readTemplateStatus = ({ pausedAt, nextRunDate }: RecurringTransactionRow): RecurringTransactionStatus => {
   if (pausedAt) return "paused";
@@ -37,15 +37,14 @@ export const buildRecurringTransactionResponses = (
     )
   );
 
-/** The draft a run saves, dated on the run with that day's rate. */
+/** The draft a run saves, dated on the run; saving it takes the stored rate on that date. */
 export const buildRunEntryRequest = (
   recurringTransaction: RecurringTransactionRow,
   lines: readonly RecurringTransactionLineRow[],
-  { runDate, exchangeRate }: RunDetails
+  runDate: string
 ): RunEntryRequest => ({
   date: runDate,
   description: recurringTransaction.description,
   currency: recurringTransaction.currency,
-  exchangeRate,
   lines: lines.map(({ accountId, side, amount, memo }) => ({ accountId, side, amount, memo })),
 });

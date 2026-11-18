@@ -4,7 +4,6 @@ import {
   CURRENCY_CODE_PATTERN,
   ENTRY_DESCRIPTION_MAX_LENGTH,
   ENTRY_SIDES,
-  EXCHANGE_RATE_PATTERN,
   ISO_DATE_PATTERN,
   MIN_ENTRY_LINES,
 } from "../constants.ts";
@@ -19,10 +18,10 @@ const lineSchema = z.object({
   memo: z.string().trim().max(ENTRY_DESCRIPTION_MAX_LENGTH).nullable().optional(),
 });
 
+/** The rate is never sent: accounting-api takes the stored rate on the entry's date. */
 export const createEntryRequestSchema = z.object({
   date: z.string().regex(ISO_DATE_PATTERN, { error: "Use a date like 2026-11-12" }),
   description: z.string().trim().min(1, { error: "Add a description" }).max(ENTRY_DESCRIPTION_MAX_LENGTH),
   currency: z.string().regex(CURRENCY_CODE_PATTERN).optional(),
-  exchangeRate: z.string().regex(EXCHANGE_RATE_PATTERN, { error: "Use a rate like 11.25" }).optional(),
   lines: z.array(lineSchema).min(MIN_ENTRY_LINES, { error: "An entry needs at least two lines" }),
 });

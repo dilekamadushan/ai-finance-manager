@@ -46,13 +46,13 @@ describe("NewEntryView, manual entry", () => {
     expect(post.body).toMatchObject({
       description: "Office rent, December",
       currency: "SEK",
-      exchangeRate: "1",
       lines: [
         { accountId: "acc-6000", side: "debit", amount: "1200" },
         { accountId: "acc-1010", side: "credit", amount: "1200" },
       ],
     });
 
+    expect(post.body).not.toHaveProperty("exchangeRate");
     expect(screen.getByLabelText("Description")).toHaveValue("");
     expect(screen.getByText(/Enter the amounts/)).toBeInTheDocument();
   });

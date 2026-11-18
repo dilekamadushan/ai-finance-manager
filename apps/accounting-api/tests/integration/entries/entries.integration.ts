@@ -118,32 +118,33 @@ describe("POST /api/entries", () => {
     expect(response.body.errors).toEqual([{ field: "lines.1.accountId", message: "Choose one of your accounts" }]);
   });
 
-  it("handles foreign currency: rate required, account must match the entry or base currency", async () => {
+  it("handles foreign currency: the stored rate on the entry's date, account in the entry or base currency", async () => {
     const euroLines = [
       { accountId: accounts.euroBank, side: "debit", amount: "800" },
       { accountId: accounts.sales, side: "credit", amount: "800" },
     ];
 
-    await sendEntry({ date: "2026-11-04", description: "EUR, no rate", currency: "EUR", lines: euroLines }).expect(422);
-
+    // A rate sent by the client is ignored: the seeded EUR rate (11.50 from 2020) is used.
     const posted = await sendEntry({
-      date: "2026-11-04",
+      date: "2026-02-04",
       description: "Berlin client",
       currency: "EUR",
-      exchangeRate: "11.5",
+      exchangeRate: "2",
       lines: euroLines,
     }).expect(201);
 
     expect(posted.body).toMatchObject({ currency: "EUR", exchangeRate: "11.50000000", status: "posted" });
 
-    await sendEntry({ date: "2026-11-04", description: "EUR account in SEK entry", lines: euroLines }).expect(422);
-
-    await sendEntry({
-      date: "2026-11-04",
-      description: "SEK with a rate",
-      exchangeRate: "2",
-      lines: buildRentLines("5", "5"),
+    const beforeAnyRate = await sendEntry({
+      date: "2019-06-01",
+      description: "EUR before any rate",
+      currency: "EUR",
+      lines: euroLines,
     }).expect(422);
+
+    expect(beforeAnyRate.body.errors).toEqual([{ field: "currency", message: "No stored rate for EUR on this date" }]);
+
+    await sendEntry({ date: "2026-02-04", description: "EUR account in SEK entry", lines: euroLines }).expect(422);
   });
 
   it("replays a retried request instead of posting twice", async () => {

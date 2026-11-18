@@ -18,15 +18,9 @@ import {
   setRecurringTransactionSchedule,
 } from "../repositories/recurringTransactionsRepository.ts";
 import type { RecurringTransactionRef } from "../repositories/types.ts";
-import { findCurrencyByCode } from "../repositories/currenciesRepository.ts";
-import { findExchangeRate } from "../repositories/exchangeRatesRepository.ts";
-import { findUserBaseCurrency } from "../repositories/usersRepository.ts";
-import { assertEntryCurrency } from "../validators/entryValidator.ts";
-import { assertRateFound } from "../validators/recurringTransactionValidator.ts";
 import { MAX_RUNS_PER_RECURRING_TRANSACTION } from "./constants.ts";
 import { saveNewEntry } from "./entriesService.ts";
-import type { DatabaseExecutor } from "../db/types.ts";
-import type { RecurringRunOptions, RunCurrencyRequest, RunSchedule } from "./types.ts";
+import type { RecurringRunOptions, RunSchedule } from "./types.ts";
 
 const MONTHS_BETWEEN_RUNS: Record<Exclude<RecurringFrequency, "weekly">, number> = {
   monthly: 1,
@@ -56,30 +50,6 @@ export const getFirstRunFrom = (schedule: RunSchedule, date: string) => {
   return limitToEndDate(schedule, runDate);
 };
 
-/** The currency and its rate into the base currency on `onDate` ("1" in the base currency). */
-export const loadRunCurrency = async (
-  databaseExecutor: DatabaseExecutor,
-  { userId, currencyCode, onDate }: RunCurrencyRequest
-) => {
-  const baseCurrency = await findUserBaseCurrency(databaseExecutor, userId);
-
-  let currency = baseCurrency;
-
-  if (currencyCode) currency = await findCurrencyByCode(databaseExecutor, currencyCode);
-
-  if (!baseCurrency || !currency || currency.id === baseCurrency.id) {
-    return assertEntryCurrency({ base: baseCurrency, currency, exchangeRate: "1" });
-  }
-
-  const rate = await findExchangeRate(databaseExecutor, {
-    fromCurrencyId: currency.id,
-    toCurrencyId: baseCurrency.id,
-    onDate,
-  });
-
-  return assertEntryCurrency({ base: baseCurrency, currency, exchangeRate: assertRateFound(rate, currency.code) });
-};
-
 /** Saves each draft due by `today` on the locked recurring transaction; returns how many were saved. */
 export const runRecurringTransaction = async (
   { dbClient, logger, today }: RecurringRunOptions,
@@ -106,19 +76,10 @@ export const runRecurringTransaction = async (
       const alreadyMade = await hasRecurringEntryOn(transaction, recurringTransaction.id, runDate);
 
       if (!alreadyMade) {
-        const entryCurrency = await loadRunCurrency(transaction, {
-          userId: recurringTransaction.userId,
-          currencyCode: recurringTransaction.currency,
-          onDate: runDate,
-        });
-
         await saveNewEntry({
           databaseExecutor: transaction,
           userId: recurringTransaction.userId,
-          request: buildRunEntryRequest(recurringTransaction, lines, {
-            runDate,
-            exchangeRate: entryCurrency.exchangeRate,
-          }),
+          request: buildRunEntryRequest(recurringTransaction, lines, runDate),
           post: false,
           recurringTransactionId: recurringTransaction.id,
         });

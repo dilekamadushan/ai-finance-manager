@@ -16,6 +16,9 @@ export const ANOMALY_TOOL_NAMES: readonly string[] = [
 /** A check looks at entries dated in the last 30 days (today included); older ones are history. */
 export const ANOMALY_DETECTION_PERIOD_DAYS = 30;
 
+/** A check asked for while another runs waits at least this long before trying again, even with no delay set. */
+export const ANOMALY_DETECTION_RETRY_WHILE_RUNNING_MS = 5_000;
+
 /** The judge sees this much of the flagged account's history before the entry. */
 export const JUDGE_HISTORY_DAYS = 120;
 

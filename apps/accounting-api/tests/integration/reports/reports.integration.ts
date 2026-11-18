@@ -56,12 +56,11 @@ beforeAll(async () => {
     lines: buildLines("bank", "sales", "20000"),
   });
 
-  // 100 USD at 10.5 = 1,050 SEK
+  // 100 USD at the seeded 10.5 = 1,050 SEK
   await sendEntry("/api/entries", {
     date: "2026-03-05",
     description: "Design tool, USD",
     currency: "USD",
-    exchangeRate: "10.5",
     lines: buildLines("software", "card", "100"),
   });
 

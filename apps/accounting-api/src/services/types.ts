@@ -8,7 +8,12 @@ import type {
   ReportAsOfQuery,
   ReportPeriodQuery,
 } from "@spiich/shared";
-import type { createEntryRequestSchema, RecurringFrequency, recurringTransactionRequestSchema } from "@spiich/shared";
+import type {
+  createEntryRequestSchema,
+  latestExchangeRateQuerySchema,
+  RecurringFrequency,
+  recurringTransactionRequestSchema,
+} from "@spiich/shared";
 import type { z } from "zod";
 import type { DbClient, DatabaseExecutor } from "../db/types.ts";
 import type { LineInput } from "../mappers/types.ts";
@@ -63,7 +68,11 @@ export type AccountLedgerOptions = {
   query: AccountLedgerQuery;
 };
 
-export type EntryCurrencyRequest = { userId: string; currencyCode?: string; exchangeRate?: string };
+/** The entry's currency and date: the rate is the stored one in effect on that date. */
+export type EntryCurrencyRequest = { userId: string; currencyCode: string | undefined; onDate: string };
+
+/** A draft being posted keeps the rate it was saved with. */
+export type SavedEntryCurrencyRequest = { userId: string; currencyCode: string; exchangeRate: string };
 
 export type LineAccountsRequest = { userId: string; lines: LineInput[]; entryCurrency: EntryCurrency };
 
@@ -105,6 +114,11 @@ export type OpenRunSearch = RunSchedule & { id: string };
 export type RecurringContext = { dbClient: DbClient; logger: Logger };
 
 /** No `currencyCode` means the user's base currency. */
-export type RunCurrencyRequest = { userId: string; currencyCode: string | undefined; onDate: string };
-
 export type ListUsersOptions = { dbClient: DbClient; logger: Logger };
+
+export type LatestExchangeRateOptions = {
+  dbClient: DbClient;
+  logger: Logger;
+  userId: string;
+  query: z.output<typeof latestExchangeRateQuerySchema>;
+};

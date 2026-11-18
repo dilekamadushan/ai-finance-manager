@@ -5,6 +5,7 @@ import {
   assertCanReverse,
   assertEntryCurrency,
   assertLineAccounts,
+  assertRateFound,
 } from "../../src/validators/entryValidator.ts";
 
 const SEK = { id: "currency-sek", code: "SEK" };
@@ -46,6 +47,22 @@ describe("assertCanReverse", () => {
 
     expect(() => assertCanReverse(buildHeader({ reversedById: "entry-2" }))).toThrow(
       expect.objectContaining({ status: 409 })
+    );
+  });
+});
+
+describe("assertRateFound", () => {
+  it("returns the stored rate, and names the currency and date on the currency field when there is none", () => {
+    const storedRate = { rate: "11.50000000", effectiveDate: "2020-01-01" };
+
+    expect(assertRateFound(storedRate, { currencyCode: "EUR", onDate: "2026-02-10" })).toBe(storedRate);
+
+    expect(() => assertRateFound(null, { currencyCode: "EUR", onDate: "2019-06-01" })).toThrow(
+      expect.objectContaining({
+        status: 422,
+        message: "No EUR exchange rate on or before 2019-06-01",
+        fieldErrors: [{ field: "currency", message: "No stored rate for EUR on this date" }],
+      })
     );
   });
 });

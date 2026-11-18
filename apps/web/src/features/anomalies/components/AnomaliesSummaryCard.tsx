@@ -9,7 +9,7 @@ import { LastChecked } from "./LastChecked.tsx";
 /** The dashboard's small alerts card: how many are open, the newest few, and a way to the Alerts page. */
 export const AnomaliesSummaryCard = () => {
   const { data: anomalyList, isError } = useQuery(anomalyQueries.list("open"));
-  const { lastCheckFailed } = useAnomalyDetection();
+  const { isChecking, lastCheckFailed } = useAnomalyDetection();
 
   const openAnomalies = anomalyList?.items ?? [];
 
@@ -52,7 +52,11 @@ export const AnomaliesSummaryCard = () => {
         ))}
       </ul>
       <footer className="flex flex-col gap-2">
-        <LastChecked lastCheckedAt={anomalyList?.lastCheckedAt ?? null} lastCheckFailed={lastCheckFailed} />
+        <LastChecked
+          lastCheckedAt={anomalyList?.lastCheckedAt ?? null}
+          lastCheckFailed={lastCheckFailed}
+          isChecking={isChecking}
+        />
         <Link to={ALERTS_PATH} className="text-sm font-medium text-link">
           View all alerts →
         </Link>

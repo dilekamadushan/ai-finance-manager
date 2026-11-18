@@ -33,7 +33,11 @@ export const AnomaliesView = () => {
       <section aria-label="Alerts" className="rounded-xl border border-border bg-surface">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
           <StatusFilter status={status} onChange={setStatus} />
-          <LastChecked lastCheckedAt={anomalyList?.lastCheckedAt ?? null} lastCheckFailed={lastCheckFailed} />
+          <LastChecked
+            lastCheckedAt={anomalyList?.lastCheckedAt ?? null}
+            lastCheckFailed={lastCheckFailed}
+            isChecking={isChecking}
+          />
         </header>
         {isPending ? <SkeletonLayout label="Loading alerts" rows={ALERTS_SKELETON_ROWS} className="p-4" /> : null}
         {isError ? (

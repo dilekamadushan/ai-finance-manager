@@ -37,7 +37,7 @@ export const configSchema = z.object({
   ANOMALY_DETECTION_AFTER_POSTING_DELAY_MS: z.coerce
     .number()
     .int()
-    .positive()
+    .min(0)
     .default(DEFAULT_ANOMALY_DETECTION_AFTER_POSTING_DELAY_MS),
   ANOMALY_MAX_STEPS: z.coerce.number().int().min(1).default(DEFAULT_ANOMALY_MAX_STEPS),
   ANOMALY_MAX_OUTPUT_TOKENS: z.coerce.number().int().positive().default(DEFAULT_ANOMALY_MAX_OUTPUT_TOKENS),

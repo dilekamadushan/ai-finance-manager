@@ -6,6 +6,5 @@ export const createEmptyEntryValues = (): EntryFormValues => ({
   date: getTodayIsoDate(),
   description: "",
   currency: BASE_CURRENCY,
-  exchangeRate: "1",
   lines: [createEmptyLine(), createEmptyLine()],
 });

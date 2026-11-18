@@ -19,6 +19,7 @@ import { createAccountsRouter } from "../routes/createAccountsRouter.ts";
 import { createEntriesRouter } from "../routes/createEntriesRouter.ts";
 import { createHealthRouter } from "../routes/createHealthRouter.ts";
 import { createReportsRouter } from "../routes/createReportsRouter.ts";
+import { createExchangeRatesRouter } from "../routes/createExchangeRatesRouter.ts";
 import { createDashboardRouter } from "../routes/createDashboardRouter.ts";
 import { createRecurringTransactionsRouter } from "../routes/createRecurringTransactionsRouter.ts";
 import { createInternalRouter } from "../routes/createInternalRouter.ts";
@@ -73,6 +74,7 @@ export const createApp = ({ config, dbClient, healthPool, ledgerChanges, logger 
   );
 
   app.use(`${API_PREFIX}/reports`, createReportsRouter({ dbClient, logger }));
+  app.use(`${API_PREFIX}/exchange-rates`, createExchangeRatesRouter({ dbClient, logger }));
   app.use(`${API_PREFIX}/dashboard`, createDashboardRouter({ dbClient, ledgerChanges, logger }));
 
   app.use(handleNotFound);

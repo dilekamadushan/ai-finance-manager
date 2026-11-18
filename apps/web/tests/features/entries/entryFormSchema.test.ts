@@ -6,7 +6,6 @@ const validEntry: EntryFormValues = {
   date: "2026-11-12",
   description: "Office rent",
   currency: "USD",
-  exchangeRate: "1",
   lines: [
     { accountId: "acc-6000", debit: "2000.00", credit: "", memo: "" },
     { accountId: "acc-1010", debit: "", credit: "2000.00", memo: "" },
@@ -28,8 +27,7 @@ describe("entryFormSchema", () => {
     expect(entryFormSchema.safeParse({ ...validEntry, lines: [validEntry.lines[0]!] }).success).toBe(false);
   });
 
-  it("requires an exchange rate for a foreign currency", () => {
-    expect(entryFormSchema.safeParse({ ...validEntry, currency: "EUR", exchangeRate: "" }).success).toBe(false);
-    expect(entryFormSchema.safeParse({ ...validEntry, currency: "EUR", exchangeRate: "1.08" }).success).toBe(true);
+  it("needs no exchange rate for a foreign currency: the API takes the stored one", () => {
+    expect(entryFormSchema.safeParse({ ...validEntry, currency: "EUR" }).success).toBe(true);
   });
 });

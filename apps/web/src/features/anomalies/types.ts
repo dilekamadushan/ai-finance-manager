@@ -14,4 +14,4 @@ export type CheckNowButtonProps = { isChecking: boolean; onCheck: () => void };
 export type StatusFilterProps = { status: AnomalyStatusFilter; onChange: (status: AnomalyStatusFilter) => void };
 
 /** `lastCheckFailed`: the latest check stopped with an error, so its results are missing. */
-export type LastCheckedProps = { lastCheckedAt: string | null; lastCheckFailed: boolean };
+export type LastCheckedProps = { lastCheckedAt: string | null; lastCheckFailed: boolean; isChecking: boolean };

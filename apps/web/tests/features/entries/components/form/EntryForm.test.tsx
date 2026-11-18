@@ -161,4 +161,46 @@ describe("EntryForm account suggestions", () => {
 
     expect(screen.getByLabelText("Account, line 1")).toHaveValue("acc-6000");
   });
+
+  it("shows the stored rate for a foreign currency, read-only, with the total in SEK", async () => {
+    const user = userEvent.setup();
+    const requests = mockFetch([
+      {
+        method: "GET",
+        path: "/api/exchange-rates/latest",
+        body: { currency: "EUR", baseCurrency: "SEK", rate: "11.50000000", effectiveDate: "2020-01-01" },
+      },
+    ]);
+
+    renderSuggestingForm(false);
+
+    await user.selectOptions(screen.getByLabelText("Currency"), "EUR");
+
+    expect(await screen.findByText("1 EUR = 11.5 SEK")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Exchange rate/)).not.toBeInTheDocument();
+    expect(requests.at(-1)?.url).toContain("currency=EUR");
+
+    await user.type(screen.getByLabelText("Debit, line 1"), "800");
+
+    expect(screen.getByText(/€800\.00 ≈ SEK\s9,200\.00/)).toBeInTheDocument();
+  });
+
+  it("says so when there is no stored rate for the currency on the entry's date", async () => {
+    const user = userEvent.setup();
+
+    mockFetch([
+      {
+        method: "GET",
+        path: "/api/exchange-rates/latest",
+        status: 422,
+        body: { title: "Unprocessable", status: 422, detail: "No EUR exchange rate on or before 2019-06-01" },
+      },
+    ]);
+
+    renderSuggestingForm(false);
+
+    await user.selectOptions(screen.getByLabelText("Currency"), "EUR");
+
+    expect(await screen.findByText(/No EUR exchange rate on or before 2019-06-01/)).toBeInTheDocument();
+  });
 });

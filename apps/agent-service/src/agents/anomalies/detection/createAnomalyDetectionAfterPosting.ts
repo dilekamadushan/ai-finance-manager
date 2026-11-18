@@ -1,3 +1,4 @@
+import { ANOMALY_DETECTION_RETRY_WHILE_RUNNING_MS } from "../constants.ts";
 import type {
   AnomalyDetectionAfterPosting,
   AnomalyDetectionAfterPostingOptions,
@@ -15,7 +16,7 @@ const startDetectionAfterPosting = async (
 
   // A check already running started before these posts, so this one waits again rather than being dropped.
   if (status === "running") {
-    scheduleDetectionAfterPosting(state, identity);
+    scheduleDetectionAfterPosting(state, identity, Math.max(state.delayMs, ANOMALY_DETECTION_RETRY_WHILE_RUNNING_MS));
 
     return;
   }
@@ -26,7 +27,8 @@ const startDetectionAfterPosting = async (
 /** Each post restarts the user's wait, so a batch of entries posted together gets one check. */
 const scheduleDetectionAfterPosting = (
   state: AnomalyDetectionAfterPostingState,
-  identity: AnomalyDetectionIdentity
+  identity: AnomalyDetectionIdentity,
+  delayMs: number
 ) => {
   const waitingCheck = state.waitingChecks.get(identity.userId);
 
@@ -37,7 +39,7 @@ const scheduleDetectionAfterPosting = (
     startDetectionAfterPosting(state, identity).catch((error: unknown) =>
       state.logger.error({ err: error, userId: identity.userId }, "anomaly detection after posting could not start")
     );
-  }, state.delayMs);
+  }, delayMs);
 
   // A waiting check must not keep the process alive on shutdown.
   timer.unref();
@@ -53,7 +55,7 @@ export const createAnomalyDetectionAfterPosting = ({
   const state: AnomalyDetectionAfterPostingState = { runner, delayMs, logger, waitingChecks: new Map() };
 
   return {
-    scheduleDetection: (identity) => scheduleDetectionAfterPosting(state, identity),
+    scheduleDetection: (identity) => scheduleDetectionAfterPosting(state, identity, state.delayMs),
     stop: () => {
       state.waitingChecks.forEach((waitingCheck) => clearTimeout(waitingCheck));
       state.waitingChecks.clear();

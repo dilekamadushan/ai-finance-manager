@@ -11,6 +11,7 @@ import {
 } from "../mappers/entryMapper.ts";
 import { findAccountsByIds } from "../repositories/accountsRepository.ts";
 import { findCurrencyByCode } from "../repositories/currenciesRepository.ts";
+import { findExchangeRate } from "../repositories/exchangeRatesRepository.ts";
 import {
   findEntryHeader,
   insertEntry,
@@ -26,6 +27,7 @@ import {
   assertEntryCurrency,
   assertEntryFound,
   assertLineAccounts,
+  assertRateFound,
 } from "../validators/entryValidator.ts";
 import type {
   CreateEntryOptions,
@@ -33,19 +35,44 @@ import type {
   GetEntryOptions,
   LineAccountsRequest,
   ListEntriesOptions,
+  SavedEntryCurrencyRequest,
   SaveNewEntryOptions,
 } from "./types.ts";
+import { BASE_CURRENCY_RATE } from "./constants.ts";
 
-/** Reads the user's base currency and the entry's currency, then checks the rate between them. */
+/** The entry's currency and the stored rate into the base currency on `onDate` ("1" in the base currency). */
 export const loadEntryCurrency = async (
   databaseExecutor: DatabaseExecutor,
-  { userId, currencyCode, exchangeRate }: EntryCurrencyRequest
+  { userId, currencyCode, onDate }: EntryCurrencyRequest
 ) => {
   const baseCurrency = await findUserBaseCurrency(databaseExecutor, userId);
 
-  let entryCurrency = baseCurrency;
+  let currency = baseCurrency;
 
-  if (currencyCode) entryCurrency = await findCurrencyByCode(databaseExecutor, currencyCode);
+  if (currencyCode) currency = await findCurrencyByCode(databaseExecutor, currencyCode);
+
+  if (!baseCurrency || !currency || currency.id === baseCurrency.id) {
+    return assertEntryCurrency({ base: baseCurrency, currency, exchangeRate: BASE_CURRENCY_RATE });
+  }
+
+  const storedRate = await findExchangeRate(databaseExecutor, {
+    fromCurrencyId: currency.id,
+    toCurrencyId: baseCurrency.id,
+    onDate,
+  });
+
+  const { rate } = assertRateFound(storedRate, { currencyCode: currency.code, onDate });
+
+  return assertEntryCurrency({ base: baseCurrency, currency, exchangeRate: rate });
+};
+
+/** A saved draft's currency with the rate it was saved with, so posting never changes its amounts. */
+export const loadSavedEntryCurrency = async (
+  databaseExecutor: DatabaseExecutor,
+  { userId, currencyCode, exchangeRate }: SavedEntryCurrencyRequest
+) => {
+  const baseCurrency = await findUserBaseCurrency(databaseExecutor, userId);
+  const entryCurrency = await findCurrencyByCode(databaseExecutor, currencyCode);
 
   return assertEntryCurrency({ base: baseCurrency, currency: entryCurrency, exchangeRate });
 };
@@ -81,7 +108,7 @@ export const saveNewEntry = async ({
   const entryCurrency = await loadEntryCurrency(databaseExecutor, {
     userId,
     currencyCode: request.currency,
-    exchangeRate: request.exchangeRate,
+    onDate: request.date,
   });
 
   await checkLineAccounts(databaseExecutor, { userId, lines: request.lines, entryCurrency });

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ANOMALY_DETECTION_RETRY_WHILE_RUNNING_MS } from "../../../../src/agents/anomalies/constants.ts";
 import { createAnomalyDetectionAfterPosting } from "../../../../src/agents/anomalies/detection/createAnomalyDetectionAfterPosting.ts";
 import type { AnomalyDetectionRunner } from "../../../../src/agents/anomalies/types.ts";
 import { createCapturingLogger } from "../../../helpers/createCapturingLogger.ts";
@@ -56,14 +57,33 @@ describe("createAnomalyDetectionAfterPosting", () => {
     expect(startDetection.mock.calls.map(([identity]) => identity.userId)).toEqual(["user-1", "user-2"]);
   });
 
-  it("tries again after the delay when a check was already running, so the new posts are still checked", async () => {
+  it("tries again when a check was already running, so the new posts are still checked", async () => {
     const { runner, startDetection } = createRunner("running", "started");
     const { logger } = createCapturingLogger();
     const afterPosting = createAnomalyDetectionAfterPosting({ runner, delayMs: DELAY_MS, logger });
 
     afterPosting.scheduleDetection(FIRST_USER);
     await vi.advanceTimersByTimeAsync(DELAY_MS);
-    await vi.advanceTimersByTimeAsync(DELAY_MS);
+    await vi.advanceTimersByTimeAsync(ANOMALY_DETECTION_RETRY_WHILE_RUNNING_MS);
+
+    expect(startDetection).toHaveBeenCalledTimes(2);
+  });
+
+  it("with no delay, checks at once, and waits a few seconds rather than spinning while a check is running", async () => {
+    const { runner, startDetection } = createRunner("running", "started");
+    const { logger } = createCapturingLogger();
+    const afterPosting = createAnomalyDetectionAfterPosting({ runner, delayMs: 0, logger });
+
+    afterPosting.scheduleDetection(FIRST_USER);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(startDetection).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(ANOMALY_DETECTION_RETRY_WHILE_RUNNING_MS - 1);
+
+    expect(startDetection).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1);
 
     expect(startDetection).toHaveBeenCalledTimes(2);
   });

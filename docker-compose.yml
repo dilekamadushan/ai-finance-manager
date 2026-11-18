@@ -86,8 +86,8 @@ services:
       # Required; from the repo-root .env (git-ignored) or the CI secret.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       AGENT_MODEL: ${AGENT_MODEL:-claude-sonnet-5}
-      # How long a check waits after the last post; the e2e stack sets a few seconds.
-      ANOMALY_DETECTION_AFTER_POSTING_DELAY_MS: ${ANOMALY_DETECTION_AFTER_POSTING_DELAY_MS:-120000}
+      # 0: check right after a post, so alerts appear quickly in the demo. Raise it to give a batch of posts one check.
+      ANOMALY_DETECTION_AFTER_POSTING_DELAY_MS: ${ANOMALY_DETECTION_AFTER_POSTING_DELAY_MS:-0}
     depends_on:
       postgres:
         condition: service_healthy

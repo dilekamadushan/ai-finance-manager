@@ -4,10 +4,10 @@ import Big from "big.js";
 import { MONEY_SCALE } from "../mappers/constants.ts";
 import { sumSide } from "../mappers/entryMapper.ts";
 import type { LineInput } from "../mappers/types.ts";
-import type { EntryHeader, LineAccount } from "../repositories/types.ts";
+import type { EntryHeader, LineAccount, StoredRate } from "../repositories/types.ts";
 import { ENTRY_NOT_FOUND } from "./constants.ts";
 import { assertCurrencyFound } from "./accountValidator.ts";
-import type { EntryCurrency, EntryCurrencyCheck, LineAccountCheck } from "./types.ts";
+import type { EntryCurrency, EntryCurrencyCheck, LineAccountCheck, RateSearch } from "./types.ts";
 
 // The database trigger checks the balance again at commit; this gives the user a clear 422 first.
 export const assertBalanced = (lines: readonly Pick<LineInput, "side" | "amount">[]) => {
@@ -59,6 +59,17 @@ export const assertCanReverse = (entry: EntryHeader | null): EntryHeader => {
   if (original.reversedById) throw createConflictError("This entry has already been reversed");
 
   return original;
+};
+
+/** An entry in another currency needs a stored rate into the base currency on its date. */
+export const assertRateFound = (storedRate: StoredRate | null, { currencyCode, onDate }: RateSearch) => {
+  if (!storedRate) {
+    throw createUnprocessableError(`No ${currencyCode} exchange rate on or before ${onDate}`, [
+      { field: "currency", message: `No stored rate for ${currencyCode} on this date` },
+    ]);
+  }
+
+  return storedRate;
 };
 
 // Rate to the base currency: exactly 1 for the base itself, required for any other currency.
