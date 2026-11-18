@@ -4,7 +4,7 @@ import type { AnomaliesRuntime, AnomalyDetectionRunner } from "../agents/anomali
 import type { AnomalyDetectionSettings, Config } from "../config/types.ts";
 import type { DbClient } from "../db/types.ts";
 
-/** `accountingApi` is where the nightly job lists every user, with the service key. */
+/** `accountingApi` is where the nightly job lists every user, with the accounting API key. */
 export type DailyScheduleOptions = {
   runner: AnomalyDetectionRunner;
   dbClient: DbClient;
@@ -13,14 +13,14 @@ export type DailyScheduleOptions = {
   logger: Logger;
 };
 
-export type EveryUserCheck = {
+export type EveryUserAnomalyDetection = {
   apiClient: AccountingApiClient;
   runner: AnomalyDetectionRunner;
   dbClient: DbClient;
   logger: Logger;
 };
 
-export type UserCheck = Omit<EveryUserCheck, "apiClient"> & { userId: string };
+export type UserAnomalyDetection = Omit<EveryUserAnomalyDetection, "apiClient"> & { userId: string };
 
 export type DailySchedule = { stop: () => void };
 

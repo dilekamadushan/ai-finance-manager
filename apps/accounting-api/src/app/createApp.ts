@@ -14,7 +14,7 @@ import {
   REQUEST_TIME_LIMIT_MS,
   TRUSTED_PROXY_HOPS,
 } from "./constants.ts";
-import { handleNotFound, requireServiceApiKey } from "@spiich/middleware";
+import { handleNotFound, requireApiKey } from "@spiich/middleware";
 import { createAccountsRouter } from "../routes/createAccountsRouter.ts";
 import { createEntriesRouter } from "../routes/createEntriesRouter.ts";
 import { createHealthRouter } from "../routes/createHealthRouter.ts";
@@ -45,12 +45,12 @@ export const createApp = ({ config, dbClient, healthPool, ledgerChanges, logger 
     API_PREFIX,
     limiters.allRequests,
     limiters.writes,
-    createAuthMiddleware({ defaultToken: DEMO_AUTH_TOKEN, serviceApiKey: config.serviceApiKey })
+    createAuthMiddleware({ defaultToken: DEMO_AUTH_TOKEN, apiKey: config.accountingApiKey })
   );
 
   app.use(
     INTERNAL_PREFIX,
-    requireServiceApiKey({ serviceApiKey: config.serviceApiKey }),
+    requireApiKey({ apiKey: config.accountingApiKey }),
     createInternalRouter({ dbClient, logger })
   );
 

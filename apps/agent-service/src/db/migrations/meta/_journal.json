@@ -29,6 +29,13 @@
       "when": 1794931244941,
       "tag": "0003_answer_verifications",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794943955114,
+      "tag": "0004_anomaly_detection_after_posting",
+      "breakpoints": true
     }
   ]
 }

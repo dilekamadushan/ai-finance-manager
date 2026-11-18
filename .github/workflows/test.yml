@@ -78,6 +78,8 @@ jobs:
       DEMO_LIST_DELAY_MS: "0"
       # Required: agent-service won't start without it, so the job fails when the secret is missing.
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      # The key the services use to call each other; a repository secret, never in the code.
+      ACCOUNTING_API_KEY: ${{ secrets.ACCOUNTING_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { describeExpenseChange } from "@/features/dashboard/utils/describeExpenseChange.ts";
 
-const RENT = { accountId: "acc-5010", code: "5010", name: "Rent", type: "expense" as const };
+const RENT = { accountId: "acc-5010", code: "5010", name: "Rent", type: "expense" as const, currency: "SEK" as const };
 
 describe("describeExpenseChange", () => {
   it("calls a cost with nothing last month new, and an unchanged one the same", () => {

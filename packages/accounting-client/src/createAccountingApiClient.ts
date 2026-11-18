@@ -1,5 +1,5 @@
 import { addCorrelationIdHeader } from "@spiich/logger";
-import { ACTING_USER_ID_HEADER, SERVICE_API_KEY_HEADER } from "@spiich/shared";
+import { ACTING_USER_ID_HEADER, ACCOUNTING_API_KEY_HEADER } from "@spiich/shared";
 import type {
   Account,
   AccountLedger,
@@ -32,13 +32,13 @@ import type { AccountingApiClient, AccountingApiClientOptions, ApiCall, QueryVal
 const buildHeaders = ({ options, request }: ApiCall) => {
   const headers: Record<string, string> = { "content-type": "application/json" };
 
-  const { serviceCredentials } = options;
+  const { accountingApiCredentials } = options;
 
-  if (serviceCredentials) headers[SERVICE_API_KEY_HEADER] = serviceCredentials.apiKey;
+  if (accountingApiCredentials) headers[ACCOUNTING_API_KEY_HEADER] = accountingApiCredentials.apiKey;
 
-  if (serviceCredentials?.userId) headers[ACTING_USER_ID_HEADER] = serviceCredentials.userId;
+  if (accountingApiCredentials?.userId) headers[ACTING_USER_ID_HEADER] = accountingApiCredentials.userId;
 
-  if (!serviceCredentials && options.authorization) headers.authorization = options.authorization;
+  if (!accountingApiCredentials && options.authorization) headers.authorization = options.authorization;
 
   if (request.idempotencyKey) headers[IDEMPOTENCY_KEY_HEADER] = request.idempotencyKey;
 

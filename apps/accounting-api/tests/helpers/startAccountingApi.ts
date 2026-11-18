@@ -1,7 +1,7 @@
 import type { AddressInfo } from "node:net";
 import { createHealthPool, createPool } from "@spiich/db";
 import { createLogger } from "@spiich/logger";
-import { SILENT_CHANGE_SOURCE, TEST_SERVICE_API_KEY } from "./constants.ts";
+import { SILENT_CHANGE_SOURCE, TEST_ACCOUNTING_API_KEY } from "./constants.ts";
 import { createApp } from "../../src/app/createApp.ts";
 import { loadConfig } from "../../src/config/loadConfig.ts";
 import { createDrizzleClient } from "../../src/db/createDrizzleClient.ts";
@@ -13,7 +13,7 @@ import { TEST_DATABASE_URL, TEST_RATE_LIMIT } from "./constants.ts";
  */
 export const startAccountingApi = async () => {
   const config = {
-    ...loadConfig({ DATABASE_URL: TEST_DATABASE_URL, SERVICE_API_KEY: TEST_SERVICE_API_KEY }),
+    ...loadConfig({ DATABASE_URL: TEST_DATABASE_URL, ACCOUNTING_API_KEY: TEST_ACCOUNTING_API_KEY }),
     rateLimit: TEST_RATE_LIMIT,
   };
   const pool = createPool({ connectionString: TEST_DATABASE_URL, applicationName: "accounting-api-for-tests" });

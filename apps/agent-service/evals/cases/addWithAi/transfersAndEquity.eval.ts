@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { assertDraftAccounts } from "../../helpers/assertDraftAccounts.ts";
 import { assertValidDraft } from "../../helpers/assertValidDraft.ts";
 import { requestAgentTurn } from "../../helpers/requestAgentTurn.ts";
@@ -19,8 +19,13 @@ afterAll(async () => {
 const requestDraft = (text: string) => requestAgentTurn({ stack, text });
 
 describe("Add with AI: transfers, equity and salaries", () => {
-  it("records a transfer between two of the business's own accounts as asset to asset", async () => {
-    const turn = await requestDraft("Moved 10,000 SEK from the business account to the EUR account today");
+  it("records money moved into the EUR account in EUR, at the rate given, as asset to asset", async () => {
+    const turn = await requestDraft(
+      "Moved 1,000 EUR from the business account to the EUR account today, at 11.50 SEK per euro"
+    );
+
+    // An entry can use accounts in its own currency or the base one, so a transfer into the EUR account is in EUR.
+    expect(turn.draft, turn.log).toMatchObject({ status: "draft", currency: "EUR" });
 
     assertDraftAccounts(stack, turn, {
       debit: { type: "asset", name: /EUR/ },

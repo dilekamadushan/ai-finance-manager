@@ -27,7 +27,7 @@ export const runAnomalyDetection = async ({
     baseUrl: config.accountingApi.url,
     timeoutMs: config.accountingApi.timeoutMs,
     logger,
-    serviceCredentials: { apiKey: config.accountingApi.serviceApiKey, userId },
+    accountingApiCredentials: { apiKey: config.accountingApi.apiKey, userId },
   });
 
   await resolveReversedAnomalies({ dbClient, apiClient, userId, logger });

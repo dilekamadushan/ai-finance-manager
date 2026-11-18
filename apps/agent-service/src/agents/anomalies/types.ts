@@ -41,7 +41,7 @@ export type AnomaliesAgentsOptions = {
 };
 
 /** What a check needs to act as one user: their token for every call, and a correlation id for its logs. */
-/** Who a check is for; its calls act for that user with the service key, under this correlation id. */
+/** Who a check is for; its calls act for that user with the accounting API key, under this correlation id. */
 export type AnomalyDetectionIdentity = { userId: string; correlationId: string };
 
 /** The whole period, loaded by code: every posted entry in it and the chart of accounts. */
@@ -165,4 +165,20 @@ export type AnomaliesRuntimeOptions = {
 };
 
 /** What the rest of the service uses: the check runner, and the logger every anomalies line goes to. */
-export type AnomaliesRuntime = { detectionRunner: AnomalyDetectionRunner; logger: Logger };
+export type AnomaliesRuntime = {
+  detectionRunner: AnomalyDetectionRunner;
+  detectionAfterPosting: AnomalyDetectionAfterPosting;
+  logger: Logger;
+};
+
+export type AnomalyDetectionAfterPostingOptions = { runner: AnomalyDetectionRunner; delayMs: number; logger: Logger };
+
+/** The users waiting for a check after posting, by id, each with the timer that will start it. */
+export type AnomalyDetectionAfterPostingState = AnomalyDetectionAfterPostingOptions & {
+  waitingChecks: Map<string, NodeJS.Timeout>;
+};
+
+export type AnomalyDetectionAfterPosting = {
+  scheduleDetection: (identity: AnomalyDetectionIdentity) => void;
+  stop: () => void;
+};

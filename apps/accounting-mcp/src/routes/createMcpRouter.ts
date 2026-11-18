@@ -1,7 +1,7 @@
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { type Request, type Response, Router } from "express";
 import { createAccountingApiClient } from "@spiich/accounting-client";
-import { SERVICE_API_KEY_HEADER } from "@spiich/shared";
+import { ACCOUNTING_API_KEY_HEADER } from "@spiich/shared";
 import { createMcpServer } from "../mcp/createMcpServer.ts";
 import { JSON_RPC_SERVER_ERROR, METHOD_NOT_ALLOWED_STATUS } from "./constants.ts";
 import type { McpRouterDependencies } from "./types.ts";
@@ -24,12 +24,14 @@ export const createMcpRouter = ({ config, logger }: McpRouterDependencies) => {
   const clientLogger = logger.child({ feature: "accounting-api-client" });
 
   router.post("/", async (request, response) => {
-    const isServiceCall = request.header(SERVICE_API_KEY_HEADER) !== undefined;
+    const hasAccountingApiKey = request.header(ACCOUNTING_API_KEY_HEADER) !== undefined;
     const apiClient = createAccountingApiClient({
       ...config.accountingApi,
       logger: clientLogger,
       authorization: request.header("authorization"),
-      serviceCredentials: isServiceCall ? { apiKey: config.serviceApiKey, userId: request.userId } : undefined,
+      accountingApiCredentials: hasAccountingApiKey
+        ? { apiKey: config.accountingApiKey, userId: request.userId }
+        : undefined,
     });
     const server = createMcpServer({ apiClient, logger: mcpLogger });
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });

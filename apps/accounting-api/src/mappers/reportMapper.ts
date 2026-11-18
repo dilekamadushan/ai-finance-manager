@@ -20,16 +20,33 @@ import type {
 
 export const formatAmount = (amount: Big) => amount.toFixed(MONEY_SCALE);
 
-export const buildReportAccount = ({ accountId, code, name, type }: AccountSummary): ReportAccount => ({
+export const buildReportAccount = ({ accountId, code, name, type, currency }: AccountSummary): ReportAccount => ({
   accountId,
   code,
   name,
   type,
+  currency,
 });
 
+const isForeignCurrency = (currency: string) => currency !== BASE_CURRENCY;
+
+/** A figure in the account's own currency, shown only for an account in another currency than the base. */
+const formatOwnAmount = (currency: string, amount: string) =>
+  isForeignCurrency(currency) ? formatAmount(Big(amount)) : null;
+
 /** Assets and expenses: debits − credits; liabilities, equity and revenue: credits − debits. */
-export const calculateNormalBalance = ({ type, debits, credits }: AccountTotalsRow) =>
+export const calculateNormalBalance = ({
+  type,
+  debits,
+  credits,
+}: Pick<AccountTotalsRow, "type" | "debits" | "credits">) =>
   getNormalSide(type) === "debit" ? Big(debits).minus(credits) : Big(credits).minus(debits);
+
+/** The balance in the account's own currency, on its normal side; null for an account in the base currency. */
+const buildOwnBalance = ({ type, currency, ownDebits, ownCredits }: AccountTotalsRow) =>
+  isForeignCurrency(currency)
+    ? formatAmount(calculateNormalBalance({ type, debits: ownDebits, credits: ownCredits }))
+    : null;
 
 const sumBalances = (rows: AccountTotalsRow[]) =>
   rows.reduce((total, row) => total.plus(calculateNormalBalance(row)), Big(0));
@@ -44,6 +61,7 @@ const buildSection = (rows: AccountTotalsRow[], type: AccountType): ExactSection
       lines: sectionRows.map((row) => ({
         ...buildReportAccount(row),
         amount: formatAmount(calculateNormalBalance(row)),
+        ownBalance: buildOwnBalance(row),
       })),
       total: formatAmount(total),
     },
@@ -64,6 +82,7 @@ export const buildTrialBalance = ({ asOf, rows }: TrialBalanceInput): TrialBalan
       ...buildReportAccount(row),
       debit: formatAmount(net.gt(0) ? net : Big(0)),
       credit: formatAmount(net.lt(0) ? net.abs() : Big(0)),
+      ownBalance: buildOwnBalance(row),
     })),
     totalDebits: formatAmount(totalDebits),
     totalCredits: formatAmount(totalCredits),
@@ -107,6 +126,7 @@ export const buildBalanceSheet = ({ asOf, rows }: BalanceSheetInput): BalanceShe
   };
 };
 
+/** Every figure in SEK; an account in another currency also gets each in its own currency, the sums of its lines. */
 export const buildAccountLedger = ({
   account,
   from,
@@ -122,6 +142,8 @@ export const buildAccountLedger = ({
   currency: BASE_CURRENCY,
   openingBalance: formatAmount(Big(summary.openingBalance)),
   closingBalance: formatAmount(Big(summary.closingBalance)),
+  ownOpeningBalance: formatOwnAmount(account.currency, summary.ownOpeningBalance),
+  ownClosingBalance: formatOwnAmount(account.currency, summary.ownClosingBalance),
   periodDebits: formatAmount(Big(summary.periodDebits)),
   periodCredits: formatAmount(Big(summary.periodCredits)),
   lines: lines.map((line) => ({
@@ -132,6 +154,8 @@ export const buildAccountLedger = ({
     side: line.side,
     amount: formatAmount(Big(line.amount)),
     balance: formatAmount(Big(line.balance)),
+    ownAmount: formatOwnAmount(account.currency, line.ownAmount),
+    ownBalance: formatOwnAmount(account.currency, line.ownBalance),
   })),
   total: summary.lineCount,
   page,

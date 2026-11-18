@@ -85,6 +85,13 @@
       "when": 1794899030580,
       "tag": "0011_seed_exchange_rates",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1794980145078,
+      "tag": "0012_seed_demo_foreign_currency",
+      "breakpoints": true
     }
   ]
 }

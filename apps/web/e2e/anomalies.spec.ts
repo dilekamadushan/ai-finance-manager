@@ -6,7 +6,8 @@ const DETECTION_TIMEOUT_MS = 180_000;
 const PAGE_TIMEOUT_MS = 60_000;
 
 test("Check now flags the same rent paid twice", async ({ page }) => {
-  test.setTimeout(DETECTION_TIMEOUT_MS + PAGE_TIMEOUT_MS);
+  // A check started by the posts may already be running; the one covering both copies may come after it.
+  test.setTimeout(DETECTION_TIMEOUT_MS * 2 + PAGE_TIMEOUT_MS);
 
   const description = buildDescription("rent paid twice");
   const firstNumber = await postRentEntry(page, description);
@@ -24,5 +25,15 @@ test("Check now flags the same rent paid twice", async ({ page }) => {
     .getByRole("list", { name: "Alerts list" })
     .getByRole("button", { name: new RegExp(`· (${firstNumber}|${secondNumber}) ·`) });
 
-  await expect(alertForTheRent.first()).toBeVisible();
+  await expect(alertForTheRent.first()).toBeVisible({ timeout: DETECTION_TIMEOUT_MS });
+});
+
+test("posting an entry starts a check by itself, without Check now", async ({ page }) => {
+  test.setTimeout(PAGE_TIMEOUT_MS * 2);
+
+  await postRentEntry(page, buildDescription("check after posting"));
+  await page.goto("/alerts");
+
+  // The e2e stack waits a few seconds after the last post; what the check finds is the test above's concern.
+  await expect(page.getByRole("button", { name: /Checking/ })).toBeVisible({ timeout: PAGE_TIMEOUT_MS });
 });

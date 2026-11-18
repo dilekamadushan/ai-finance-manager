@@ -15,4 +15,4 @@ export const DEFAULT_RATE_LIMIT_WRITE_MAX = 300;
 export const EXIT_CODE_FAILURE = 1;
 
 /** Long enough that it can't be guessed. */
-export const MIN_SERVICE_API_KEY_LENGTH = 32;
+export const MIN_ACCOUNTING_API_KEY_LENGTH = 32;

@@ -5,5 +5,5 @@ export type {
   AccountingApiClientOptions,
   EntrySearch,
   LedgerSearch,
-  ServiceCredentials,
+  AccountingApiCredentials,
 } from "./types.ts";

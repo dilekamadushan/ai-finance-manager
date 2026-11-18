@@ -57,6 +57,16 @@ describe("anomalies routes", () => {
     expect(await readStatusWhenCheckEnds(userId)).toEqual({ running: false, lastCheckFailed: true });
   });
 
+  it("schedules a check after posting without starting one now", async () => {
+    const userId = randomUUID();
+    const response = await requestAs(userId, "/agent/anomalies/detection-runs/after-posting", { method: "POST" });
+    const detectionStatus = await (await requestAs(userId, "/agent/anomalies/detection-runs/current")).json();
+
+    expect(response.status).toBe(202);
+    expect(await response.json()).toEqual({ status: "scheduled" });
+    expect(detectionStatus).toEqual({ running: false, lastCheckFailed: false });
+  });
+
   it("answers 404 for an alert that isn't the caller's and 400 for a bad id", async () => {
     const userId = randomUUID();
     const missing = await requestAs(userId, `/agent/anomalies/${randomUUID()}/dismiss`, { method: "POST", body: "{}" });

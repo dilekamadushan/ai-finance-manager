@@ -2,7 +2,7 @@ import { Router } from "express";
 import { listUsers } from "../services/usersService.ts";
 import type { InternalDependencies } from "./types.ts";
 
-/** Called by Tally's other services with the shared key, for no particular user. */
+/** Called by Tally's other services with the accounting API key, for no particular user. */
 export const createInternalRouter = ({ dbClient, logger }: InternalDependencies) => {
   const router = Router();
   const usersLogger = logger.child({ feature: "users" });

@@ -7,13 +7,35 @@ import {
 } from "../../src/mappers/reportMapper.ts";
 import type { AccountTotalsRow } from "../../src/repositories/types.ts";
 
-const buildRow = ({ code, type, debits, credits }: Omit<AccountTotalsRow, "accountId" | "name">): AccountTotalsRow => ({
+/** A base-currency account: its own-currency totals are its base totals. */
+// 1,000 EUR moved in at 11.50, then 200 EUR out at 11.00: its SEK balance is 9,300, its EUR balance 800.
+const EUR_ACCOUNT_ROW: AccountTotalsRow = {
+  accountId: "account-1940",
+  code: "1940",
+  name: "EUR account",
+  type: "asset",
+  currency: "EUR",
+  debits: "11500.000000000000",
+  credits: "2200.000000000000",
+  ownDebits: "1000.0000",
+  ownCredits: "200.0000",
+};
+
+const buildRow = ({
+  code,
+  type,
+  debits,
+  credits,
+}: Pick<AccountTotalsRow, "code" | "type" | "debits" | "credits">): AccountTotalsRow => ({
   accountId: `account-${code}`,
   code,
   name: `Account ${code}`,
   type,
+  currency: "SEK",
   debits,
   credits,
+  ownDebits: debits,
+  ownCredits: credits,
 });
 
 // Owner put in 50,000; rent 12,000 paid; sales 20,000 received; a card purchase of 100 USD at 10.5 = 1,050.
@@ -68,7 +90,17 @@ describe("buildIncomeStatement", () => {
     const statement = buildIncomeStatement({ from: "2026-01-01", to: "2026-12-31", rows: ROWS });
 
     expect(statement.revenue).toEqual({
-      lines: [{ accountId: "account-3001", code: "3001", name: "Account 3001", type: "revenue", amount: "20000.0000" }],
+      lines: [
+        {
+          accountId: "account-3001",
+          code: "3001",
+          name: "Account 3001",
+          type: "revenue",
+          currency: "SEK",
+          amount: "20000.0000",
+          ownBalance: null,
+        },
+      ],
       total: "20000.0000",
     });
 
@@ -95,7 +127,7 @@ describe("buildBalanceSheet", () => {
 describe("buildAccountLedger", () => {
   it("formats entry numbers and rounds amounts and balances to four decimals", () => {
     const ledger = buildAccountLedger({
-      account: { accountId: "account-1930", code: "1930", name: "Bank", type: "asset" },
+      account: { accountId: "account-1930", code: "1930", name: "Bank", type: "asset", currency: "SEK" },
       from: "2026-02-01",
       to: "2026-12-31",
       page: 1,
@@ -103,6 +135,8 @@ describe("buildAccountLedger", () => {
       summary: {
         openingBalance: "51000.000000000000",
         closingBalance: "39000.000000000000",
+        ownOpeningBalance: "51000.000000000000",
+        ownClosingBalance: "39000.000000000000",
         periodDebits: "0",
         periodCredits: "12000.000000000000",
         lineCount: 1,
@@ -116,6 +150,8 @@ describe("buildAccountLedger", () => {
           side: "credit",
           amount: "12000.000000000000",
           balance: "39000.000000000000",
+          ownAmount: "12000.000000000000",
+          ownBalance: "39000.000000000000",
         },
       ],
     });
@@ -137,7 +173,58 @@ describe("buildAccountLedger", () => {
         side: "credit",
         amount: "12000.0000",
         balance: "39000.0000",
+        ownAmount: null,
+        ownBalance: null,
       },
     ]);
+  });
+});
+
+describe("an account in another currency than the base", () => {
+  it("also shows its balance in its own currency in every report, while the totals stay in the base currency", () => {
+    const trialBalance = buildTrialBalance({ asOf: "2026-12-31", rows: [...ROWS, EUR_ACCOUNT_ROW] });
+    const balanceSheet = buildBalanceSheet({ asOf: "2026-12-31", rows: [...ROWS, EUR_ACCOUNT_ROW] });
+    const eurTrialRow = trialBalance.rows.find((row) => row.code === "1940");
+    const eurSheetLine = balanceSheet.assets.lines.find((line) => line.code === "1940");
+
+    expect(eurTrialRow).toMatchObject({ currency: "EUR", debit: "9300.0000", ownBalance: "800.0000" });
+    expect(eurSheetLine).toMatchObject({ currency: "EUR", amount: "9300.0000", ownBalance: "800.0000" });
+    expect(trialBalance.rows.filter((row) => row.code !== "1940").every((row) => row.ownBalance === null)).toBe(true);
+    expect(balanceSheet.assets.total).toBe("67300.0000");
+  });
+
+  it("gives its ledger each line and the running balance in its own currency too", () => {
+    const ledger = buildAccountLedger({
+      account: { accountId: "account-1940", code: "1940", name: "EUR account", type: "asset", currency: "EUR" },
+      from: "2026-01-01",
+      to: "2026-12-31",
+      page: 1,
+      pageSize: 20,
+      summary: {
+        openingBalance: "0",
+        closingBalance: "11500.000000000000",
+        ownOpeningBalance: "0",
+        ownClosingBalance: "1000.0000",
+        periodDebits: "11500.000000000000",
+        periodCredits: "0",
+        lineCount: 1,
+      },
+      lines: [
+        {
+          entryId: "entry-1",
+          number: "1010",
+          entryDate: "2026-03-01",
+          description: "Moved to the EUR account",
+          side: "debit",
+          amount: "11500.000000000000",
+          balance: "11500.000000000000",
+          ownAmount: "1000.0000",
+          ownBalance: "1000.0000",
+        },
+      ],
+    });
+
+    expect(ledger).toMatchObject({ ownOpeningBalance: "0.0000", ownClosingBalance: "1000.0000" });
+    expect(ledger.lines[0]).toMatchObject({ amount: "11500.0000", ownAmount: "1000.0000", ownBalance: "1000.0000" });
   });
 });

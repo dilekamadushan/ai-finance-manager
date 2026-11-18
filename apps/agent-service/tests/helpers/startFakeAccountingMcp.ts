@@ -26,7 +26,7 @@ export const startFakeAccountingMcp = async ({ failDraft = false }: FakeMcpOptio
   app.post("/mcp", async (request, response) => {
     const headers = {
       authorization: request.header("authorization"),
-      serviceApiKey: request.header("x-api-key"),
+      accountingApiKey: request.header("x-accounting-api-key"),
       actingUserId: request.header("x-user-id"),
       correlationId: request.header("x-correlation-id"),
     };

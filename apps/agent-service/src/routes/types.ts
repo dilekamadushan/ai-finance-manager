@@ -1,5 +1,5 @@
 import type { DbClient } from "../db/types.ts";
-import type { AnomalyDetectionRunner } from "../agents/anomalies/types.ts";
+import type { AnomalyDetectionAfterPosting, AnomalyDetectionRunner } from "../agents/anomalies/types.ts";
 import type { DatabasePool } from "@spiich/db";
 import type { Logger } from "@spiich/logger";
 import type { ChangeSource } from "@spiich/middleware";
@@ -19,4 +19,5 @@ export type AnomaliesRouterDependencies = {
   dbClient: DbClient;
   anomalyChanges: ChangeSource;
   anomalyDetectionRunner: AnomalyDetectionRunner;
+  anomalyDetectionAfterPosting: AnomalyDetectionAfterPosting;
 };

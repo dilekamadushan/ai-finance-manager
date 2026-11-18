@@ -15,11 +15,11 @@ import type {
   UserList,
 } from "@spiich/shared";
 
-/** A service's own credential: the shared key, and the user it acts for (none for internal calls like listUsers). */
-export type ServiceCredentials = { apiKey: string; userId?: string };
+/** A service's own credential: the accounting API key, and the user it acts for (none for internal calls like listUsers). */
+export type AccountingApiCredentials = { apiKey: string; userId?: string };
 
 /**
- * Calls act as a user: with `serviceCredentials` (agent-service, accounting-mcp for it), or with `authorization`, an
+ * Calls act as a user: with `accountingApiCredentials` (agent-service, accounting-mcp for it), or with `authorization`, an
  * outside caller's own header forwarded as it is (an MCP client like Claude Desktop).
  */
 export type AccountingApiClientOptions = {
@@ -27,7 +27,7 @@ export type AccountingApiClientOptions = {
   timeoutMs: number;
   logger: Logger;
   authorization?: string;
-  serviceCredentials?: ServiceCredentials;
+  accountingApiCredentials?: AccountingApiCredentials;
 };
 
 export type ApiRequest = { path: string; method?: string; body?: unknown; idempotencyKey?: string };

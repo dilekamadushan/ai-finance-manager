@@ -6,7 +6,13 @@ import { NewEntryView } from "@/features/entries/index.ts";
 import { buildEntry } from "../../../helpers/buildEntry.ts";
 import { mockFetch } from "../../../helpers/mockFetch.ts";
 import { renderWithProviders } from "../../../helpers/renderWithProviders.tsx";
+import type { RecordedRequest } from "../../../helpers/types.ts";
 import { testAccounts } from "../../../fixtures.ts";
+
+const AFTER_POSTING_PATH = "/agent/anomalies/detection-runs/after-posting";
+
+const countCheckRequests = (requests: RecordedRequest[]) =>
+  requests.filter((request) => request.url === AFTER_POSTING_PATH).length;
 
 const fillRentEntry = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.type(await screen.findByLabelText("Description"), "Office rent, December");
@@ -49,6 +55,34 @@ describe("NewEntryView, manual entry", () => {
 
     expect(screen.getByLabelText("Description")).toHaveValue("");
     expect(screen.getByText(/Enter the amounts/)).toBeInTheDocument();
+  });
+
+  it("asks for an anomaly check after posting, but not after saving a draft", async () => {
+    const user = userEvent.setup();
+    const requests = mockFetch([
+      { method: "GET", path: "/api/accounts", body: testAccounts },
+      { method: "POST", path: "/api/entries", status: 201, body: buildEntry({ number: "JE-1018" }) },
+      {
+        method: "POST",
+        path: "/api/entries/drafts",
+        status: 201,
+        body: buildEntry({ number: "JE-1019", status: "draft" }),
+      },
+      { method: "POST", path: AFTER_POSTING_PATH, status: 202, body: { status: "scheduled" } },
+    ]);
+
+    renderWithProviders(<NewEntryView />, { route: "/entries/new?mode=manual" });
+    await fillRentEntry(user);
+    await user.click(screen.getByRole("button", { name: "Save as draft" }));
+    await screen.findByText("Saved draft JE-1019");
+
+    expect(countCheckRequests(requests)).toBe(0);
+
+    await fillRentEntry(user);
+    await user.click(screen.getByRole("button", { name: "Post entry" }));
+    await screen.findByText("Posted JE-1018");
+
+    await waitFor(() => expect(countCheckRequests(requests)).toBe(1));
   });
 
   it("puts the API's field errors on the form and keeps what was typed", async () => {

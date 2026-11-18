@@ -36,8 +36,8 @@ services:
     environment:
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/accounting
       PORT: "4000"
-      # Shared by the services to call each other; set SERVICE_API_KEY in the repo-root .env outside local use.
-      SERVICE_API_KEY: ${SERVICE_API_KEY:-tally-local-service-key-not-for-production}
+      # Shared by the services to call each other; from the repo-root .env (git-ignored) or the CI secret.
+      ACCOUNTING_API_KEY: ${ACCOUNTING_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -58,8 +58,8 @@ services:
       # Straight to accounting-api over the Docker network, not through the gateway.
       ACCOUNTING_API_URL: http://accounting-api:4000
       PORT: "4100"
-      # Shared by the services to call each other; set SERVICE_API_KEY in the repo-root .env outside local use.
-      SERVICE_API_KEY: ${SERVICE_API_KEY:-tally-local-service-key-not-for-production}
+      # Shared by the services to call each other; from the repo-root .env (git-ignored) or the CI secret.
+      ACCOUNTING_API_KEY: ${ACCOUNTING_API_KEY:-}
     depends_on:
       accounting-api:
         condition: service_healthy
@@ -81,11 +81,13 @@ services:
       # The anomalies agent records alerts and reads judge evidence straight from accounting-api.
       ACCOUNTING_API_URL: http://accounting-api:4000
       PORT: "4200"
-      # Shared by the services to call each other; set SERVICE_API_KEY in the repo-root .env outside local use.
-      SERVICE_API_KEY: ${SERVICE_API_KEY:-tally-local-service-key-not-for-production}
+      # Shared by the services to call each other; from the repo-root .env (git-ignored) or the CI secret.
+      ACCOUNTING_API_KEY: ${ACCOUNTING_API_KEY:-}
       # Required; from the repo-root .env (git-ignored) or the CI secret.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       AGENT_MODEL: ${AGENT_MODEL:-claude-sonnet-5}
+      # How long a check waits after the last post; the e2e stack sets a few seconds.
+      ANOMALY_DETECTION_AFTER_POSTING_DELAY_MS: ${ANOMALY_DETECTION_AFTER_POSTING_DELAY_MS:-120000}
     depends_on:
       postgres:
         condition: service_healthy

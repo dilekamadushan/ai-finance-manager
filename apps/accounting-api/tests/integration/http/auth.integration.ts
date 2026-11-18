@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { accountsTable } from "../../../src/db/schema/index.ts";
-import { TEST_SERVICE_API_KEY } from "../../helpers/constants.ts";
+import { TEST_ACCOUNTING_API_KEY } from "../../helpers/constants.ts";
 import { createTestContext } from "../../helpers/createTestContext.ts";
 import type { TestContext } from "../../helpers/types.ts";
 
@@ -56,12 +56,12 @@ describe("auth middleware", () => {
   });
 });
 
-describe("a service calling with the shared key", () => {
+describe("a service calling with the accounting API key", () => {
   it("acts for the user named in X-User-Id, not the demo user", async () => {
     const code = String(randomInt(100_000, 999_999));
     const created = await request(context.app)
       .post("/api/accounts")
-      .set("x-api-key", TEST_SERVICE_API_KEY)
+      .set("x-accounting-api-key", TEST_ACCOUNTING_API_KEY)
       .set("x-user-id", context.userId)
       .send({ code, name: `Service account ${code}`, type: "asset" })
       .expect(201);
@@ -76,7 +76,7 @@ describe("a service calling with the shared key", () => {
   it("answers 401 for a wrong key, even with a user", async () => {
     const response = await request(context.app)
       .get("/api/accounts")
-      .set("x-api-key", "not-the-service-key-not-the-service-key")
+      .set("x-accounting-api-key", "not-the-service-key-not-the-service-key")
       .set("x-user-id", context.userId)
       .expect(401);
 
@@ -84,11 +84,11 @@ describe("a service calling with the shared key", () => {
   });
 
   it("answers 400 when the key comes without the user it acts for", async () => {
-    await request(context.app).get("/api/accounts").set("x-api-key", TEST_SERVICE_API_KEY).expect(400);
+    await request(context.app).get("/api/accounts").set("x-accounting-api-key", TEST_ACCOUNTING_API_KEY).expect(400);
 
     await request(context.app)
       .get("/api/accounts")
-      .set("x-api-key", TEST_SERVICE_API_KEY)
+      .set("x-accounting-api-key", TEST_ACCOUNTING_API_KEY)
       .set("x-user-id", "not-a-uuid")
       .expect(400);
   });
@@ -105,7 +105,7 @@ describe("GET /internal/users", () => {
   it("lists every user, the test user included, for a service with the key", async () => {
     const response = await request(context.app)
       .get("/internal/users")
-      .set("x-api-key", TEST_SERVICE_API_KEY)
+      .set("x-accounting-api-key", TEST_ACCOUNTING_API_KEY)
       .expect(200);
     const userIds = response.body.items.map((user: { id: string }) => user.id);
 

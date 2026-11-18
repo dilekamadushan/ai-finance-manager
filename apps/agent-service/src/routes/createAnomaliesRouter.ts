@@ -13,6 +13,7 @@ export const createAnomaliesRouter = ({
   dbClient,
   anomalyChanges,
   anomalyDetectionRunner,
+  anomalyDetectionAfterPosting,
 }: AnomaliesRouterDependencies) => {
   const router = Router();
 
@@ -52,6 +53,15 @@ export const createAnomaliesRouter = ({
     const { status } = await anomalyDetectionRunner.startDetection(identity, "manual");
     const checkStart: AnomalyDetectionStart = { status };
 
+    response.status(HTTP_STATUS.accepted).json(checkStart);
+  });
+
+  // After the user posted: the check starts once they've stopped posting for a moment, not now.
+  router.post("/detection-runs/after-posting", (request, response) => {
+    const identity = { userId: request.userId, correlationId: getCorrelationId() ?? randomUUID() };
+    const checkStart: AnomalyDetectionStart = { status: "scheduled" };
+
+    anomalyDetectionAfterPosting.scheduleDetection(identity);
     response.status(HTTP_STATUS.accepted).json(checkStart);
   });
 

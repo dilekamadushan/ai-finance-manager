@@ -13,4 +13,4 @@ export const EXIT_CODE_FAILURE = 1;
 export const DEFAULT_RECURRING_INTERVAL_MS = 3_600_000;
 
 /** Long enough that it can't be guessed. */
-export const MIN_SERVICE_API_KEY_LENGTH = 32;
+export const MIN_ACCOUNTING_API_KEY_LENGTH = 32;

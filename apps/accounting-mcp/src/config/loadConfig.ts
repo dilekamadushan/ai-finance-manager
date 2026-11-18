@@ -15,7 +15,7 @@ export const loadConfig = (environment: NodeJS.ProcessEnv = process.env): Config
   return {
     port: values.PORT,
     accountingApi: { baseUrl: values.ACCOUNTING_API_URL, timeoutMs: values.ACCOUNTING_API_TIMEOUT_MS },
-    serviceApiKey: values.SERVICE_API_KEY,
+    accountingApiKey: values.ACCOUNTING_API_KEY,
     logLevel: values.LOG_LEVEL,
     rateLimit: {
       windowMs: values.RATE_LIMIT_WINDOW_MS,

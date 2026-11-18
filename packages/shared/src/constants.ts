@@ -57,8 +57,8 @@ export const HTTP_STATUS = {
   serviceUnavailable: 503,
 } as const;
 
-/** A service calling another sends the shared key here, and the user it acts for in the next header. */
-export const SERVICE_API_KEY_HEADER = "x-api-key";
+/** A service calling another sends the accounting API key here, and the user it acts for in the next header. */
+export const ACCOUNTING_API_KEY_HEADER = "x-accounting-api-key";
 
 export const ACTING_USER_ID_HEADER = "x-user-id";
 

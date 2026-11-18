@@ -1,5 +1,5 @@
 import { createAccountingApiClient } from "@spiich/accounting-client";
-import { checkEveryUser } from "./checkEveryUser.ts";
+import { runAnomalyDetectionForEveryUser } from "./runAnomalyDetectionForEveryUser.ts";
 import type { DailySchedule, DailyScheduleOptions, ScheduleState } from "./types.ts";
 
 export const getMillisecondsUntilHour = (now: Date, hourUtc: number) => {
@@ -12,15 +12,15 @@ export const getMillisecondsUntilHour = (now: Date, hourUtc: number) => {
   return nextRun.getTime() - now.getTime();
 };
 
-const startScheduledChecks = ({ runner, dbClient, accountingApi, logger }: DailyScheduleOptions) => {
+const startScheduledAnomalyDetection = ({ runner, dbClient, accountingApi, logger }: DailyScheduleOptions) => {
   const apiClient = createAccountingApiClient({
     baseUrl: accountingApi.url,
     timeoutMs: accountingApi.timeoutMs,
     logger,
-    serviceCredentials: { apiKey: accountingApi.serviceApiKey },
+    accountingApiCredentials: { apiKey: accountingApi.apiKey },
   });
 
-  return checkEveryUser({ apiClient, runner, dbClient, logger });
+  return runAnomalyDetectionForEveryUser({ apiClient, runner, dbClient, logger });
 };
 
 const scheduleNextCheck = (options: DailyScheduleOptions, schedule: ScheduleState) => {
@@ -28,7 +28,7 @@ const scheduleNextCheck = (options: DailyScheduleOptions, schedule: ScheduleStat
 
   schedule.timer = setTimeout(() => {
     // Background work: a failure is logged and the next day's check is still scheduled.
-    startScheduledChecks(options).catch((error: unknown) =>
+    startScheduledAnomalyDetection(options).catch((error: unknown) =>
       options.logger.error({ err: error }, "scheduled anomaly detection could not list the users")
     );
 

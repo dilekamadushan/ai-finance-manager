@@ -25,6 +25,9 @@ export const MAX_HOUR_UTC = 23;
 /** Anomaly detection runs run every day at this hour (UTC); the records rarely change at night. */
 export const DEFAULT_ANOMALY_DETECTION_HOUR_UTC = 2;
 
+/** After a post, a check waits this long for more posts, so a batch of entries gets one check. */
+export const DEFAULT_ANOMALY_DETECTION_AFTER_POSTING_DELAY_MS = 120_000;
+
 /** Model calls for one anomaly detection: it searches the period, then looks up history for anything odd. */
 export const DEFAULT_ANOMALY_MAX_STEPS = 12;
 
@@ -45,4 +48,4 @@ export const DEFAULT_RATE_LIMIT_WRITE_MAX = 30;
 export const EXIT_CODE_FAILURE = 1;
 
 /** Long enough that it can't be guessed. */
-export const MIN_SERVICE_API_KEY_LENGTH = 32;
+export const MIN_ACCOUNTING_API_KEY_LENGTH = 32;

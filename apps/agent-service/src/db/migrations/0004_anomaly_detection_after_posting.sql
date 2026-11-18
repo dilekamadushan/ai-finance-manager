@@ -1,0 +1,1 @@
+ALTER TYPE "public"."anomaly_detection_run_trigger" ADD VALUE 'posted';
