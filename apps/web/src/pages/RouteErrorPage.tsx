@@ -1,6 +1,6 @@
 import { Link, useRouteError } from "react-router";
 import { ApiError } from "@/api/http/ApiError.ts";
-import { Button } from "@/components/ui/Button.tsx";
+import { Button } from "@/components/primitives/Button.tsx";
 
 export const RouteErrorPage = () => {
   const error = useRouteError();

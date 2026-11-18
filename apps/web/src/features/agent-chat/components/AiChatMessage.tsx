@@ -1,6 +1,6 @@
 import { MarkdownText } from "@/components/common/MarkdownText.tsx";
 import { VerificationWarning } from "@/components/common/VerificationWarning.tsx";
-import { Button } from "@/components/ui/Button.tsx";
+import { Button } from "@/components/primitives/Button.tsx";
 import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import type { AiChatMessageProps } from "../types.ts";
 import { MessageFeedback } from "./MessageFeedback.tsx";

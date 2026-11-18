@@ -1,7 +1,7 @@
 import { useWatch } from "react-hook-form";
 import { BASE_CURRENCY } from "@spiich/shared";
 import { FormField } from "@/components/common/FormField.tsx";
-import { fieldClassName } from "@/components/ui/fieldClassName.ts";
+import { fieldClassName } from "@/components/primitives/fieldClassName.ts";
 import { formatMoney } from "@/lib/money/formatMoney.ts";
 import { multiplyAmount } from "@/lib/money/multiplyAmount.ts";
 import type { ExchangeRateFieldProps } from "../../types.ts";

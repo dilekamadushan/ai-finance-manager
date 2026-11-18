@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/Button.tsx";
-import { fieldClassName } from "@/components/ui/fieldClassName.ts";
+import { Button } from "@/components/primitives/Button.tsx";
+import { fieldClassName } from "@/components/primitives/fieldClassName.ts";
 import type { AiMessageInputProps } from "../types.ts";
 
 export const AiMessageInput = ({

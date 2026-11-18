@@ -7,7 +7,7 @@ import { DelayedContent } from "@/components/common/DelayedContent.tsx";
 import { ErrorState } from "@/components/common/ErrorState.tsx";
 import { PageHeader } from "@/components/common/PageHeader.tsx";
 import { SkeletonLayout } from "@/components/common/SkeletonLayout.tsx";
-import { Button } from "@/components/ui/Button.tsx";
+import { Button } from "@/components/primitives/Button.tsx";
 import { REPORT_PATHS } from "@/features/reports/index.ts";
 import { LIST_SKELETON_ROWS, NEW_ACCOUNT_PATH } from "../constants.ts";
 import { useAccountFilters } from "../hooks/useAccountFilters.ts";

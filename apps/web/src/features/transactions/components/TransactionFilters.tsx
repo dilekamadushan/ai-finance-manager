@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
-import { fieldClassName } from "@/components/ui/fieldClassName.ts";
+import { fieldClassName } from "@/components/primitives/fieldClassName.ts";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue.ts";
 import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import { SEARCH_DEBOUNCE_MS, STATUS_FILTERS } from "../constants.ts";

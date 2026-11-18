@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { accountQueries } from "@/api/accounts/accountQueries.ts";
 import { FormField } from "@/components/common/FormField.tsx";
-import { fieldClassName } from "@/components/ui/fieldClassName.ts";
+import { fieldClassName } from "@/components/primitives/fieldClassName.ts";
 import { ACCOUNT_TYPE_GROUPS } from "@/lib/accounts/constants.ts";
 import type { LedgerAccountSelectProps } from "../../types.ts";
 

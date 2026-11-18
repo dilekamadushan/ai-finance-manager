@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { usePostEntryMutation } from "@/api/entries/hooks/usePostEntryMutation.ts";
 import { useReverseEntryMutation } from "@/api/entries/hooks/useReverseEntryMutation.ts";
 import { getErrorMessage } from "@/api/http/getErrorMessage.ts";
-import { Button } from "@/components/ui/Button.tsx";
+import { Button } from "@/components/primitives/Button.tsx";
 import type { EntryActionsProps } from "../types.ts";
 
 export const EntryActions = ({ entry, onSelect }: EntryActionsProps) => {

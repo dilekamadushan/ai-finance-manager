@@ -5,7 +5,7 @@ import { BASE_CURRENCY } from "@spiich/shared";
 import { AccountName } from "@/components/common/AccountName.tsx";
 import { Money } from "@/components/common/Money.tsx";
 import { StatusBadge } from "@/components/common/StatusBadge.tsx";
-import { Button } from "@/components/ui/Button.tsx";
+import { Button } from "@/components/primitives/Button.tsx";
 import { formatEntryDate } from "@/lib/dates/formatEntryDate.ts";
 import type { TransactionDetailProps } from "../types.ts";
 import { EntryActions } from "./EntryActions.tsx";

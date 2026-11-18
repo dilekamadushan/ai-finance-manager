@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { FEEDBACK_COMMENT_MAX_LENGTH } from "@spiich/shared";
-import { Button } from "@/components/ui/Button.tsx";
-import { fieldClassName } from "@/components/ui/fieldClassName.ts";
+import { Button } from "@/components/primitives/Button.tsx";
+import { fieldClassName } from "@/components/primitives/fieldClassName.ts";
 import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import type { FeedbackCommentFormProps } from "../types.ts";
 

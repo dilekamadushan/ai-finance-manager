@@ -232,7 +232,7 @@ apps/web/src/
   features/     UI per feature: components/, hooks/, store/ (Zustand), types.ts, constants.ts, index.ts
     dashboard/  entries/  transactions/  reports/  accounts/  recurring/  chat/
   components/
-    ui/           shadcn primitives
+    primitives/   Button, SidePanel, Skeleton (Radix + Tailwind, shadcn style)
     layout/       AppShell, Sidebar, TopBar, ProfileMenu
     common/       Money, StatusBadge, EmptyState, ErrorState, Skeleton
   hooks/        generic reusable hooks (useDebounce, useUrlFilters)

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useArchiveAccountMutation, useRestoreAccountMutation } from "@/api/accounts/index.ts";
 import { getErrorMessage } from "@/api/http/getErrorMessage.ts";
-import { Button } from "@/components/ui/Button.tsx";
+import { Button } from "@/components/primitives/Button.tsx";
 import type { ArchiveAccountProps } from "../../types.ts";
 
 /** Archive hides the account from pickers but keeps its history; restore brings it back. Archiving asks first. */

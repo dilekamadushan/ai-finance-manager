@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { EmptyState } from "@/components/common/EmptyState.tsx";
-import { Button } from "@/components/ui/Button.tsx";
+import { Button } from "@/components/primitives/Button.tsx";
 
 export const NotFoundPage = () => (
   <EmptyState

@@ -1,6 +1,6 @@
 import { RECURRING_FREQUENCIES } from "@spiich/shared";
 import { FormField } from "@/components/common/FormField.tsx";
-import { fieldClassName } from "@/components/ui/fieldClassName.ts";
+import { fieldClassName } from "@/components/primitives/fieldClassName.ts";
 import { FREQUENCY_LABELS } from "../../constants.ts";
 import type { ScheduleFieldsProps } from "../../types.ts";
 

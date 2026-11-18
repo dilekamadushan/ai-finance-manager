@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from "react-router";
 import { AiUnavailableNotice, ChatThread } from "@/features/agent-chat/index.ts";
 import { AiIcon } from "@/components/common/AiIcon.tsx";
-import { Button } from "@/components/ui/Button.tsx";
+import { Button } from "@/components/primitives/Button.tsx";
 import { DESCRIPTION_SEARCH_PARAM } from "../../constants.ts";
 import { useAgentEntryChat } from "../../hooks/useAgentEntryChat.ts";
 

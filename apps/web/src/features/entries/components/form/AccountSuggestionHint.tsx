@@ -1,7 +1,7 @@
 import { ENTRY_SIDE_SHORT_LABELS } from "@spiich/shared";
 import { AccountName } from "@/components/common/AccountName.tsx";
 import { AiIcon } from "@/components/common/AiIcon.tsx";
-import { Button } from "@/components/ui/Button.tsx";
+import { Button } from "@/components/primitives/Button.tsx";
 import { mergeClassNames } from "@/lib/mergeClassNames.ts";
 import type { AccountSuggestionHintProps } from "../../types.ts";
 
