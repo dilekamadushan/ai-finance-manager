@@ -2,7 +2,7 @@
 
 Product name: **Tally** (the books always tally).
 
-Everything agreed so far, so we don't re-discuss it. Source brief: `README.md`.
+Everything agreed so far, so we don't re-discuss it. Source brief: `instruction.md`.
 
 - Plan deck: https://claude.ai/artifact/Lq5YwxkAKomCtvjoxiVFd2
 - UI design canvas: https://claude.ai/artifact/K2kFUUPjDF52moNLcp7BSV

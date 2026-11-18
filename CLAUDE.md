@@ -4,7 +4,7 @@ Guide for developers (and Claude Code) working in this repo.
 
 ## What this is
 
-**Tally**, a double-entry accounting platform with an AI copilot, built for the Spiich engineering assignment (brief: `README.md`).
+**Tally**, a double-entry accounting platform with an AI copilot, built for the Spiich engineering assignment (brief: `instruction.md`).
 All agreed decisions are in `docs/PLAN.md`. Read it before changing architecture, the data model or the UI.
 
 - Plan deck: https://claude.ai/artifact/Lq5YwxkAKomCtvjoxiVFd2
