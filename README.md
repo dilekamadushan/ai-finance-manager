@@ -1,6 +1,6 @@
 # Tally
 
-A double-entry accounting platform with an AI copilot, built for the Spiich engineering assignment ([the brief](instruction.md)).
+A double-entry accounting platform with an AI copilot.
 
 ## Run it
 
